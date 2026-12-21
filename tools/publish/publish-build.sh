@@ -13,7 +13,7 @@ W="$(mktemp -d)"
 cp "$APK" "$W/$NAME"
 cp "$HERE/vendor/qrcode.js" "$W/"
 EXTRA=""
-for f in "${@:3}"; do cp "$f" "$W/"; b=$(basename "$f"); EXTRA="$EXTRA<p><a href=\"$b\">$b</a></p>"; done
+for f in "${@:3}"; do if [ -d "$f" ]; then cp -r "$f" "$W/"; else cp "$f" "$W/"; b=$(basename "$f"); EXTRA="$EXTRA<p><a href=\"$b\">$b</a></p>"; fi; done
 SHA=$(sha256sum "$W/$NAME" | cut -d' ' -f1)
 SIZE=$(du -h "$W/$NAME" | cut -f1)
 sed -e "s#__APK__#$NAME#g" -e "s#__LABEL__#$LABEL#g" -e "s#__DATE__#$(date '+%d.%m.%Y %H:%M')#g" \
