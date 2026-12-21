@@ -32,6 +32,10 @@ public sealed record CodeCheck
     public string? Serial { get; init; }
     /// <summary>Код маркировки без ведущего FNC1/GS и префикса символики, разделители — GS (0x1D).</summary>
     public string? MarkingCode { get; init; }
+
+    /// <summary>Ключ пачки для «один раз в задании»: GTIN-14 + GS + серийный номер (AI 01 + AI 21) — тот же, что у ТСД
+    /// (uz.signa.tsd.domain.CodeInput.markKey). Одна пачка с разделителями GS и без, с ведущим GS ML Kit — один ключ.</summary>
+    public string? MarkingKey => Kind == CodeKind.Marking && Gtin != null && Serial != null ? Gtin + BarcodeValidator.GS + Serial : null;
     /// <summary>Распознанный вид: ean13, ean8, upca, upce, gtin14, gs1, marking, internal.</summary>
     public string? Type { get; init; }
 
@@ -81,7 +85,7 @@ public static class BarcodeValidator
         if (s.Length > 0 && s[0] == GS) gs1Flag = true;
         else if (s.Length > 1 && s[0] == 'è' && char.IsAsciiDigit(s[1])) { gs1Flag = true; s = s[1..]; }
         if (s.Length > 0 && s[0] == '(') { var b = FromBracketed(s); if (b != null) { s = b; gs1Flag = true; } }
-        s = s.TrimStart(GS);
+        s = RestoreGs(s.TrimStart(GS));
         if (s.Length == 0) return CodeCheck.Reject(Reasons.Empty);
 
         if (!IsPrintableAscii(s, allowGs: true)) return CodeCheck.Reject(Reasons.Text);
@@ -108,6 +112,23 @@ public static class BarcodeValidator
         if (symbology is Symbology.Ean13 or Symbology.Ean8 or Symbology.UpcA or Symbology.UpcE or Symbology.Itf)
             return CodeCheck.Reject(Reasons.Length);
         return CheckInternal(s, rules);
+    }
+
+    /// <summary>
+    /// Восстановление GS в коде маркировки, где сканер потерял все разделители, — только точные шаблоны (так же на ТСД,
+    /// uz.signa.tsd.scan.Gs.restore): серийный номер 13 знаков и длина строки целиком:
+    /// 01 + GTIN-14 + 21 + 13 + 91 + 4 + 92 + 44 (83 знака) и 01 + GTIN-14 + 21 + 13 + 93 + 4 (37 знаков).
+    /// Иначе строка не меняется (серийный номер читается до конца строки).
+    /// </summary>
+    public static string RestoreGs(string s)
+    {
+        if (s.Contains(GS) || !StartsWithGtin(s) || s.Length < 18 || s[16] != '2' || s[17] != '1') return s;
+        const int serialEnd = 18 + 13;
+        if (s.Length == 83 && string.CompareOrdinal(s, serialEnd, "91", 0, 2) == 0 && string.CompareOrdinal(s, serialEnd + 6, "92", 0, 2) == 0)
+            return s[..serialEnd] + GS + s.Substring(serialEnd, 6) + GS + s[(serialEnd + 6)..];
+        if (s.Length == 37 && string.CompareOrdinal(s, serialEnd, "93", 0, 2) == 0)
+            return s[..serialEnd] + GS + s[serialEnd..];
+        return s;
     }
 
     private static (Symbology, bool) FromAim(char c, char m, Symbology current, bool gs1) => (c, m) switch

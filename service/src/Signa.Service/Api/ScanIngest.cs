@@ -30,7 +30,8 @@ public sealed record ScanBatchOut(
 /// <item>Товар и строку определяет служба по коду (фильтр этапа 2 + справочник), а не ТСД: item/package/line/marking
 /// из события — только подсказка.</item>
 /// <item>Код маркировки в задании принимается один раз среди неотменённых сканов (частичный уникальный индекс решает гонку
-/// двух ТСД); повтор — reject marking_duplicate.</item>
+/// двух ТСД); повтор — reject marking_duplicate. Ключ пачки — GTIN + серийный номер (scan_event.marking_key), а не
+/// строка кода: та же пачка с GS и без, с ведущим GS — один ключ; raw хранится как пришёл.</item>
 /// <item>Штрихкод не из справочника — скан принят без товара и попадает в «Штрихкоды без товара».</item>
 /// <item>Факт строки = последняя действующая правка (set_qty/reset_line) + действующие сканы после неё, по порядку прихода.</item>
 /// </list>
@@ -60,7 +61,7 @@ public static class ScanIngest
         public required ScanEventIn In;
         public long? TaskId, LineId, UserId, ItemId, PackageId;
         public string Raw = "";
-        public string? CodeType, Marking;
+        public string? CodeType, Marking, MarkingKey;
         public decimal Qty;
         public DateTime? DeviceTime;
         public short? TzOffset;
@@ -154,15 +155,16 @@ public static class ScanIngest
             var lines = factLines.ToArray();
             b.BatchCommands.Add(Cmd("select id from task_line where id = any($1) order by id for no key update", lines));
             b.BatchCommands.Add(Cmd("""
-                with base as (
-                    select distinct on (e.line_id) e.line_id, e.id, e.qty from scan_event e
-                    where e.line_id = any($1) and e.kind in ('set_qty', 'reset_line') and not e.undone and e.reject is null
-                    order by e.line_id, e.id desc)
-                update task_line l set fact = coalesce(b.qty, 0) + coalesce((
-                    select sum(e.qty) from scan_event e
-                    where e.line_id = l.id and e.kind = 'scan' and not e.undone and e.reject is null and e.id > coalesce(b.id, 0)), 0)
-                from unnest($1::bigint[]) x(id) left join base b on b.line_id = x.id
-                where l.id = x.id
+                update task_line l set fact = f.fact
+                from (select x.id, coalesce(b.qty, 0) + coalesce(s.sum, 0) as fact
+                      from unnest($1::bigint[]) x(id)
+                      left join lateral (select e.id, e.qty from scan_event e
+                                         where e.line_id = x.id and e.kind in ('set_qty', 'reset_line') and not e.undone and e.reject is null
+                                         order by e.id desc limit 1) b on true
+                      left join lateral (select sum(e.qty) as sum from scan_event e
+                                         where e.line_id = x.id and e.id > coalesce(b.id, 0)
+                                           and e.kind = 'scan' and not e.undone and e.reject is null) s on true) f
+                where l.id = f.id
                 """, lines));
             b.BatchCommands.Add(Cmd("""
                 select t.uuid, l.id, l.item_id, l.package_id, l.fact from task_line l join task t on t.id = l.task_id
@@ -195,8 +197,8 @@ public static class ScanIngest
         var lineIds = fresh.Where(e => e.Kind is "set_qty" or "reset_line" && e.Line != null).Select(e => e.Line!.Value).Distinct().ToArray();
         var scanPairs = fresh.Where(e => e.Kind == "scan" && e.Task != null && checks.TryGetValue(e.Uuid, out var x) && x.Ok)
             .Select(e => (Task: e.Task!.Value, checks[e.Uuid].Value!)).Distinct().ToList();
-        var markPairs = fresh.Where(e => e.Kind == "scan" && e.Task != null && checks.TryGetValue(e.Uuid, out var x) && x.Ok && x.MarkingCode != null)
-            .Select(e => (Task: e.Task!.Value, checks[e.Uuid].MarkingCode!)).Distinct().ToList();
+        var markPairs = fresh.Where(e => e.Kind == "scan" && e.Task != null && checks.TryGetValue(e.Uuid, out var x) && x.Ok && x.MarkingKey != null)
+            .Select(e => (Task: e.Task!.Value, checks[e.Uuid].MarkingKey!)).Distinct().ToList();
         var undoUuids = fresh.Where(e => e.Kind == "undo" && e.UndoOf != null).Select(e => e.UndoOf!.Value).Distinct().ToArray();
 
         var tasks = new Dictionary<Guid, TaskInfo>();
@@ -227,10 +229,10 @@ public static class ScanIngest
                 join task_line l on l.task_id = t.id and l.item_id = b.item_id and l.variant_id is null
                 """, lineIds, scanPairs.Select(p => p.Task).ToArray(), scanPairs.Select(p => p.Item2).ToArray()));
             b.BatchCommands.Add(Cmd("""
-                select e.task_id, e.marking_code, d.name
+                select e.task_id, e.marking_key, d.name
                 from unnest($1::uuid[], $2::text[]) u(tu, m)
                 join task t on t.uuid = u.tu
-                join scan_event e on e.task_id = t.id and e.marking_code = u.m and e.kind = 'scan' and not e.undone and e.reject is null
+                join scan_event e on e.task_id = t.id and e.marking_key = u.m and e.kind = 'scan' and not e.undone and e.reject is null
                 join device d on d.id = e.device_id
                 """, markPairs.Select(p => p.Task).ToArray(), markPairs.Select(p => p.Item2).ToArray()));
             b.BatchCommands.Add(Cmd("""
@@ -304,14 +306,15 @@ public static class ScanIngest
                         break;
                     }
                     row.Marking = check.MarkingCode;
-                    if (row.Marking != null && task != null)
+                    row.MarkingKey = check.MarkingKey;
+                    if (row.MarkingKey != null && task != null)
                     {
-                        if (held.TryGetValue((task.Id, row.Marking), out var by) || batchMarks.Contains((task.Id, row.Marking)))
+                        if (held.TryGetValue((task.Id, row.MarkingKey), out var by) || batchMarks.Contains((task.Id, row.MarkingKey)))
                         {
                             row.Reject = Rej(e, "marking_duplicate", "err.marking_duplicate", ("device", by ?? ""));
                             break;
                         }
-                        batchMarks.Add((task.Id, row.Marking));
+                        batchMarks.Add((task.Id, row.MarkingKey));
                     }
                     if (barcodes.TryGetValue(check.Value!, out var bc))
                     {
@@ -455,7 +458,7 @@ public static class ScanIngest
         {
             foreach (var r in raced)
             {
-                if (r.Reject == null && r.Marking != null)
+                if (r.Reject == null && r.MarkingKey != null)
                 {
                     r.Reject = Rej(r.In, "marking_duplicate", "err.marking_duplicate", ("device", ""));
                     r.LineId = null;
@@ -542,12 +545,12 @@ public static class ScanIngest
     {
         await using var cmd = new NpgsqlCommand("""
             insert into scan_event (uuid, device_id, device_seq, task_id, line_id, user_id, raw, code_type, item_id, package_id, qty,
-                                    marking_code, kind, device_time, device_tz_offset, undo_of, undone, reject)
-            select u.uuid, $1, u.seq, u.task, u.line, u.usr, u.raw, u.ct, u.item, u.pkg, u.qty, u.mark, u.kind, u.t, u.tz, u.undo, u.undone, u.rej
+                                    marking_code, kind, device_time, device_tz_offset, undo_of, undone, reject, marking_key)
+            select u.uuid, $1, u.seq, u.task, u.line, u.usr, u.raw, u.ct, u.item, u.pkg, u.qty, u.mark, u.kind, u.t, u.tz, u.undo, u.undone, u.rej, u.mkey
             from unnest($2::uuid[], $3::bigint[], $4::bigint[], $5::bigint[], $6::bigint[], $7::text[], $8::text[], $9::bigint[],
                         $10::bigint[], $11::numeric[], $12::text[], $13::text[], $14::timestamptz[], $15::smallint[], $16::uuid[],
-                        $17::boolean[], $18::jsonb[])
-                 u(uuid, seq, task, line, usr, raw, ct, item, pkg, qty, mark, kind, t, tz, undo, undone, rej)
+                        $17::boolean[], $18::jsonb[], $19::text[])
+                 u(uuid, seq, task, line, usr, raw, ct, item, pkg, qty, mark, kind, t, tz, undo, undone, rej, mkey)
             on conflict do nothing
             returning uuid
             """, c, tx);
@@ -570,6 +573,7 @@ public static class ScanIngest
         cmd.Parameters.Add(new NpgsqlParameter { Value = rows.Select(r => r.Undone).ToArray() });
         cmd.Parameters.Add(Arr(rows.Select(r => r.Reject == null ? null
             : JsonSerializer.Serialize(new ApiError(r.Reject.Code, r.Reject.MessageKey, r.Reject.Args), ApiJson.Options)).ToArray(), NpgsqlDbType.Jsonb));
+        cmd.Parameters.Add(Arr(rows.Select(r => r.Reject == null ? r.MarkingKey : null).ToArray(), NpgsqlDbType.Text));
         var ok = new HashSet<Guid>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) ok.Add(r.GetGuid(0));

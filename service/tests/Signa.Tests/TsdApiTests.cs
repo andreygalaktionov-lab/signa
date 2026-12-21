@@ -298,6 +298,32 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Marking_key_is_gtin_and_serial_not_raw_string()
+    {
+        var s = await f.SeedAsync();
+        using var a = await f.PairedAsync();
+        using var b = await f.PairedAsync();
+        // Ключ пачки — GTIN + серийный номер: та же пачка без GS (37 знаков, GS восстанавливается), с ведущим GS (ML Kit),
+        // с текстовым <GS> и с другим крипто-хвостом — повтор; raw хранится как пришёл.
+        var withGs = $"010{s.EanB}21ABCDEFGHJKLMN\u001D93AbCd";
+        a.Scan(s.Task, withGs, "datamatrix");
+        Assert.Empty((await a.FlushAsync()).Single().Json.RejectedCodes());
+        var noGs = withGs.Replace("\u001D", "");
+        var same = new[] { noGs, "\u001D" + withGs, withGs.Replace("\u001D", "<GS>"), $"010{s.EanB}21ABCDEFGHJKLMN\u001D93ZzZz" };
+        var sameUuids = same.Select(x => b.Scan(s.Task, x, "datamatrix")).ToList();
+        Assert.Equal(["marking_duplicate", "marking_duplicate", "marking_duplicate", "marking_duplicate"],
+            (await b.FlushAsync()).Single().Json.RejectedCodes());
+        Assert.Equal(noGs, await f.ScalarAsync<string>("select raw from scan_event where uuid = @u", new { u = sameUuids[0] }));
+        Assert.Equal($"0{s.EanB}\u001DABCDEFGHJKLMN",
+            await f.ScalarAsync<string>("select e.marking_key from scan_event e join scan_event g on g.task_id = e.task_id where g.uuid = @u and e.raw = @withGs",
+                new { u = sameUuids[0], withGs }));
+        // Другой серийный номер того же товара — другая пачка.
+        a.Scan(s.Task, $"010{s.EanB}21ABCDEFGHJKLMP\u001D93AbCd", "datamatrix");
+        Assert.Empty((await a.FlushAsync()).Single().Json.RejectedCodes());
+        Assert.Equal(2m, await f.FactAsync(s.LineB));
+    }
+
+    [Fact]
     public async Task Marking_code_once_per_task_and_undo_rules()
     {
         var s = await f.SeedAsync();
@@ -323,6 +349,7 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         a.Scan(s.Task, ApiFixture.Marking(s, "SERIAL002"), "datamatrix");
         Assert.Equal(["marking_duplicate"], (await a.FlushAsync()).Single().Json.RejectedCodes());
         Assert.Equal(2m, await f.FactAsync(s.LineB));
+
 
         // Отмена: чужой скан — нельзя; свой — можно один раз; после отмены пачку можно отсканировать снова (другим ТСД).
         b.Undo(scanA, s.Task);
@@ -503,6 +530,7 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.OK, pair.StatusCode);
         Assert.Contains("<svg", html);
         Assert.Contains("Код для ручного ввода", html);
+        Assert.Contains($"fp={f.CertSha256}", html); // текст QR для эмулятора
         var foreign = new HttpRequestMessage(HttpMethod.Post, f.PanelUrl("/devices/pair")) { Content = new FormUrlEncodedContent([]) };
         foreign.Headers.Add("Origin", "http://evil.example");
         Assert.Equal(HttpStatusCode.Forbidden, (await f.Panel.SendAsync(foreign)).StatusCode);

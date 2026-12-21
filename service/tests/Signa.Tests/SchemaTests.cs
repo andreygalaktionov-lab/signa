@@ -9,8 +9,8 @@ namespace Signa.Tests;
 public sealed class SchemaTests(PostgresFixture pg)
 {
     private const string InsertScan = """
-        insert into scan_event (uuid, device_id, device_seq, task_id, raw, kind, marking_code)
-        values (@uuid, @device, @seq, @task, @raw, @kind, @marking)
+        insert into scan_event (uuid, device_id, device_seq, task_id, raw, kind, marking_code, marking_key)
+        values (@uuid, @device, @seq, @task, @raw, @kind, @marking, @marking)
         on conflict do nothing
         """;
 
@@ -58,6 +58,12 @@ public sealed class SchemaTests(PostgresFixture pg)
         var again = await c.ExecuteAsync(InsertScan, new { uuid = Guid.NewGuid(), device = d2, seq = 2L, task, raw = km, kind = "scan", marking = km });
         var twice = await c.ExecuteAsync(InsertScan, new { uuid = Guid.NewGuid(), device = d1, seq = 3L, task, raw = km, kind = "scan", marking = km });
         Assert.Equal((1, 0), (again, twice));
+
+        // С миграции 0005 уникальность — по ключу пачки (GTIN + серийный номер), а не по строке кода.
+        const string key = "04780000005019\u001D5Fh3kQ";
+        var k1 = await c.ExecuteAsync(InsertScan.Replace("@marking)", "@key)"), new { uuid = Guid.NewGuid(), device = d1, seq = 10L, task, raw = "x", kind = "scan", marking = "0104780000005019215Fh3kQ\u001D93AAAA", key });
+        var k2 = await c.ExecuteAsync(InsertScan.Replace("@marking)", "@key)"), new { uuid = Guid.NewGuid(), device = d2, seq = 10L, task, raw = "y", kind = "scan", marking = "0104780000005019215Fh3kQ\u001D93BBBB", key });
+        Assert.Equal((1, 0), (k1, k2));
     }
 
     [Fact]

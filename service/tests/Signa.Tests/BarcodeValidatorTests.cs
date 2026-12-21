@@ -187,7 +187,14 @@ public sealed partial class BarcodeValidatorTests
                         Assert.True(r.Ok, $"{raw}: {r.Reason}");
                         Assert.Equal(CodeKind.Marking, r.Kind);
                         Assert.Equal(gtin, r.Gtin);
-                        Assert.Equal(e.GetProperty("serial").GetString(), r.Serial);
+                        var serial = e.GetProperty("serial").GetString()!;
+                        // Код без GS по точному шаблону ЧЗ/ASL (серийный 13 + 91/92 или 93): Signa восстанавливает GS, как ТСД,
+                        // а vtcloud читает серийный номер до конца строки.
+                        if (r.Serial != serial && !Expand(raw).Contains(BarcodeValidator.GS)
+                            && BarcodeValidator.RestoreGs(Expand(raw).TrimStart(BarcodeValidator.GS)) != Expand(raw).TrimStart(BarcodeValidator.GS))
+                            Assert.Equal(serial[..13], r.Serial);
+                        else
+                            Assert.Equal(serial, r.Serial);
                     }
                     else
                     {
@@ -231,5 +238,26 @@ public sealed partial class BarcodeValidatorTests
         for (var c = 0; c <= 9; c++)
             if (Gs1.CheckDigitOk(body + c)) return body + c;
         throw new InvalidOperationException();
+    }
+
+    [Theory]
+    // Без GS, 37 знаков (короткий крипто-хвост) и 83 знака (91/92) — GS восстанавливается; иначе строка не меняется.
+    [InlineData("010460123456789321ABCDEFGHJKLMN93AbCd", "010460123456789321ABCDEFGHJKLMN\u001D93AbCd")]
+    [InlineData("010460123456789321ABCDEFGHJKLMN91EE0792AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "010460123456789321ABCDEFGHJKLMN\u001D91EE07\u001D92AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("010460123456789321ABCDEFGHJKLMN93AbC", "010460123456789321ABCDEFGHJKLMN93AbC")]
+    [InlineData("010460123456789321ABC\u001D93AbCd", "010460123456789321ABC\u001D93AbCd")]
+    public void Lost_gs_is_restored_by_exact_templates(string input, string expected) =>
+        Assert.Equal(expected, BarcodeValidator.RestoreGs(input));
+
+    [Fact]
+    public void Marking_key_is_gtin_and_serial()
+    {
+        var withGs = "010460123456789321ABCDEFGHJKLMN\u001D93AbCd";
+        var key = BarcodeValidator.Check(withGs, Symbology.DataMatrix).MarkingKey;
+        Assert.Equal("04601234567893\u001DABCDEFGHJKLMN", key);
+        foreach (var same in new[] { withGs.Replace("\u001D", ""), "\u001D" + withGs, withGs.Replace("\u001D", "<GS>"), "]d2" + withGs })
+            Assert.Equal(key, BarcodeValidator.Check(same, Symbology.Unknown).MarkingKey);
+        Assert.Null(BarcodeValidator.Check("4601234567893", Symbology.Ean13).MarkingKey);
     }
 }
