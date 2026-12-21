@@ -1,0 +1,76 @@
+# Служба Signa (C#, .NET 10)
+
+Служба Windows: встроенный PostgreSQL, миграции, журнал, `/health`, веб-панель, API ТСД (с этапа 3).
+
+| Папка | Что внутри |
+|---|---|
+| `src/Signa.Service` | ASP.NET Core: служба Windows / консоль, Kestrel, `/health`, панель (`Panel/`, тексты — `Resources/Panel*.resx`) |
+| `src/Signa.Data` | Npgsql + Dapper: встроенный PostgreSQL (`Postgres/`), миграции (`Migrations/`, SQL — `Migrations/Sql/NNNN_имя.sql`) |
+| `tests/Signa.Tests` | xUnit на нативном PostgreSQL (initdb во временную папку, ADR-0002) |
+
+## Бинарники PostgreSQL
+
+В git их нет. Источник — официальный архив **«PostgreSQL Windows x64 binaries» (zip) от EnterpriseDB**, ссылка со страницы
+https://www.enterprisedb.com/download-postgresql-binaries (на postgresql.org: Download → Windows → «zip archive of the binaries»).
+Нужна только папка `pgsql` из архива (`bin`, `lib`, `share`); pgAdmin, StackBuilder, `doc`, `include`, `symbols` не нужны.
+
+- **Установленная служба:** `pgsql` кладётся рядом с `Signa.Service.exe` (настройка `Signa:Postgres:BinDir`, по умолчанию `pgsql\bin`). Это делает установщик (этап 5).
+- **Тесты** ищут бинарники так: переменная `SIGNA_PG_BIN` → `C:\Projects\_tools\pgsql\bin` → `C:\Program Files\PostgreSQL\<самая новая>\bin`.
+  На машине разработки сейчас используется `C:\Program Files\PostgreSQL\16\bin` (16.16) — только бинарники; запущенный там экземпляр `postgresql-test16` тесты не трогают.
+- Нужно расширение `pg_trgm` (входит в архив, `share\extension`).
+
+## Запуск в консоли (разработка)
+
+```powershell
+$env:PATH = "C:\Projects\_tools\dotnet10;$env:PATH"; $env:DOTNET_ROOT = "C:\Projects\_tools\dotnet10"
+cd C:\Signa\service
+dotnet run --project src\Signa.Service -- --Signa:DataRoot=C:\Projects\_tools\signa-dev --Signa:Postgres:BinDir="C:\Program Files\PostgreSQL\16\bin"
+```
+Первый запуск: initdb (~10 с), PostgreSQL на `127.0.0.1:7432`, база `signa`, миграции. Дальше:
+- панель — http://localhost:7080/ (переключатель Русский / Oʻzbekcha / English в шапке);
+- `/health` — http://localhost:7080/health и https://localhost:7443/health (200 = `ok`, 503 = `starting` / `fail`);
+- журнал — `<DataRoot>\logs\signa-YYYYMMDD.log`, журнал PostgreSQL — `<DataRoot>\pgdata\log`.
+
+Остановка — Ctrl+C: служба останавливает PostgreSQL (`pg_ctl stop -m fast`). Если процесс убит, PostgreSQL остаётся работать, и следующий запуск его перезапускает.
+
+## Установка службой Windows (вручную, до установщика)
+
+```powershell
+dotnet publish src\Signa.Service -c Release -r win-x64 --self-contained -o C:\Signa-svc
+# скопировать папку pgsql из zip в C:\Signa-svc\pgsql
+sc.exe create Signa binPath= "C:\Signa-svc\Signa.Service.exe" start= auto
+sc.exe start Signa
+```
+
+## Настройки (`appsettings.json` рядом со службой)
+
+| Ключ | По умолчанию | Зачем |
+|---|---|---|
+| `Signa:DataRoot` | пусто = `%ProgramData%\Signa` | кластер (`pgdata`), `logs`, `backups`, `secrets` (пароль PostgreSQL, сертификат) |
+| `Signa:PanelPort` | 7080 | панель, HTTP, только локальная сеть: с публичных адресов — 403 (ADR-0005 п. 4) |
+| `Signa:ApiPort` | 7443 | API ТСД, HTTPS с самоподписанным сертификатом; только этот порт можно открывать наружу |
+| `Signa:DefaultLanguage` | `ru` | язык панели по умолчанию (выбирается в установщике, ADR-0003) |
+| `Signa:Postgres:BinDir` | `pgsql\bin` | бинарники PostgreSQL; относительный путь — от папки службы |
+| `Signa:Postgres:Port` | 7432 | порт PostgreSQL, слушает только `127.0.0.1` |
+| `Serilog:MinimumLevel` | Information | уровень журнала |
+
+Любой ключ можно переопределить аргументом (`--Signa:PanelPort=8080`) или переменной окружения (`Signa__PanelPort=8080`).
+
+## Сертификат (ADR-0005)
+
+При первом запуске создаётся самоподписанный ECDSA P-256 сертификат на 20 лет: `<DataRoot>\secrets\tls.pfx`. Его SHA-256 (от DER)
+виден на главной странице панели, в `/health` (`tls.cert_sha256`) и в журнале при старте — он пойдёт в QR подключения ТСД (`fp=`).
+Удалить `tls.pfx` = новый отпечаток = все ТСД придётся подключать заново.
+
+## Миграции
+
+`src/Signa.Data/Migrations/Sql/NNNN_имя.sql`, встроенные ресурсы. При старте: advisory-блокировка, сверка контрольных сумм
+накатанных (правка накатанной миграции и база новее службы — отказ стартовать), бэкап `pg_dump -Fc` в `<DataRoot>\backups`
+перед накатом на непустую базу, каждая миграция — в своей транзакции вместе с записью в `schema_migration`.
+Накатанные миграции не редактируются — только новая миграция со следующим номером.
+
+## Тесты
+
+```powershell
+dotnet build; dotnet test
+```
