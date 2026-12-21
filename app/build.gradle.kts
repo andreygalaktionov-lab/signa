@@ -19,8 +19,8 @@ android {
         applicationId = "uz.signa.tsd"
         minSdk = 26 // Urovo DT40 — Android 9 (API 28); 26 — с запасом
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         buildConfigField("String", "MLKIT_VERSION", "\"$mlkitVersion\"")
         // ML Kit — нативная библиотека: только ARM (ТСД и телефоны), x86 удвоил бы APK.
         ndk {
@@ -65,6 +65,8 @@ dependencies {
     implementation("androidx.activity:activity:1.13.1")
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // Обмен со службой в фоне (приложение свёрнуто). HTTP — HttpsURLConnection с закреплённым сертификатом, без OkHttp.
+    implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.room:room-runtime:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
     implementation("androidx.camera:camera-core:$cameraxVersion")
