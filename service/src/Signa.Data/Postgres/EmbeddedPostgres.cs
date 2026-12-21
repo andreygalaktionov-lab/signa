@@ -136,7 +136,8 @@ public sealed class EmbeddedPostgres(PostgresOptions options, ILogger<EmbeddedPo
             "start", "-D", options.DataDir, "-w",
             "-t", ((int)options.StartTimeout.TotalSeconds).ToString(),
             "-l", Path.Combine(options.DataDir, "pg_ctl.log"),
-            "-o", $"-p {options.Port} -c listen_addresses=127.0.0.1",
+            // idle_in_transaction_session_timeout: забытая открытая транзакция не держит границу синхронизации (ADR-0006).
+            "-o", $"-p {options.Port} -c listen_addresses=127.0.0.1 -c idle_in_transaction_session_timeout=60s",
         ], options.StartTimeout + TimeSpan.FromSeconds(10), ct);
         if (exit != 0)
             throw new EmbeddedPostgresException(

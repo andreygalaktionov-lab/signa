@@ -21,7 +21,7 @@ public sealed class MigrationTests(PostgresFixture pg)
         await using var ds = await pg.CreateDatabaseAsync(migrated: false);
         var status = await Runner(ds).MigrateAsync();
 
-        Assert.Equal(1, status.CurrentVersion);
+        Assert.True(status.CurrentVersion >= 3);
         Assert.Equal(status.TargetVersion, status.CurrentVersion);
         Assert.Empty(status.Pending);
 
@@ -49,7 +49,7 @@ public sealed class MigrationTests(PostgresFixture pg)
         Assert.False(hookCalled);
         Assert.Empty(status.Pending);
         await using var c = await ds.OpenConnectionAsync();
-        Assert.Equal(1L, await c.ExecuteScalarAsync<long>("select count(*) from schema_migration"));
+        Assert.Equal((long)new EmbeddedMigrationSource().Load().Count, await c.ExecuteScalarAsync<long>("select count(*) from schema_migration"));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class MigrationTests(PostgresFixture pg)
 
         Assert.All(results, r => Assert.Empty(r.Pending));
         await using var c = await ds.OpenConnectionAsync();
-        Assert.Equal(1L, await c.ExecuteScalarAsync<long>("select count(*) from schema_migration"));
+        Assert.Equal((long)new EmbeddedMigrationSource().Load().Count, await c.ExecuteScalarAsync<long>("select count(*) from schema_migration"));
     }
 
     [Fact]

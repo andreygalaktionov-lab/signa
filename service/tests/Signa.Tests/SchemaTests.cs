@@ -52,6 +52,33 @@ public sealed class SchemaTests(PostgresFixture pg)
         var undo = await c.ExecuteAsync(InsertScan, new { uuid = Guid.NewGuid(), device = d1, seq = 2L, task, raw = km, kind = "undo", marking = km });
 
         Assert.Equal((1, 0, 1), (a, b, undo));
+
+        // Отменённый скан не мешает отсканировать ту же пачку снова (миграция 0003).
+        await c.ExecuteAsync("update scan_event set undone = true where task_id = @task and marking_code = @km and kind = 'scan'", new { task, km });
+        var again = await c.ExecuteAsync(InsertScan, new { uuid = Guid.NewGuid(), device = d2, seq = 2L, task, raw = km, kind = "scan", marking = km });
+        var twice = await c.ExecuteAsync(InsertScan, new { uuid = Guid.NewGuid(), device = d1, seq = 3L, task, raw = km, kind = "scan", marking = km });
+        Assert.Equal((1, 0), (again, twice));
+    }
+
+    [Fact]
+    public async Task Unknown_barcode_is_one_row_per_task_or_collection_and_file_hash_is_unique()
+    {
+        await using var ds = await pg.CreateDatabaseAsync();
+        await using var c = await ds.OpenConnectionAsync();
+        var (_, _, task) = await SeedAsync(c);
+        const string upsert = """
+            insert into unknown_barcode (task_id, value) values (@task, @v)
+            on conflict (task_id, value) do update set scan_count = unknown_barcode.scan_count + 1, last_at = now()
+            """;
+        foreach (var t in new long?[] { null, null, task, task, task })
+            await c.ExecuteAsync(upsert, new { task = t, v = "4780000005012" });
+        var counts = (await c.QueryAsync<int>("select scan_count from unknown_barcode order by task_id nulls first")).ToList();
+        Assert.Equal([2, 3], counts);
+
+        var hash = new byte[32];
+        const string batch = "insert into inbox_batch (kind, file_sha256) values ('items', @hash) on conflict do nothing";
+        Assert.Equal(1, await c.ExecuteAsync(batch, new { hash }));
+        Assert.Equal(0, await c.ExecuteAsync(batch, new { hash }));
     }
 
     [Fact]

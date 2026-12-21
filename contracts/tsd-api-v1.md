@@ -34,10 +34,10 @@ X-Signa-Sig:    base64(ECDSA_P256_SHA256( METHOD \n PATH?QUERY \n SEQ \n hex(sha
 QR подключения: `signa://pair?h=<host:port>&c=<код>&fp=<sha256 сертификата>` (код одноразовый, 10 минут).
 
 ### Синхронизация справочников
-`GET /api/v1/sync?since=<rev>&limit=5000` →
+`GET /api/v1/sync?since=<cursor>&limit=5000` → (курсор — непрозрачная строка `"<xid>-<rev>"`, первый запрос `since=0`; ADR-0006)
 ```json
 {
-  "rev": 18734, "has_more": false,
+  "cursor": "48211-18734", "has_more": false,
   "users":     [{ "uuid": "…", "name": "Алишер", "role": "picker", "pin_hash": "pbkdf2$…", "lang": "uz", "deleted": false }],
   "settings":  [{ "key": "qty_input", "scope": "op:shipment", "value": "scan_plus_one" }],
   "presets":   [{ "vendor": "urovo", "actions": ["android.intent.ACTION_DECODE_DATA"], "extras": ["barcode_string"] }],
@@ -49,7 +49,7 @@ QR подключения: `signa://pair?h=<host:port>&c=<код>&fp=<sha256 с�
 ### Задания
 | Метод | Что делает |
 |---|---|
-| `GET /api/v1/tasks?kind=shipment&since=<rev>` | список: номер, контрагент, дата, строк, % выполнения, статус, исполнитель |
+| `GET /api/v1/tasks?kind=shipment&since=<cursor>` | список: номер, контрагент, дата, строк, % выполнения, статус, исполнитель |
 | `POST /api/v1/tasks/{uuid}/take` | взять в работу → полное задание (ниже). `task_taken`, если один исполнитель и задание занято |
 | `POST /api/v1/tasks/{uuid}/release` | выйти не завершив → `paused` |
 | `GET /api/v1/tasks/{uuid}?version=<n>` | обновление задания, если изменилось в источнике (`task_changed` в ответе на сканы — сигнал запросить) |

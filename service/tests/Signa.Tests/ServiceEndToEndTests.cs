@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Npgsql;
+using Signa.Data.Migrations;
 using Signa.Service;
 using Signa.Service.Security;
 using Signa.Tests.Infrastructure;
@@ -105,7 +106,7 @@ public sealed class ServiceEndToEndTests : IDisposable
         try
         {
             var health = await WaitHealthyAsync(http, $"http://127.0.0.1:{_panelPort}/health");
-            Assert.Equal(1, health.GetProperty("db").GetProperty("schema_version").GetInt32());
+            Assert.Equal(new EmbeddedMigrationSource().Load()[^1].Version, health.GetProperty("db").GetProperty("schema_version").GetInt32());
             Assert.True(health.GetProperty("db").GetProperty("reachable").GetBoolean());
             Assert.Equal(0, health.GetProperty("queues").GetProperty("outbox_pending").GetInt64());
             fingerprint = health.GetProperty("tls").GetProperty("cert_sha256").GetString()!;
@@ -167,7 +168,7 @@ public sealed class ServiceEndToEndTests : IDisposable
         {
             var health = await WaitHealthyAsync(http, $"http://127.0.0.1:{_panelPort}/health");
             Assert.Equal(fingerprint, health.GetProperty("tls").GetProperty("cert_sha256").GetString());
-            Assert.Equal(1, health.GetProperty("db").GetProperty("schema_version").GetInt32());
+            Assert.Equal(new EmbeddedMigrationSource().Load()[^1].Version, health.GetProperty("db").GetProperty("schema_version").GetInt32());
             Assert.Empty(Directory.Exists(Path.Combine(_root, "backups")) ? Directory.GetFiles(Path.Combine(_root, "backups")) : []);
         }
         finally
