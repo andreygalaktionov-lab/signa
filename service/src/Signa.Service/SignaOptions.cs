@@ -35,4 +35,6 @@ public sealed class SignaOptions
     public string LogDir => Path.Combine(ResolvedDataRoot, "logs");
     public string BackupDir => Path.Combine(ResolvedDataRoot, "backups");
     public string SecretsDir => Path.Combine(ResolvedDataRoot, "secrets");
+    /// <summary>Загруженные файлы Excel (предпросмотр, «файл с пометками»); хранятся 30 дней.</summary>
+    public string InboxDir => Path.Combine(ResolvedDataRoot, "inbox");
 }

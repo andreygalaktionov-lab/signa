@@ -122,6 +122,20 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 }
 
+/// <summary>Замеры: свой PostgreSQL и без параллельных тестов.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PerfCollection : ICollectionFixture<PostgresFixture>
+{
+    public const string Name = "perf";
+}
+
+/// <summary>Тесты, которые поднимают службу целиком: по одной за раз (Serilog в службе — общий на процесс).</summary>
+[CollectionDefinition(Name)]
+public sealed class ServiceCollection
+{
+    public const string Name = "service";
+}
+
 [CollectionDefinition(Name)]
 public sealed class PgCollection : ICollectionFixture<PostgresFixture>
 {

@@ -61,10 +61,10 @@
     <value>Pickers, seniors and administrators: role, PIN, language, badges.</value>
   </data>
   <data name="desc.tasks" xml:space="preserve">
-    <value>Task list with filters, progress, discrepancies, history.</value>
+    <value>Tasks, plan and counted quantities, result export to Excel.</value>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Excel import and export, 1C exchange: queue, errors, log.</value>
+    <value>Loading items and tasks from Excel, templates, export of collected barcodes. 1C exchange comes with the 1C extension.</value>
   </data>
   <data name="desc.catalog" xml:space="preserve">
     <value>Search items by name, article or barcode in the catalog copy.</value>
@@ -146,5 +146,212 @@
   </data>
   <data name="forbidden.hint" xml:space="preserve">
     <value>Connect to the warehouse network or via VPN.</value>
+  </data>
+  <data name="xl.items.title" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="xl.items.hint" xml:space="preserve">
+    <value>Catalog: code, name, package, barcode. Merged by code: new items are added, existing ones updated.</value>
+  </data>
+  <data name="xl.tasks.title" xml:space="preserve">
+    <value>Inventory tasks</value>
+  </data>
+  <data name="xl.tasks.hint" xml:space="preserve">
+    <value>Operation, number, item code or barcode, book quantity. Rows with the same number make one task.</value>
+  </data>
+  <data name="xl.file" xml:space="preserve">
+    <value>File .xlsx or .csv</value>
+  </data>
+  <data name="xl.delete_missing" xml:space="preserve">
+    <value>Mark items missing from the file as deleted</value>
+  </data>
+  <data name="xl.upload" xml:space="preserve">
+    <value>Check file</value>
+  </data>
+  <data name="xl.template" xml:space="preserve">
+    <value>Template:</value>
+  </data>
+  <data name="xl.barcodes.title" xml:space="preserve">
+    <value>Collected barcodes</value>
+  </data>
+  <data name="xl.barcodes.hint" xml:space="preserve">
+    <value>Barcodes bound on terminals and the “without item” list. The file uses the catalog format and can be loaded back.</value>
+  </data>
+  <data name="xl.barcodes.download" xml:space="preserve">
+    <value>Download barcodes</value>
+  </data>
+  <data name="xl.recent" xml:space="preserve">
+    <value>Recent uploads</value>
+  </data>
+  <data name="xl.col.when" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="xl.col.file" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="xl.col.kind" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="xl.col.rows" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="xl.col.result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="xl.kind.items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="xl.kind.tasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="xl.preview.title" xml:space="preserve">
+    <value>Checking “{0}”</value>
+  </data>
+  <data name="xl.preview.rows" xml:space="preserve">
+    <value>Rows in the file: {0}</value>
+  </data>
+  <data name="xl.preview.error_rows" xml:space="preserve">
+    <value>With errors: {0} — these rows will not be loaded</value>
+  </data>
+  <data name="xl.preview.warnings" xml:space="preserve">
+    <value>Warnings: {0} (in-store codes)</value>
+  </data>
+  <data name="xl.preview.will" xml:space="preserve">
+    <value>What will change</value>
+  </data>
+  <data name="xl.preview.commit" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="xl.preview.cancel" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="xl.preview.marked" xml:space="preserve">
+    <value>Download the file with marks</value>
+  </data>
+  <data name="xl.preview.no_rows" xml:space="preserve">
+    <value>The file has no rows that can be loaded.</value>
+  </data>
+  <data name="xl.preview.already" xml:space="preserve">
+    <value>This file was already loaded on {0}. Loading it again changes nothing.</value>
+  </data>
+  <data name="xl.preview.errors" xml:space="preserve">
+    <value>Errors: {0}</value>
+  </data>
+  <data name="xl.preview.more" xml:space="preserve">
+    <value>The first {0} are shown — all errors are in the file with marks.</value>
+  </data>
+  <data name="xl.preview.time" xml:space="preserve">
+    <value>Checked in {0:0.0} s</value>
+  </data>
+  <data name="xl.done" xml:space="preserve">
+    <value>The file is loaded.</value>
+  </data>
+  <data name="xl.not_found" xml:space="preserve">
+    <value>File not found — upload it again.</value>
+  </data>
+  <data name="xl.no_file" xml:space="preserve">
+    <value>Choose a file.</value>
+  </data>
+  <data name="xl.col.row" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="xl.col.error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="xl.count.items_new" xml:space="preserve">
+    <value>New items</value>
+  </data>
+  <data name="xl.count.items_updated" xml:space="preserve">
+    <value>Updated items</value>
+  </data>
+  <data name="xl.count.items_unchanged" xml:space="preserve">
+    <value>Unchanged items</value>
+  </data>
+  <data name="xl.count.items_deleted" xml:space="preserve">
+    <value>Items marked deleted</value>
+  </data>
+  <data name="xl.count.items_created" xml:space="preserve">
+    <value>Items created by name</value>
+  </data>
+  <data name="xl.count.barcodes_new" xml:space="preserve">
+    <value>New barcodes</value>
+  </data>
+  <data name="xl.count.barcodes_updated" xml:space="preserve">
+    <value>Updated barcodes</value>
+  </data>
+  <data name="xl.count.barcodes_deleted" xml:space="preserve">
+    <value>Barcodes marked deleted</value>
+  </data>
+  <data name="xl.count.packages_new" xml:space="preserve">
+    <value>New packages</value>
+  </data>
+  <data name="xl.count.packages_updated" xml:space="preserve">
+    <value>Updated packages</value>
+  </data>
+  <data name="xl.count.variants_new" xml:space="preserve">
+    <value>New variants</value>
+  </data>
+  <data name="xl.count.tasks_new" xml:space="preserve">
+    <value>New tasks</value>
+  </data>
+  <data name="xl.count.tasks_updated" xml:space="preserve">
+    <value>Updated tasks</value>
+  </data>
+  <data name="xl.count.tasks_unchanged" xml:space="preserve">
+    <value>Unchanged tasks</value>
+  </data>
+  <data name="xl.count.lines_total" xml:space="preserve">
+    <value>Task lines</value>
+  </data>
+  <data name="xl.count.lines_new" xml:space="preserve">
+    <value>New lines</value>
+  </data>
+  <data name="xl.count.lines_updated" xml:space="preserve">
+    <value>Updated lines</value>
+  </data>
+  <data name="xl.count.lines_removed" xml:space="preserve">
+    <value>Removed lines</value>
+  </data>
+  <data name="db.wait" xml:space="preserve">
+    <value>The database is still starting — reload the page in a minute.</value>
+  </data>
+  <data name="origin.bad" xml:space="preserve">
+    <value>The request did not come from a panel page. Open the panel and try again.</value>
+  </data>
+  <data name="tasks.empty" xml:space="preserve">
+    <value>No tasks yet — load them from Excel in the “Exchange” section.</value>
+  </data>
+  <data name="tasks.col.number" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="tasks.col.kind" xml:space="preserve">
+    <value>Operation</value>
+  </data>
+  <data name="tasks.col.date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="tasks.col.warehouse" xml:space="preserve">
+    <value>Warehouse</value>
+  </data>
+  <data name="tasks.col.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="tasks.col.lines" xml:space="preserve">
+    <value>Lines</value>
+  </data>
+  <data name="tasks.col.plan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="tasks.col.fact" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="tasks.col.exported" xml:space="preserve">
+    <value>Exported</value>
+  </data>
+  <data name="tasks.download" xml:space="preserve">
+    <value>Result .xlsx</value>
+  </data>
+  <data name="tasks.shown" xml:space="preserve">
+    <value>The last {0} tasks are shown.</value>
   </data>
 </root>

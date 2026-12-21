@@ -14,6 +14,7 @@ namespace Signa.Tests;
 /// Служба целиком, как в консольном режиме: свой PostgreSQL (initdb + миграции), /health на обоих портах,
 /// HTTPS с закреплённым отпечатком (ADR-0005), панель на трёх языках, корректная остановка и повторный запуск.
 /// </summary>
+[Collection(ServiceCollection.Name)]
 public sealed class ServiceEndToEndTests : IDisposable
 {
     private readonly string _root = TestPaths.NewTempDir("svc");

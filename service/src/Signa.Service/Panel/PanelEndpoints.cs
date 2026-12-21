@@ -29,6 +29,25 @@ public static class PanelEndpoints
         return ms.ToArray();
     });
 
+    /// <summary>Шрифт Manrope (OFL, Panel/fonts): только латиница с узбекскими ʻ ʼ и кириллица, ~40 КБ.</summary>
+    private static readonly Dictionary<string, byte[]> Fonts = new[] { "manrope-latin.woff2", "manrope-cyrillic.woff2" }
+        .ToDictionary(n => n, n =>
+        {
+            using var s = typeof(PanelEndpoints).Assembly.GetManifestResourceStream("Signa.Panel.fonts." + n)!;
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            return ms.ToArray();
+        });
+
+    /// <summary>Адрес текущей страницы с её параметрами, кроме lang: переключатель языка не теряет открытый файл.</summary>
+    public static string PathWithoutLang(HttpContext http)
+    {
+        var rest = http.Request.Query.Where(kv => kv.Key != "lang")
+            .SelectMany(kv => kv.Value.Select(v => Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(v ?? "")));
+        var q = string.Join("&", rest);
+        return http.Request.Path + (q.Length > 0 ? "?" + q : "");
+    }
+
     public static void Map(IEndpointRouteBuilder routes, string panelHost)
     {
         var g = routes.MapGroup("").RequireHost(panelHost);
@@ -37,7 +56,14 @@ public static class PanelEndpoints
             http.Response.Headers.CacheControl = "public, max-age=3600";
             return Results.Bytes(Css.Value, "text/css; charset=utf-8");
         });
-        foreach (var (slug, key) in Sections)
+        g.MapGet("/fonts/{name}", (HttpContext http, string name) =>
+        {
+            if (!Fonts.TryGetValue(name, out var bytes)) return Results.NotFound();
+            http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            return Results.Bytes(bytes, "font/woff2");
+        });
+        ExchangePages.Map(g);
+        foreach (var (slug, key) in Sections.Where(s => s.Key is not ("exchange" or "tasks")))
         {
             g.MapGet("/" + slug, async (HttpContext http, HealthService health, SignaOptions options) =>
             {
@@ -99,7 +125,7 @@ public static class PanelEndpoints
           .Append("<nav class=\"lang\" aria-label=\"").Append(t("lang.label")).Append("\">");
         foreach (var l in PanelText.Languages)
         {
-            sb.Append("<a href=\"").Append(E(path)).Append("?lang=").Append(l).Append('"')
+            sb.Append("<a href=\"").Append(E(path)).Append(path.Contains('?') ? "&amp;lang=" : "?lang=").Append(l).Append('"')
               .Append(l == lang ? " aria-current=\"true\"" : "").Append(" hreflang=\"").Append(l).Append("\">")
               .Append(t("lang." + l)).Append("</a>");
         }

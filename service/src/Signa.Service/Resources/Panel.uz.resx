@@ -79,11 +79,11 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.tasks" xml:space="preserve">
-    <value>Filtrli topshiriqlar roʻyxati, bajarilish, farqlar, tarix.</value>
+    <value>Topshiriqlar, reja va fakt, natijani Excelga eksport qilish.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Excel yuklash va eksport, 1C bilan almashinuv: navbat, xatolar, jurnal.</value>
+    <value>Tovarlar va topshiriqlarni Exceldan yuklash, shablonlar, yigʻilgan shtrixkodlarni eksport qilish. 1C bilan almashinuv 1C kengaytmasi bilan birga paydo boʻladi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.catalog" xml:space="preserve">
@@ -192,6 +192,282 @@
   </data>
   <data name="forbidden.hint" xml:space="preserve">
     <value>Ombor tarmogʻiga yoki VPN orqali ulaning.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.items.title" xml:space="preserve">
+    <value>Tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.items.hint" xml:space="preserve">
+    <value>Maʼlumotnoma: kod, nomi, qadoq, shtrixkod. Kod boʻyicha birlashtiriladi: yangi tovarlar qoʻshiladi, mavjudlari yangilanadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.tasks.title" xml:space="preserve">
+    <value>Inventarizatsiya topshiriqlari</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.tasks.hint" xml:space="preserve">
+    <value>Operatsiya, raqam, tovar kodi yoki shtrixkod, hisobdagi miqdor. Bir xil raqamli qatorlar — bitta topshiriq.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.file" xml:space="preserve">
+    <value>Fayl .xlsx yoki .csv</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.delete_missing" xml:space="preserve">
+    <value>Faylda yoʻq tovarlarni oʻchirilgan deb belgilash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.upload" xml:space="preserve">
+    <value>Faylni tekshirish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.template" xml:space="preserve">
+    <value>Shablon:</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.barcodes.title" xml:space="preserve">
+    <value>Yigʻilgan shtrixkodlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.barcodes.hint" xml:space="preserve">
+    <value>TSDda bogʻlangan shtrixkodlar va «tovarsiz» roʻyxati. Fayl maʼlumotnoma formatida — uni qayta yuklash mumkin.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.barcodes.download" xml:space="preserve">
+    <value>Shtrixkodlarni yuklab olish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.recent" xml:space="preserve">
+    <value>Oxirgi yuklashlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.when" xml:space="preserve">
+    <value>Qachon</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.file" xml:space="preserve">
+    <value>Fayl</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.kind" xml:space="preserve">
+    <value>Nima</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.rows" xml:space="preserve">
+    <value>Qatorlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.result" xml:space="preserve">
+    <value>Natija</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.kind.items" xml:space="preserve">
+    <value>Tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.kind.tasks" xml:space="preserve">
+    <value>Topshiriqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.title" xml:space="preserve">
+    <value>«{0}» faylini tekshirish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.rows" xml:space="preserve">
+    <value>Fayldagi qatorlar: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.error_rows" xml:space="preserve">
+    <value>Xatoli: {0} — bu qatorlar yuklanmaydi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.warnings" xml:space="preserve">
+    <value>Ogohlantirishlar: {0} (doʻkonning ichki kodlari)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.will" xml:space="preserve">
+    <value>Nima oʻzgaradi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.commit" xml:space="preserve">
+    <value>Yuklash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.cancel" xml:space="preserve">
+    <value>Orqaga</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.marked" xml:space="preserve">
+    <value>Belgilangan faylni yuklab olish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.no_rows" xml:space="preserve">
+    <value>Faylda yuklash mumkin boʻlgan qatorlar yoʻq.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.already" xml:space="preserve">
+    <value>Bu fayl {0} da yuklangan. Qayta yuklash hech narsani oʻzgartirmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.errors" xml:space="preserve">
+    <value>Xatolar: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.more" xml:space="preserve">
+    <value>Birinchi {0} tasi koʻrsatilgan — barcha xatolar belgilangan faylda.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.preview.time" xml:space="preserve">
+    <value>{0:0.0} s da tekshirildi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.done" xml:space="preserve">
+    <value>Fayl yuklandi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.not_found" xml:space="preserve">
+    <value>Fayl topilmadi — uni qaytadan yuklang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.no_file" xml:space="preserve">
+    <value>Faylni tanlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.row" xml:space="preserve">
+    <value>Qator</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.col.error" xml:space="preserve">
+    <value>Xato</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.items_new" xml:space="preserve">
+    <value>Yangi tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.items_updated" xml:space="preserve">
+    <value>Oʻzgargan tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.items_unchanged" xml:space="preserve">
+    <value>Oʻzgarmagan tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.items_deleted" xml:space="preserve">
+    <value>Oʻchirilgan deb belgilangan tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.items_created" xml:space="preserve">
+    <value>Nomi boʻyicha yaratilgan tovarlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.barcodes_new" xml:space="preserve">
+    <value>Yangi shtrixkodlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.barcodes_updated" xml:space="preserve">
+    <value>Oʻzgargan shtrixkodlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.barcodes_deleted" xml:space="preserve">
+    <value>Oʻchirilgan deb belgilangan shtrixkodlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.packages_new" xml:space="preserve">
+    <value>Yangi qadoqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.packages_updated" xml:space="preserve">
+    <value>Oʻzgargan qadoqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.variants_new" xml:space="preserve">
+    <value>Yangi xususiyatlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.tasks_new" xml:space="preserve">
+    <value>Yangi topshiriqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.tasks_updated" xml:space="preserve">
+    <value>Oʻzgargan topshiriqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.tasks_unchanged" xml:space="preserve">
+    <value>Oʻzgarmagan topshiriqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.lines_total" xml:space="preserve">
+    <value>Topshiriq qatorlari</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.lines_new" xml:space="preserve">
+    <value>Yangi qatorlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.lines_updated" xml:space="preserve">
+    <value>Oʻzgargan qatorlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="xl.count.lines_removed" xml:space="preserve">
+    <value>Oʻchirilgan qatorlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="db.wait" xml:space="preserve">
+    <value>Maʼlumotlar bazasi hali ishga tushmoqda — sahifani bir daqiqadan keyin yangilang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="origin.bad" xml:space="preserve">
+    <value>Soʻrov panel sahifasidan kelmadi. Panelni oching va qaytadan urining.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.empty" xml:space="preserve">
+    <value>Hozircha topshiriqlar yoʻq — ularni «Almashinuv» boʻlimida Exceldan yuklang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.number" xml:space="preserve">
+    <value>Raqam</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.kind" xml:space="preserve">
+    <value>Operatsiya</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.date" xml:space="preserve">
+    <value>Sana</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.warehouse" xml:space="preserve">
+    <value>Ombor</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.status" xml:space="preserve">
+    <value>Holat</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.lines" xml:space="preserve">
+    <value>Qatorlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.plan" xml:space="preserve">
+    <value>Reja</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.fact" xml:space="preserve">
+    <value>Fakt</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.exported" xml:space="preserve">
+    <value>Eksport qilingan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.download" xml:space="preserve">
+    <value>Natija .xlsx</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.shown" xml:space="preserve">
+    <value>Oxirgi {0} ta topshiriq koʻrsatilgan.</value>
     <comment>TODO uz-review</comment>
   </data>
 </root>

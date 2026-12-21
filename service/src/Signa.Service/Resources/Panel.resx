@@ -61,10 +61,10 @@
     <value>Кладовщики, старшие и администраторы: роль, PIN, язык, бейджи.</value>
   </data>
   <data name="desc.tasks" xml:space="preserve">
-    <value>Список заданий с фильтрами, прогресс, расхождения, история.</value>
+    <value>Задания, план и факт, выгрузка результата в Excel.</value>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Загрузка и выгрузка Excel, обмен с 1С: очередь, ошибки, журнал.</value>
+    <value>Загрузка товаров и заданий из Excel, шаблоны, выгрузка собранных штрихкодов. Обмен с 1С появится вместе с расширением 1С.</value>
   </data>
   <data name="desc.catalog" xml:space="preserve">
     <value>Поиск товара по названию, артикулу или штрихкоду в копии справочников.</value>
@@ -146,5 +146,212 @@
   </data>
   <data name="forbidden.hint" xml:space="preserve">
     <value>Подключитесь к сети склада или через VPN.</value>
+  </data>
+  <data name="xl.items.title" xml:space="preserve">
+    <value>Товары</value>
+  </data>
+  <data name="xl.items.hint" xml:space="preserve">
+    <value>Справочник: код, наименование, упаковка, штрихкод. Слияние по коду: новые товары добавляются, существующие обновляются.</value>
+  </data>
+  <data name="xl.tasks.title" xml:space="preserve">
+    <value>Задания инвентаризации</value>
+  </data>
+  <data name="xl.tasks.hint" xml:space="preserve">
+    <value>Операция, номер, код товара или штрихкод, учётное количество. Строки с одним номером — одно задание.</value>
+  </data>
+  <data name="xl.file" xml:space="preserve">
+    <value>Файл .xlsx или .csv</value>
+  </data>
+  <data name="xl.delete_missing" xml:space="preserve">
+    <value>Пометить удалёнными товары, которых нет в файле</value>
+  </data>
+  <data name="xl.upload" xml:space="preserve">
+    <value>Проверить файл</value>
+  </data>
+  <data name="xl.template" xml:space="preserve">
+    <value>Шаблон:</value>
+  </data>
+  <data name="xl.barcodes.title" xml:space="preserve">
+    <value>Собранные штрихкоды</value>
+  </data>
+  <data name="xl.barcodes.hint" xml:space="preserve">
+    <value>Штрихкоды, привязанные на ТСД, и список «без товара». Файл в формате справочника — его можно загрузить обратно.</value>
+  </data>
+  <data name="xl.barcodes.download" xml:space="preserve">
+    <value>Скачать штрихкоды</value>
+  </data>
+  <data name="xl.recent" xml:space="preserve">
+    <value>Последние загрузки</value>
+  </data>
+  <data name="xl.col.when" xml:space="preserve">
+    <value>Когда</value>
+  </data>
+  <data name="xl.col.file" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="xl.col.kind" xml:space="preserve">
+    <value>Что</value>
+  </data>
+  <data name="xl.col.rows" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="xl.col.result" xml:space="preserve">
+    <value>Итог</value>
+  </data>
+  <data name="xl.kind.items" xml:space="preserve">
+    <value>Товары</value>
+  </data>
+  <data name="xl.kind.tasks" xml:space="preserve">
+    <value>Задания</value>
+  </data>
+  <data name="xl.preview.title" xml:space="preserve">
+    <value>Проверка файла «{0}»</value>
+  </data>
+  <data name="xl.preview.rows" xml:space="preserve">
+    <value>Строк в файле: {0}</value>
+  </data>
+  <data name="xl.preview.error_rows" xml:space="preserve">
+    <value>С ошибками: {0} — эти строки не загрузятся</value>
+  </data>
+  <data name="xl.preview.warnings" xml:space="preserve">
+    <value>Предупреждений: {0} (внутренние коды магазина)</value>
+  </data>
+  <data name="xl.preview.will" xml:space="preserve">
+    <value>Что изменится</value>
+  </data>
+  <data name="xl.preview.commit" xml:space="preserve">
+    <value>Загрузить</value>
+  </data>
+  <data name="xl.preview.cancel" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="xl.preview.marked" xml:space="preserve">
+    <value>Скачать файл с пометками</value>
+  </data>
+  <data name="xl.preview.no_rows" xml:space="preserve">
+    <value>В файле нет строк, которые можно загрузить.</value>
+  </data>
+  <data name="xl.preview.already" xml:space="preserve">
+    <value>Этот файл уже загружен {0}. Повторная загрузка ничего не изменит.</value>
+  </data>
+  <data name="xl.preview.errors" xml:space="preserve">
+    <value>Ошибки: {0}</value>
+  </data>
+  <data name="xl.preview.more" xml:space="preserve">
+    <value>Показаны первые {0} — все ошибки в файле с пометками.</value>
+  </data>
+  <data name="xl.preview.time" xml:space="preserve">
+    <value>Проверено за {0:0.0} с</value>
+  </data>
+  <data name="xl.done" xml:space="preserve">
+    <value>Файл загружен.</value>
+  </data>
+  <data name="xl.not_found" xml:space="preserve">
+    <value>Файл не найден — загрузите его ещё раз.</value>
+  </data>
+  <data name="xl.no_file" xml:space="preserve">
+    <value>Выберите файл.</value>
+  </data>
+  <data name="xl.col.row" xml:space="preserve">
+    <value>Строка</value>
+  </data>
+  <data name="xl.col.error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="xl.count.items_new" xml:space="preserve">
+    <value>Новых товаров</value>
+  </data>
+  <data name="xl.count.items_updated" xml:space="preserve">
+    <value>Изменённых товаров</value>
+  </data>
+  <data name="xl.count.items_unchanged" xml:space="preserve">
+    <value>Товаров без изменений</value>
+  </data>
+  <data name="xl.count.items_deleted" xml:space="preserve">
+    <value>Товаров помечено удалёнными</value>
+  </data>
+  <data name="xl.count.items_created" xml:space="preserve">
+    <value>Создано товаров по наименованию</value>
+  </data>
+  <data name="xl.count.barcodes_new" xml:space="preserve">
+    <value>Новых штрихкодов</value>
+  </data>
+  <data name="xl.count.barcodes_updated" xml:space="preserve">
+    <value>Изменённых штрихкодов</value>
+  </data>
+  <data name="xl.count.barcodes_deleted" xml:space="preserve">
+    <value>Штрихкодов помечено удалёнными</value>
+  </data>
+  <data name="xl.count.packages_new" xml:space="preserve">
+    <value>Новых упаковок</value>
+  </data>
+  <data name="xl.count.packages_updated" xml:space="preserve">
+    <value>Изменённых упаковок</value>
+  </data>
+  <data name="xl.count.variants_new" xml:space="preserve">
+    <value>Новых характеристик</value>
+  </data>
+  <data name="xl.count.tasks_new" xml:space="preserve">
+    <value>Новых заданий</value>
+  </data>
+  <data name="xl.count.tasks_updated" xml:space="preserve">
+    <value>Изменённых заданий</value>
+  </data>
+  <data name="xl.count.tasks_unchanged" xml:space="preserve">
+    <value>Заданий без изменений</value>
+  </data>
+  <data name="xl.count.lines_total" xml:space="preserve">
+    <value>Строк в заданиях</value>
+  </data>
+  <data name="xl.count.lines_new" xml:space="preserve">
+    <value>Новых строк</value>
+  </data>
+  <data name="xl.count.lines_updated" xml:space="preserve">
+    <value>Изменённых строк</value>
+  </data>
+  <data name="xl.count.lines_removed" xml:space="preserve">
+    <value>Удалённых строк</value>
+  </data>
+  <data name="db.wait" xml:space="preserve">
+    <value>База данных ещё запускается — обновите страницу через минуту.</value>
+  </data>
+  <data name="origin.bad" xml:space="preserve">
+    <value>Запрос пришёл не со страницы панели. Откройте панель и повторите.</value>
+  </data>
+  <data name="tasks.empty" xml:space="preserve">
+    <value>Заданий пока нет — загрузите их из Excel в разделе «Обмен».</value>
+  </data>
+  <data name="tasks.col.number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="tasks.col.kind" xml:space="preserve">
+    <value>Операция</value>
+  </data>
+  <data name="tasks.col.date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="tasks.col.warehouse" xml:space="preserve">
+    <value>Склад</value>
+  </data>
+  <data name="tasks.col.status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="tasks.col.lines" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="tasks.col.plan" xml:space="preserve">
+    <value>План</value>
+  </data>
+  <data name="tasks.col.fact" xml:space="preserve">
+    <value>Факт</value>
+  </data>
+  <data name="tasks.col.exported" xml:space="preserve">
+    <value>Выгружено</value>
+  </data>
+  <data name="tasks.download" xml:space="preserve">
+    <value>Результат .xlsx</value>
+  </data>
+  <data name="tasks.shown" xml:space="preserve">
+    <value>Показаны последние {0} заданий.</value>
   </data>
 </root>
