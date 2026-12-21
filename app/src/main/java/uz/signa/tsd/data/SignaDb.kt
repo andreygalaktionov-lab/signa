@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [UserEntity::class, ItemEntity::class, BarcodeEntity::class, TaskEntity::class, TaskLineEntity::class, ScanEventEntity::class, MetaEntity::class],
     version = 1,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class SignaDb : RoomDatabase() {
     abstract fun dao(): SignaDao

@@ -96,7 +96,7 @@ public sealed class PanelExchangeTests : IDisposable
 
             var list = await http.GetStringAsync(Url("/tasks"));
             Assert.Contains("ИНВ-1", list);
-            var id = Between(list, "href=\"/tasks/", "/result");
+            var id = Between(list, "href=\"/tasks/", "\"");
             var result = await http.GetAsync(Url($"/tasks/{id}/result"));
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             Assert.StartsWith("Результат_ИНВ-1_", result.Content.Headers.ContentDisposition!.FileNameStar);

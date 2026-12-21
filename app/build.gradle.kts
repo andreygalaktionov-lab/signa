@@ -56,6 +56,11 @@ android {
     }
 }
 
+// Схемы Room в git (app/schemas): по ним Room сам строит и проверяет миграции (AutoMigration) — в базе ТСД неотправленные сканы.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation("androidx.activity:activity:1.13.1")
     implementation("androidx.core:core-ktx:1.18.0")
