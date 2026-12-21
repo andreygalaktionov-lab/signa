@@ -47,15 +47,17 @@ PostgreSQL, своя база службы. Правила: ключи `bigint g
 scan_event(
   id bigint, uuid uuid unique, device_id, device_seq bigint, task_id, line_id null,
   user_id, raw text, code_type (ean13/code128/datamatrix/weight/…), item_id null, variant_id null,
-  package_id null, qty numeric(15,3), marking_code text null, serial text null,
-  kind (scan / set_qty / reset_line / undo), device_time timestamptz, received_at timestamptz
+  package_id null, qty numeric(15,3), marking_code text null, marking_key text null, serial text null,
+  kind (scan / set_qty / reset_line / undo), device_time timestamptz (UTC), device_tz_offset smallint (мин.),
+  received_at timestamptz, undo_of uuid null, undone bool, reject jsonb null (отклонённое событие: code, message_key, args)
 )
 unique (device_id, device_seq)
 ```
 
 - Пачка до 500 событий — **одна вставка** (`insert … select from unnest(...) on conflict do nothing`), затем **один запрос** пересчёта `fact` по затронутым строкам. Число запросов не зависит от размера пачки.
 - Дубль отправки (обрыв сети) отсекается по `uuid` и по `(device_id, device_seq)`.
-- Код маркировки уникален в пределах задания: частичный уникальный индекс `(task_id, marking_code) where marking_code is not null and kind='scan'` — повторный скан той же упаковки не даёт +1 даже с двух ТСД.
+- Код маркировки уникален в пределах задания: частичный уникальный индекс `(task_id, marking_key) where marking_key is not null and kind='scan' and not undone and reject is null` — повторный скан той же упаковки не даёт +1 даже с двух ТСД. `marking_key` = GTIN-14 + GS + серийный номер (миграция 0005): та же пачка с GS и без — один ключ (ADR-0007 §3).
+- Отклонённые события тоже хранятся (`reject`), в факт и выгрузку не входят; повтор пачки даёт тот же ответ.
 - История хранится N дней (настройка, по умолчанию 180), чистит фоновый обработчик пачками.
 
 ## 5. Очереди
@@ -84,6 +86,6 @@ unique (device_id, device_seq)
 ## 8. Объёмы и индексы (под бюджет p95 ≤ 100 мс)
 
 - `barcode(value)` unique — поиск скана; `item` trigram по `search_text` — поиск по названию/артикулу.
-- `scan_event(task_id, line_id)` — пересчёт факта; `scan_event(received_at)` — чистка истории.
+- `scan_event(line_id, id)` и частичный `scan_event(line_id, id) where kind in ('set_qty','reset_line') and not undone and reject is null` — пересчёт факта (миграция 0005); `scan_event(received_at)` — чистка истории.
 - Каждый новый запрос — с `EXPLAIN` в отчёте этапа; тест со счётчиком запросов на 10 и 10 000 строках.
 - Ожидаемые объёмы: до 100 000 товаров и 300 000 штрихкодов (из плана, этап 2), инвентаризация на 20 000 строк с 10 ТСД.

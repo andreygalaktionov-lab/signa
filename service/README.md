@@ -1,11 +1,13 @@
 # Служба Signa (C#, .NET 10)
 
-Служба Windows: встроенный PostgreSQL, миграции, журнал, `/health`, веб-панель, API ТСД (с этапа 3).
+Служба Windows: встроенный PostgreSQL, миграции, журнал, `/health`, веб-панель, API ТСД (`contracts/tsd-api-v1.md`, ADR-0007).
 
 | Папка | Что внутри |
 |---|---|
 | `src/Signa.Service` | ASP.NET Core: служба Windows / консоль, Kestrel, `/health`, панель (`Panel/`, тексты — `Resources/Panel*.resx`) |
 | `src/Signa.Data` | Npgsql + Dapper: встроенный PostgreSQL (`Postgres/`), миграции (`Migrations/`, SQL — `Migrations/Sql/NNNN_имя.sql`) |
+| `src/Signa.Service/Api` | API ТСД на порту `ApiPort`: подпись запросов (`DeviceAuth`), подключение (`Pairing`), sync, задания, приём сканов (`ScanIngest`), устройство |
+| `src/Signa.Emulator` | эмулятор ТСД (библиотека для тестов и консоль для стенда): подключение по QR, подпись, очередь сканов, повтор, «нет сети» |
 | `src/Signa.Exchange` | Обмен через Excel (`contracts/excel-v1.md`): проверка штрихкодов (`Codes/`), чтение xlsx/csv (`Excel/`), загрузка (`Import/`), выгрузки и шаблоны (`Export/`), тексты файлов — `Resources/Excel*.resx` |
 | `tests/Signa.Tests` | xUnit на нативном PostgreSQL (initdb во временную папку, ADR-0002) |
 
@@ -70,8 +72,25 @@ sc.exe start Signa
 перед накатом на непустую базу, каждая миграция — в своей транзакции вместе с записью в `schema_migration`.
 Накатанные миграции не редактируются — только новая миграция со следующим номером.
 
+## Подключение ТСД и эмулятор
+
+Панель → «Устройства» → «Подключить ТСД»: QR живёт 10 минут и подходит одному устройству. В QR — адреса службы
+(`h=`, сначала адрес, по которому открыта панель, поэтому откройте панель по сетевому адресу компьютера, а не `localhost`),
+код и отпечаток сертификата. Порт `ApiPort` (7443) должен быть открыт в брандмауэре Windows.
+
+Проверка без ТСД — эмулятор (текст QR — в панели под картинкой, «Текст QR»):
+```powershell
+dotnet run --project src\Signa.Emulator -- "signa://pair?v=1&h=192.168.1.10:7443&c=XXXXXXXXXX&fp=<sha256>" 50
+```
+Он подключается, синхронизируется, берёт первое задание инвентаризации, шлёт 50 сканов его штрихкодов дважды
+(проверка идемпотентности), отправляет heartbeat и выходит из задания. Устройство появится в «Устройствах».
+
+Часовой пояс склада — «Настройки» (по умолчанию Asia/Tashkent): в нём панель и Excel показывают время; в базе — UTC.
+
 ## Тесты
 
 ```powershell
 dotnet build; dotnet test
 ```
+Замеры (`ExchangePerfTests`, `TsdApiPerfTests`) идут в коллекции `perf` после остальных; только они:
+`dotnet test --filter "FullyQualifiedName~PerfTests" --logger "console;verbosity=detailed"`.
