@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Signa spike</string>
+    <!-- Названия языков — на своём языке, одинаковы во всех локалях -->
+    <string name="lang_ru" translatable="false">Русский</string>
+    <string name="lang_uz" translatable="false">Oʻzbekcha</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="qty_format" translatable="false">%1$d / %2$d</string>
+    <string name="line_sub_format" translatable="false">%1$s · %2$s</string>
+
+    <string name="start_title">Пробник ТСД: замеры</string>
+    <string name="lang_label">Язык</string>
+    <string name="device_format">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="cold_start_format">Холодный старт: %1$d мс</string>
+    <string name="cold_start_none">Холодный старт: не замерен (экран открыт не первым)</string>
+    <string name="debug_warning">Отладочная сборка: замеры завышены, для замеров ставьте release</string>
+    <string name="btn_pick_compose">Отбор — Compose</string>
+    <string name="btn_pick_views">Отбор — View</string>
+    <string name="btn_diagnostics">Диагностика сканера</string>
+    <string name="btn_results">Результаты</string>
+    <string name="btn_reset_fact">Сбросить факт</string>
+    <string name="reset_done">Факт сброшен</string>
+
+    <string name="loading">Загрузка…</string>
+    <string name="header_ready">Сканируйте товар</string>
+    <string name="header_unknown">Неизвестный штрихкод: %1$s</string>
+    <string name="done_format">Собрано строк: %1$d из %2$d</string>
+    <string name="btn_burst">Тест: 2000 сканов</string>
+    <string name="btn_burst_stop">Остановить тест</string>
+    <string name="burst_progress">Тест: %1$d из %2$d</string>
+    <string name="burst_done">Тест окончен: %1$d сканов, p95 = %2$s мс</string>
+    <string name="persist_error">Скан не записан в базу: %1$s</string>
+
+    <string name="diag_title">Диагностика сканера</string>
+    <string name="diag_hint">Нажмите курок сканера — здесь появится всё, что он прислал.</string>
+    <string name="diag_field_hint">Поле ввода (режим «Фокус»)</string>
+    <string name="btn_save">Сохранить</string>
+    <string name="btn_share">Поделиться</string>
+    <string name="btn_clear">Очистить</string>
+    <string name="btn_idata">iData: вывод рассылкой</string>
+    <string name="idata_sent">iScan: отправлена команда «вывод рассылкой»</string>
+    <string name="saved_format">Сохранено: %1$s</string>
+    <string name="save_failed">Не удалось сохранить файл</string>
+    <string name="share_title">Отправить</string>
+
+    <string name="results_title">Результаты замеров</string>
+    <string name="btn_reset_stats">Сбросить</string>
+    <string name="r_device">Устройство</string>
+    <string name="r_build">Сборка</string>
+    <string name="r_db">База</string>
+    <string name="r_cold_start">Холодный старт (старт процесса → первый кадр)</string>
+    <string name="r_screen_open">Открытие экрана отбора (нажатие → кадр с 300 строками)</string>
+    <string name="r_memory">Память после загрузки экрана</string>
+    <string name="r_latency">Скан → экран</string>
+    <string name="r_budget">Бюджет: p95 ≤ 100 мс</string>
+    <string name="r_persist">Запись скана в базу (транзакция)</string>
+    <string name="r_counts">Счётчики</string>
+    <string name="r_none">нет данных</string>
+</resources>

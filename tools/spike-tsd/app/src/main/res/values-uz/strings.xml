@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oʻzbek tili, lotin yozuvi: oʻ / gʻ — U+02BB (ʻ), tutuq belgisi — U+02BC (ʼ). TODO uz-review -->
+<resources>
+    <string name="start_title">TSD sinov ilovasi: oʻlchovlar</string>
+    <string name="lang_label">Til</string>
+    <string name="device_format">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="cold_start_format">Sovuq ishga tushish: %1$d ms</string>
+    <string name="cold_start_none">Sovuq ishga tushish: oʻlchanmadi (ekran birinchi ochilmadi)</string>
+    <string name="debug_warning">Debug yigʻma: raqamlar oshirib koʻrsatiladi, oʻlchov uchun release oʻrnating</string>
+    <string name="btn_pick_compose">Terish — Compose</string>
+    <string name="btn_pick_views">Terish — View</string>
+    <string name="btn_diagnostics">Skaner diagnostikasi</string>
+    <string name="btn_results">Natijalar</string>
+    <string name="btn_reset_fact">Faktni tozalash</string>
+    <string name="reset_done">Fakt tozalandi</string>
+
+    <string name="loading">Yuklanmoqda…</string>
+    <string name="header_ready">Mahsulotni skanerlang</string>
+    <string name="header_unknown">Nomaʼlum shtrix-kod: %1$s</string>
+    <string name="done_format">Terilgan qatorlar: %1$d / %2$d</string>
+    <string name="btn_burst">Test: 2000 ta skan</string>
+    <string name="btn_burst_stop">Testni toʻxtatish</string>
+    <string name="burst_progress">Test: %1$d / %2$d</string>
+    <string name="burst_done">Test tugadi: %1$d ta skan, p95 = %2$s ms</string>
+    <string name="persist_error">Skan bazaga yozilmadi: %1$s</string>
+
+    <string name="diag_title">Skaner diagnostikasi</string>
+    <string name="diag_hint">Skaner tugmasini bosing — u yuborgan hamma narsa shu yerda chiqadi.</string>
+    <string name="diag_field_hint">Kiritish maydoni («Fokus» rejimi)</string>
+    <string name="btn_save">Saqlash</string>
+    <string name="btn_share">Ulashish</string>
+    <string name="btn_clear">Tozalash</string>
+    <string name="btn_idata">iData: broadcast rejimi</string>
+    <string name="idata_sent">iScan: broadcast rejimi buyrugʻi yuborildi</string>
+    <string name="saved_format">Saqlandi: %1$s</string>
+    <string name="save_failed">Faylni saqlab boʻlmadi</string>
+    <string name="share_title">Yuborish</string>
+
+    <string name="results_title">Oʻlchov natijalari</string>
+    <string name="btn_reset_stats">Tozalash</string>
+    <string name="r_device">Qurilma</string>
+    <string name="r_build">Yigʻma</string>
+    <string name="r_db">Maʼlumotlar bazasi</string>
+    <string name="r_cold_start">Sovuq ishga tushish (jarayon boshlanishi → birinchi kadr)</string>
+    <string name="r_screen_open">Terish ekranining ochilishi (bosish → 300 qatorli kadr)</string>
+    <string name="r_memory">Ekran yuklangandan keyingi xotira</string>
+    <string name="r_latency">Skan → ekran</string>
+    <string name="r_budget">Byudjet: p95 ≤ 100 ms</string>
+    <string name="r_persist">Skanni bazaga yozish (tranzaksiya)</string>
+    <string name="r_counts">Hisoblagichlar</string>
+    <string name="r_none">maʼlumot yoʻq</string>
+</resources>

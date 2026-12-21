@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">TSD spike: measurements</string>
+    <string name="lang_label">Language</string>
+    <string name="device_format">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="cold_start_format">Cold start: %1$d ms</string>
+    <string name="cold_start_none">Cold start: not measured (not the first screen)</string>
+    <string name="debug_warning">Debug build: numbers are inflated, install release for measurements</string>
+    <string name="btn_pick_compose">Picking — Compose</string>
+    <string name="btn_pick_views">Picking — Views</string>
+    <string name="btn_diagnostics">Scanner diagnostics</string>
+    <string name="btn_results">Results</string>
+    <string name="btn_reset_fact">Reset picked qty</string>
+    <string name="reset_done">Picked qty reset</string>
+
+    <string name="loading">Loading…</string>
+    <string name="header_ready">Scan an item</string>
+    <string name="header_unknown">Unknown barcode: %1$s</string>
+    <string name="done_format">Lines done: %1$d of %2$d</string>
+    <string name="btn_burst">Test: 2000 scans</string>
+    <string name="btn_burst_stop">Stop test</string>
+    <string name="burst_progress">Test: %1$d of %2$d</string>
+    <string name="burst_done">Test finished: %1$d scans, p95 = %2$s ms</string>
+    <string name="persist_error">Scan not saved to the database: %1$s</string>
+
+    <string name="diag_title">Scanner diagnostics</string>
+    <string name="diag_hint">Press the scanner trigger — everything it sends will appear here.</string>
+    <string name="diag_field_hint">Input field (Focus mode)</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_idata">iData: broadcast output</string>
+    <string name="idata_sent">iScan: broadcast output command sent</string>
+    <string name="saved_format">Saved: %1$s</string>
+    <string name="save_failed">Could not save the file</string>
+    <string name="share_title">Send</string>
+
+    <string name="results_title">Measurement results</string>
+    <string name="btn_reset_stats">Reset</string>
+    <string name="r_device">Device</string>
+    <string name="r_build">Build</string>
+    <string name="r_db">Database</string>
+    <string name="r_cold_start">Cold start (process start → first frame)</string>
+    <string name="r_screen_open">Picking screen open (tap → frame with 300 lines)</string>
+    <string name="r_memory">Memory after the screen is loaded</string>
+    <string name="r_latency">Scan → screen</string>
+    <string name="r_budget">Budget: p95 ≤ 100 ms</string>
+    <string name="r_persist">Scan write to the database (transaction)</string>
+    <string name="r_counts">Counters</string>
+    <string name="r_none">no data</string>
+</resources>

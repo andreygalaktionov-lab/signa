@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/start_title"
+            android:textColor="#FF000000"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/device"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FF212121"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/cold_start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FF212121"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/debug_warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/debug_warning"
+            android:textColor="#FFB71C1C"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/lang_label"
+            android:textColor="#FF000000"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/lang_ru"
+                style="@style/SpikeSmallButton"
+                android:text="@string/lang_ru" />
+
+            <Button
+                android:id="@+id/lang_uz"
+                style="@style/SpikeSmallButton"
+                android:text="@string/lang_uz" />
+
+            <Button
+                android:id="@+id/lang_en"
+                style="@style/SpikeSmallButton"
+                android:text="@string/lang_en" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/pick_compose"
+            style="@style/SpikeButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_pick_compose" />
+
+        <Button
+            android:id="@+id/pick_views"
+            style="@style/SpikeButton"
+            android:text="@string/btn_pick_views" />
+
+        <Button
+            android:id="@+id/diagnostics"
+            style="@style/SpikeButton"
+            android:text="@string/btn_diagnostics" />
+
+        <Button
+            android:id="@+id/results"
+            style="@style/SpikeButton"
+            android:text="@string/btn_results" />
+
+        <Button
+            android:id="@+id/reset_fact"
+            style="@style/SpikeButton"
+            android:text="@string/btn_reset_fact" />
+    </LinearLayout>
+</ScrollView>
