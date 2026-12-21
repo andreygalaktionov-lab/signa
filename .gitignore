@@ -24,3 +24,4 @@ secrets/
 # скриншоты владельца (временные)
 screen/
 .local/
+.kotlin/
