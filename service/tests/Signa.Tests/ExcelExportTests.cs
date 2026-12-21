@@ -64,7 +64,8 @@ public sealed class ExcelExportTests(PostgresFixture pg) : IDisposable
                 """, new { device, seq = ++seq, t = task.Id, user, km, kind, undone });
         }
         await c.ExecuteAsync("update task_line set fact = case when line_no = 1 then 1 else 2 end where task_id = @t", new { t = task.Id });
-        var extra = await c.ExecuteScalarAsync<long>("select id from item where code = 'B'");
+        // Товар не из задания — своя строка без плана (одна строка на товар и упаковку, миграция 0004).
+        var extra = await c.ExecuteScalarAsync<long>("insert into item (code, name) values ('X', 'Кофе') returning id");
         await c.ExecuteAsync("insert into task_line (task_id, line_no, item_id, fact) values (@t, 3, @extra, 4)", new { t = task.Id, extra });
         await c.ExecuteAsync("insert into unknown_barcode (task_id, value, scan_count, first_device_id) values (@t, '4780000005019', 2, @device)", new { t = task.Id, device });
 
@@ -78,7 +79,7 @@ public sealed class ExcelExportTests(PostgresFixture pg) : IDisposable
         var summary = book["Итог"];
         Same(["A", "A-1", "Сигареты", null, null, "3", "1", "-2", "недобор"], summary[1]);
         Assert.Equal("выполнена", summary[2][8]);
-        Same(["B", null, "Чай", null, null, null, "4", null, "не из задания"], summary[3]);
+        Same(["X", null, "Кофе", null, null, null, "4", null, "не из задания"], summary[3]);
         Assert.Equal(4, book["Сканы"].Count);
         Assert.Contains(book["Сканы"], r => r[5] == "скан (отменён)");
         var marking = Assert.Single(book["Коды маркировки"].Skip(1));

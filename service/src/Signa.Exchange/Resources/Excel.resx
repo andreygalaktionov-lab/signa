@@ -351,4 +351,7 @@
   <data name="err.task_done" xml:space="preserve">
     <value>задание {0} уже «{1}» — не изменено</value>
   </data>
+  <data name="kind.collect" xml:space="preserve">
+    <value>Сбор ШК</value>
+  </data>
 </root>

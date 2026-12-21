@@ -70,6 +70,7 @@ public static class TaskResultExport
         string T(string k) => ExchangeText.Get(k, lang);
         await using var c = await ds.OpenConnectionAsync(ct);
         await using var wb = await Workbook.CreateAsync(output, ct);
+        wb.Zone = await Signa.Data.WarehouseTime.LoadAsync(c, ct);
         var rows = 0;
 
         // 1. Итог
@@ -119,7 +120,7 @@ public static class TaskResultExport
             from scan_event e
             left join app_user u on u.id = e.user_id
             left join device d on d.id = e.device_id
-            where e.task_id = $1
+            where e.task_id = $1 and e.reject is null
             order by e.received_at, e.id
             """, c))
         {
@@ -140,7 +141,7 @@ public static class TaskResultExport
             [new(T("col.gtin"), 16, true), new(T("col.serial"), 18, true), new(T("col.marking_code"), 90, true)], keyRow: false, ct);
         await using (var cmd = new NpgsqlCommand("""
             select e.marking_code from scan_event e
-            where e.task_id = $1 and e.marking_code is not null and e.kind = 'scan' and not e.undone
+            where e.task_id = $1 and e.marking_code is not null and e.kind = 'scan' and not e.undone and e.reject is null
             order by e.id
             """, c))
         {
@@ -232,6 +233,7 @@ public static class BarcodesExport
         string T(string k) => ExchangeText.Get(k, lang);
         await using var c = await ds.OpenConnectionAsync(ct);
         await using var wb = await Workbook.CreateAsync(output, ct);
+        wb.Zone = await Signa.Data.WarehouseTime.LoadAsync(c, ct);
 
         var cols = FileLayout.Items.Columns
             .Select(col => new Col(T(col.TextKey), Templates.Width(col.Key), Templates.Text(col.Key), col.Key))

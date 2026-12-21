@@ -65,10 +65,13 @@ internal sealed class Workbook : IAsyncDisposable
     public Cell N(decimal? v) => v == null ? new Cell((string?)null) : new Cell(v.Value, Number);
     public Cell D(DateOnly? v) => v == null ? new Cell((string?)null) : new Cell(v.Value.ToDateTime(TimeOnly.MinValue), Date);
 
-    /// <summary>Время — в часовом поясе сервера (склад и сервер в одном месте), без пояса в ячейке.</summary>
+    /// <summary>Часовой пояс склада (настройка warehouse.timezone): в нём показывается время в ячейках.</summary>
+    public TimeZoneInfo Zone { get; set; } = Signa.Data.WarehouseTime.Default;
+
+    /// <summary>Время из базы (UTC) — в поясе склада, без пояса в ячейке.</summary>
     public Cell Dt(DateTime? utc) => utc == null
         ? new Cell((string?)null)
-        : new Cell(System.DateTime.SpecifyKind(utc.Value.ToLocalTime(), DateTimeKind.Unspecified), DateTime);
+        : new Cell(System.DateTime.SpecifyKind(Signa.Data.WarehouseTime.ToZone(utc.Value, Zone), DateTimeKind.Unspecified), DateTime);
 
     public ValueTask FinishAsync(CancellationToken ct) => _s.FinishAsync(ct);
 

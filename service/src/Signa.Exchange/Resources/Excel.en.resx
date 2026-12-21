@@ -351,4 +351,7 @@
   <data name="err.task_done" xml:space="preserve">
     <value>task {0} is already “{1}” — not changed</value>
   </data>
+  <data name="kind.collect" xml:space="preserve">
+    <value>Barcode collection</value>
+  </data>
 </root>

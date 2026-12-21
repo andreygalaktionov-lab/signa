@@ -351,4 +351,8 @@
   <data name="err.task_done" xml:space="preserve">
     <value>{0} topshirigʻi allaqachon «{1}» — oʻzgartirilmadi</value>
   </data>
+  <data name="kind.collect" xml:space="preserve">
+    <value>Shtrixkod yigʻish</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>
