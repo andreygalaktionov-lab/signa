@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.keystore
+*.jks
+captures/
+.idea/
+*.iml
+# 1C
+*.cf
+*.cfe
+*.dt
+# общее
+*.log
+.env
+secrets/
