@@ -38,6 +38,7 @@ internal static class ItemImport
         await using (var w = await c.BeginBinaryImportAsync(
             "copy stg_row (row_no, code, variant, package, factor, barcode) from stdin (format binary)", ct))
         {
+            w.Timeout = TimeSpan.FromSeconds(ImportSql.TimeoutSeconds);
             foreach (var r in reader.Rows(layout))
             {
                 report.Rows++;
@@ -116,6 +117,7 @@ internal static class ItemImport
         await using (var w = await c.BeginBinaryImportAsync(
             "copy stg_head (code, row_no, article, name, marking, unit) from stdin (format binary)", ct))
         {
+            w.Timeout = TimeSpan.FromSeconds(ImportSql.TimeoutSeconds);
             foreach (var (code, h) in heads)
             {
                 await w.StartRowAsync(ct);
@@ -200,7 +202,7 @@ internal static class ItemImport
         report.Count("barcodes_updated", bcUpd);
 
         // Штрихкод уже у другого товара — ошибка строки (перепривязка — только старший, на ТСД или в панели).
-        await using (var cmd = new NpgsqlCommand("""
+        await using (var cmd = ImportSql.Command("""
             select r.row_no, r.barcode, i2.code
             from stg_row r
             join barcode b on b.value = r.barcode and not b.deleted
@@ -215,7 +217,7 @@ internal static class ItemImport
 
         if (options.DeleteMissing)
         {
-            await using var cmd = new NpgsqlCommand("""
+            await using var cmd = ImportSql.Command("""
                 with gone as (
                     update item set deleted = true
                     where source = 'excel' and not deleted and not exists (select 1 from stg_head h where h.code = item.ext_id)
@@ -241,14 +243,14 @@ internal static class ItemImport
 
     internal static async Task<int> Exec(NpgsqlConnection c, string sql, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, c);
+        await using var cmd = ImportSql.Command(sql, c);
         return await cmd.ExecuteNonQueryAsync(ct);
     }
 
     /// <summary>insert … returning xmax = 0: сколько строк вставлено и сколько обновлено.</summary>
     internal static async Task<(int Inserted, int Updated)> CountInserted(NpgsqlConnection c, string sql, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand($"with x as ({sql}) select count(*) filter (where x.ins)::int, count(*) filter (where not x.ins)::int from x", c);
+        await using var cmd = ImportSql.Command($"with x as ({sql}) select count(*) filter (where x.ins)::int, count(*) filter (where not x.ins)::int from x", c);
         await using var rd = await cmd.ExecuteReaderAsync(ct);
         await rd.ReadAsync(ct);
         return (rd.GetInt32(0), rd.GetInt32(1));

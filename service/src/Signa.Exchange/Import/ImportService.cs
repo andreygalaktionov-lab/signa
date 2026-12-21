@@ -90,7 +90,7 @@ public sealed class ImportService(NpgsqlDataSource dataSource, string inboxDir)
         if (commit)
         {
             // Первым делом — запись о файле: параллельная отправка того же файла ждёт здесь и получает «уже загружен».
-            await using var cmd = new NpgsqlCommand("""
+            await using var cmd = ImportSql.Command("""
                 insert into inbox_batch (kind, file_sha256, file_name) values ($1, $2, $3)
                 on conflict (kind, file_sha256) where file_sha256 is not null do nothing returning id
                 """, c);
@@ -105,7 +105,7 @@ public sealed class ImportService(NpgsqlDataSource dataSource, string inboxDir)
         }
         else
         {
-            await using var cmd = new NpgsqlCommand("select applied_at from inbox_batch where kind = $1 and file_sha256 = $2", c);
+            await using var cmd = ImportSql.Command("select applied_at from inbox_batch where kind = $1 and file_sha256 = $2", c);
             cmd.Parameters.Add(new NpgsqlParameter { Value = kind.BatchKind() });
             cmd.Parameters.Add(new NpgsqlParameter { Value = hash, NpgsqlDbType = NpgsqlDbType.Bytea });
             if (await cmd.ExecuteScalarAsync(ct) is DateTime at)
@@ -135,7 +135,7 @@ public sealed class ImportService(NpgsqlDataSource dataSource, string inboxDir)
             return report;
         }
 
-        await using (var cmd = new NpgsqlCommand("""
+        await using (var cmd = ImportSql.Command("""
             update inbox_batch set rows = $3, summary = $4::jsonb, applied_at = now() where kind = $1 and file_sha256 = $2
             """, c))
         {
@@ -159,7 +159,7 @@ public sealed class ImportService(NpgsqlDataSource dataSource, string inboxDir)
     private async Task<ImportReport> MarkLoadedAsync(ImportReport report, byte[] hash, CancellationToken ct)
     {
         await using var c = await dataSource.OpenConnectionAsync(ct);
-        await using var cmd = new NpgsqlCommand("select applied_at from inbox_batch where kind = $1 and file_sha256 = $2", c);
+        await using var cmd = ImportSql.Command("select applied_at from inbox_batch where kind = $1 and file_sha256 = $2", c);
         cmd.Parameters.Add(new NpgsqlParameter { Value = report.Kind.BatchKind() });
         cmd.Parameters.Add(new NpgsqlParameter { Value = hash, NpgsqlDbType = NpgsqlDbType.Bytea });
         report.AlreadyLoaded = true;
@@ -171,7 +171,7 @@ public sealed class ImportService(NpgsqlDataSource dataSource, string inboxDir)
     public async Task<IReadOnlyList<BatchInfo>> RecentAsync(int limit, CancellationToken ct = default)
     {
         await using var c = await dataSource.OpenConnectionAsync(ct);
-        await using var cmd = new NpgsqlCommand("""
+        await using var cmd = ImportSql.Command("""
             select kind, coalesce(file_name, ''), rows, applied_at, coalesce(summary, '{}')::text
             from inbox_batch where kind in ('excel_items', 'excel_tasks') and applied_at is not null
             order by received_at desc limit $1

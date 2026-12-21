@@ -31,6 +31,7 @@ internal static class TaskImport
         await using (var w = await c.BeginBinaryImportAsync(
             "copy stg_task (row_no, kind, number, doc_date, warehouse, counterparty, code, barcode, name, package, plan) from stdin (format binary)", ct))
         {
+            w.Timeout = TimeSpan.FromSeconds(ImportSql.TimeoutSeconds);
             foreach (var r in reader.Rows(layout))
             {
                 report.Rows++;
@@ -154,7 +155,7 @@ internal static class TaskImport
             returning s.row_no, s.number, t.status
             """, report, rd => ("err.task_done", [rd.GetString(1), new LocalizedArg("status." + rd.GetString(2))]), ct);
 
-        await using (var cmd = new NpgsqlCommand("""
+        await using (var cmd = ImportSql.Command("""
             insert into warehouse (source, ext_id, name, uses_tsd)
             select distinct on (coalesce(lower(s.warehouse), '')) 'excel', coalesce(lower(s.warehouse), ''), coalesce(s.warehouse, $1), true
             from stg_task s
@@ -257,7 +258,7 @@ internal static class TaskImport
             select count(*)::int from u
             """, ct));
 
-        await using (var cmd = new NpgsqlCommand("""
+        await using (var cmd = ImportSql.Command("""
             with v as (update task t set version = t.version + 1 from chg where chg.task_id = t.id and not chg.is_new returning 1)
             select (select count(*) from chg where is_new)::int, (select count(*) from v)::int,
                    (select count(distinct task_id) from stg_line)::int, (select count(*) from stg_line)::int
@@ -277,14 +278,14 @@ internal static class TaskImport
 
     private static async Task<int> Scalar(NpgsqlConnection c, string sql, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, c);
+        await using var cmd = ImportSql.Command(sql, c);
         return (int)(await cmd.ExecuteScalarAsync(ct))!;
     }
 
     private static async Task ReadErrors(NpgsqlConnection c, string sql, ImportReport report,
         Func<NpgsqlDataReader, (string Key, object?[] Args)> map, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, c);
+        await using var cmd = ImportSql.Command(sql, c);
         await using var rd = await cmd.ExecuteReaderAsync(ct);
         var list = new List<(int, string, object?[])>();
         while (await rd.ReadAsync(ct))
