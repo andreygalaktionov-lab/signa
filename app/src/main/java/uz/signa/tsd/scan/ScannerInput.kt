@@ -85,6 +85,7 @@ class ScannerInput(private val activity: Activity, private val sink: Sink) {
     fun deliver(raw: String, source: String, t0Nanos: Long, format: String? = null) {
         val n = Gs.normalize(raw)
         if (n.text.isEmpty() && raw.isEmpty()) return
+        if (source.startsWith("intent:") || source == "keyboard") lastSource = source
         if (!guard.accept(n.text, t0Nanos / 1_000_000)) {
             duplicates++
             return
@@ -158,6 +159,9 @@ class ScannerInput(private val activity: Activity, private val sink: Sink) {
         get() = listOf(Build.MANUFACTURER, Build.BRAND).any { it.orEmpty().lowercase().startsWith("idata") }
 
     companion object {
+        /** Откуда пришёл последний скан («intent:<пресет>» или «keyboard») — для heartbeat (scanner_preset). */
+        @Volatile var lastSource: String? = null
+
         @Suppress("DEPRECATION")
         fun bundleToMap(b: Bundle?): Map<String, Any?> {
             if (b == null) return emptyMap()

@@ -1,15 +1,20 @@
 package uz.signa.tsd.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [UserEntity::class, ItemEntity::class, BarcodeEntity::class, TaskEntity::class, TaskLineEntity::class, ScanEventEntity::class, MetaEntity::class],
-    version = 1,
+    entities = [
+        UserEntity::class, ItemEntity::class, BarcodeEntity::class, PackageEntity::class, TaskEntity::class, TaskLineEntity::class,
+        ScanEventEntity::class, MetaEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = Migration1To2::class)],
 )
 abstract class SignaDb : RoomDatabase() {
     abstract fun dao(): SignaDao
@@ -18,7 +23,7 @@ abstract class SignaDb : RoomDatabase() {
         /**
          * WAL + synchronous=FULL: скан не теряется и при пропадании питания (fsync на каждой фиксации). Цена FULL
          * измерена пробником (запись скана — единицы мс) и видна на экране «Замеры».
-         * Схема v1; при её изменении — миграции Room (не пересоздание: в базе неотправленные сканы).
+         * При изменении схемы — миграции Room (не пересоздание: в базе неотправленные сканы); схемы — в app/schemas.
          */
         fun open(ctx: Context): SignaDb =
             Room.databaseBuilder(ctx, SignaDb::class.java, "signa.db")

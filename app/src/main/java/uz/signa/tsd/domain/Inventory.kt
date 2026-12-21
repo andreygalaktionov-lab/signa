@@ -61,26 +61,30 @@ class InventoryCounter(
             key = CodeInput.markKey(check)
             if (key != null && !marks.add(key)) return InvDecision.DuplicateMark(uuid, check, item)
         }
-        return InvDecision.Count(uuid, check, item, 1, key, byItem.containsKey(item.id))
+        // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
+        val qty = if (key != null) 1L else catalog.factor(check.value!!)
+        return InvDecision.Count(uuid, check, item, qty, key, byItem.containsKey(item.id))
     }
 
     /** Событие журнала для решения. */
-    fun draft(d: InvDecision, raw: String, source: String, nowUtcMs: Long, elapsedMs: Long): EventDraft {
+    fun draft(d: InvDecision, raw: String, source: String, nowUtcMs: Long, elapsedMs: Long, wireType: String? = null): EventDraft {
         val c = d.check
         return when (d) {
             is InvDecision.Count -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id,
                 qty = d.qty, lineDelta = d.qty, marking = c.markingCode, markKey = d.markKey, serial = c.serial,
-                counted = true, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+                counted = true, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source, wireType = wireType,
             )
             is InvDecision.DuplicateMark -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id,
                 marking = c.markingCode, markKey = CodeInput.markKey(c), serial = c.serial, reason = "marking_repeat",
-                deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+                // Повтор марки на этом ТСД кладовщик уже увидел; на службу не уходит (там был бы второй отказ).
+                syncable = false, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
             )
             is InvDecision.NotFound -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, marking = c.markingCode,
                 serial = c.serial, reason = "not_found", deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+                wireType = wireType,
             )
             is InvDecision.Rejected -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, reason = c.reason, syncable = false,

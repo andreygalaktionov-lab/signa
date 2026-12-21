@@ -22,6 +22,21 @@ data class CatalogRow(val id: Long, val code: String, val article: String, val n
 
 data class CollectRow(val value: String, val codeType: String?, val itemId: Long?, val n: Int)
 
+/** Событие очереди с uuid задания (для POST /scans). */
+data class OutRow(
+    val uuid: String, val seq: Long, val kind: String, val task: String, val user: String?, val raw: String,
+    val codeType: String?, val undoOf: String?, val timeUtcMs: Long,
+)
+
+data class FinishRow(val task: String, val finishUuid: String, val user: String?)
+
+data class CollectionRow(val uuid: String, val number: String, val user: String?)
+
+data class DeltaRow(val itemId: Long, val delta: Long)
+
+/** Отказ службы, ещё не показанный кладовщику. */
+data class RejectRow(val uuid: String, val taskId: Long, val raw: String, val value: String?, val itemId: Long?, val rejectCode: String, val rejectKey: String?, val rejectArgs: String?)
+
 @Dao
 interface SignaDao {
     // --- пользователи
@@ -118,6 +133,105 @@ interface SignaDao {
 
     @Query("SELECT COUNT(*) FROM scan_event WHERE syncable = 1 AND sentAtUtcMs IS NULL")
     fun pendingCount(): Int
+
+    @Query("DELETE FROM app_user WHERE uuid IN (:uuids)")
+    fun deleteUsers(uuids: List<String>)
+
+    @Query("SELECT COUNT(*) FROM app_user")
+    fun userCount(): Int
+
+    @Query("DELETE FROM item WHERE id IN (:ids)")
+    fun deleteItems(ids: List<Long>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertPackages(p: List<PackageEntity>)
+
+    @Query("DELETE FROM package WHERE id IN (:ids)")
+    fun deletePackages(ids: List<Long>)
+
+    @Query("SELECT * FROM package WHERE id IN (:ids)")
+    fun packages(ids: List<Long>): List<PackageEntity>
+
+    @Query("UPDATE barcode SET factor = :factor WHERE packageId = :packageId")
+    fun setBarcodeFactor(packageId: Long, factor: Long)
+
+    @Query("DELETE FROM barcode WHERE value IN (:values)")
+    fun deleteBarcodes(values: List<String>)
+
+    @Query("SELECT COUNT(*) FROM item")
+    fun itemCount(): Int
+
+    // --- задания со службы
+    @Query("SELECT * FROM task WHERE uuid = :uuid")
+    fun taskByUuid(uuid: String): TaskEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertTask(t: TaskEntity): Long
+
+    @Query("UPDATE task SET number = :number, warehouse = :warehouse, status = :status, version = :version, date = :date WHERE id = :id")
+    fun updateTaskHeader(id: Long, number: String, warehouse: String, status: String, version: Int, date: String?)
+
+    @Query("SELECT * FROM task WHERE kind = :kind AND status IN ('new', 'in_progress', 'paused') AND finishState = 0 ORDER BY date DESC, id DESC")
+    fun openTasks(kind: String): List<TaskEntity>
+
+    @Query("DELETE FROM task_line WHERE taskId = :taskId")
+    fun deleteLines(taskId: Long)
+
+    @Query("UPDATE task SET finishState = 1, finishUuid = :finishUuid, status = 'finished', finishedAtUtcMs = :at WHERE id = :id")
+    fun queueFinish(id: Long, finishUuid: String, at: Long)
+
+    @Query("UPDATE task SET finishState = :state, status = COALESCE(:status, status), lastError = :error WHERE uuid = :uuid")
+    fun finishDone(uuid: String, state: Int, status: String?, error: String?)
+
+    @Query("UPDATE task SET taken = 0 WHERE id = :id")
+    fun untake(id: Long)
+
+    // --- очередь на службу
+    @Query(
+        "SELECT e.uuid, e.seq, e.kind, t.uuid AS task, e.userUuid AS user, e.raw, e.wireType AS codeType, e.undoOf, e.deviceTimeUtcMs AS timeUtcMs " +
+            "FROM scan_event e JOIN task t ON t.id = e.taskId WHERE e.syncable = 1 AND e.sentAtUtcMs IS NULL ORDER BY e.seq LIMIT :limit",
+    )
+    fun pendingEvents(limit: Int): List<OutRow>
+
+    @Query("UPDATE scan_event SET sentAtUtcMs = :now WHERE syncable = 1 AND sentAtUtcMs IS NULL AND seq BETWEEN :from AND :to")
+    fun markSent(from: Long, to: Long, now: Long): Int
+
+    @Query("SELECT * FROM scan_event WHERE uuid = :uuid")
+    fun event(uuid: String): ScanEventEntity?
+
+    @Query("UPDATE scan_event SET rejectCode = :code, rejectKey = :key, rejectArgs = :args, rejectSeen = 0, counted = 0, lineDelta = 0 WHERE uuid = :uuid")
+    fun reject(uuid: String, code: String, key: String?, args: String?)
+
+    @Query(
+        "SELECT e.uuid, e.taskId, e.raw, e.value, e.itemId, e.rejectCode, e.rejectKey, e.rejectArgs FROM scan_event e " +
+            "WHERE e.rejectSeen = 0 AND e.rejectCode IS NOT NULL ORDER BY e.seq",
+    )
+    fun unseenRejections(): List<RejectRow>
+
+    @Query("UPDATE scan_event SET rejectSeen = 1 WHERE rejectSeen = 0")
+    fun markRejectionsSeen()
+
+    @Query(
+        "SELECT itemId, SUM(lineDelta) AS delta FROM scan_event WHERE taskId = :taskId AND syncable = 1 AND sentAtUtcMs IS NULL " +
+            "AND itemId IS NOT NULL GROUP BY itemId",
+    )
+    fun pendingDeltas(taskId: Long): List<DeltaRow>
+
+    @Query(
+        "SELECT t.uuid AS task, t.finishUuid, (SELECT e.userUuid FROM scan_event e WHERE e.taskId = t.id AND e.kind = 'finish' ORDER BY e.seq DESC LIMIT 1) AS user " +
+            "FROM task t WHERE t.finishState = 1 AND t.finishUuid IS NOT NULL AND t.remote = 1 " +
+            "AND NOT EXISTS (SELECT 1 FROM scan_event e WHERE e.taskId = t.id AND e.syncable = 1 AND e.sentAtUtcMs IS NULL)",
+    )
+    fun pendingFinishes(): List<FinishRow>
+
+    @Query("SELECT uuid, number, ownerUuid AS user FROM task WHERE kind = 'collect' AND remote = 0 ORDER BY id")
+    fun pendingCollections(): List<CollectionRow>
+
+    @Query("UPDATE task SET remote = 1 WHERE uuid = :uuid")
+    fun collectionCreated(uuid: String)
+
+    @Query("SELECT COUNT(*) FROM task WHERE finishState = 1")
+    fun pendingFinishCount(): Int
 
     // --- служебное
     @Query("SELECT value FROM meta WHERE `key` = :key")

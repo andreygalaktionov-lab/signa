@@ -1,5 +1,6 @@
 package uz.signa.tsd.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -25,12 +26,25 @@ data class ItemEntity(
     val usesMarking: Boolean,
 )
 
-/** Штрихкод → товар. value — канонический вид (как CodeCheck.value): EAN-13 из GTIN-14 и т. п. */
+/**
+ * Штрихкод → товар. value — канонический вид (как CodeCheck.value): EAN-13 из GTIN-14 и т. п. factor — штук в упаковке
+ * штрихкода (копия PackageEntity.factor, обновляется вместе с упаковкой), packageId — упаковка на службе.
+ */
 @Entity(tableName = "barcode", indices = [Index("itemId")])
 data class BarcodeEntity(
     @PrimaryKey val value: String,
     val itemId: Long,
     val factor: Long = 1,
+    val packageId: Long? = null,
+)
+
+/** Упаковка товара (копия со службы): коэффициент — штук в упаковке, целое ≥ 1. */
+@Entity(tableName = "package", indices = [Index("itemId")])
+data class PackageEntity(
+    @PrimaryKey val id: Long,
+    val itemId: Long,
+    val name: String,
+    val factor: Long,
 )
 
 /** Задание: inventory (с сервера/Excel; в демо — DemoSeed) или collect (сессия сбора ШК, создаётся на ТСД). */
@@ -46,6 +60,20 @@ data class TaskEntity(
     val showPlan: Boolean,
     val createdAtUtcMs: Long,
     val finishedAtUtcMs: Long? = null,
+    /** Версия задания на службе (для GET tasks/{uuid}?version=). */
+    @ColumnInfo(defaultValue = "0") val version: Int = 0,
+    /** 0 — «Сбор ШК», созданный на ТСД, ещё не создан на службе (POST /collections в очереди); 1 — служба знает. */
+    @ColumnInfo(defaultValue = "1") val remote: Int = 1,
+    /** Завершение: 0 — нет, 1 — ждёт отправки (после всех сканов), 2 — служба приняла, 3 — служба отказала (lastError). */
+    @ColumnInfo(defaultValue = "0") val finishState: Int = 0,
+    /** uuid запроса finish: повтор после обрыва — тот же uuid (идемпотентно на службе). */
+    val finishUuid: String? = null,
+    /** Строки загружены с ТСД (take) — задание можно открыть без сети. */
+    @ColumnInfo(defaultValue = "0") val taken: Boolean = false,
+    val date: String? = null,
+    /** Кто создал «Сбор ШК» на ТСД (user в POST /collections). */
+    val ownerUuid: String? = null,
+    val lastError: String? = null,
 )
 
 @Entity(tableName = "task_line", indices = [Index(value = ["taskId", "itemId"], unique = true)])
@@ -97,7 +125,18 @@ data class ScanEventEntity(
     val deviceTimeUtcMs: Long,
     val elapsedMs: Long,
     val source: String,
+    /** Обработано службой (принято или окончательно отклонено) — ушло из очереди. */
     val sentAtUtcMs: Long? = null,
+    /** На сколько событие изменило факт строки itemId на ТСД (отказ службы откатывает именно столько). */
+    @ColumnInfo(defaultValue = "0") val lineDelta: Long = 0,
+    /** Символика для службы (code_type контракта: ean13, datamatrix, code128, …). */
+    val wireType: String? = null,
+    /** Отказ службы: код, ключ словаря, аргументы (JSON). */
+    val rejectCode: String? = null,
+    val rejectKey: String? = null,
+    val rejectArgs: String? = null,
+    /** Отказ показан кладовщику. */
+    @ColumnInfo(defaultValue = "1") val rejectSeen: Boolean = true,
 )
 
 /** Служебные значения: device_seq (последний номер события), demo_seeded. */

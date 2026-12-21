@@ -13,12 +13,15 @@ data class CatalogItem(val id: Long, val code: String, val article: String, val 
  * Справочник в памяти: штрихкод (barcode.value, канонический вид — как CodeCheck.value) → товар. Поиск скана — одно
  * обращение к HashMap на главном потоке, без базы.
  */
-class Catalog(items: Collection<CatalogItem>, barcodes: Map<String, Long>) {
+class Catalog(items: Collection<CatalogItem>, barcodes: Map<String, Long>, factors: Map<String, Long> = emptyMap()) {
     private val byId = HashMap<Long, CatalogItem>(items.size * 2).apply { for (i in items) put(i.id, i) }
     private val byValue = HashMap(barcodes)
+    /** Штук в упаковке штрихкода (нет в карте — 1). */
+    private val factorByValue = HashMap(factors)
 
     fun item(id: Long): CatalogItem? = byId[id]
     fun find(value: String): CatalogItem? = byValue[value]?.let { byId[it] }
+    fun factor(value: String): Long = factorByValue[value] ?: 1L
     val size: Int get() = byId.size
 
     /** Поиск по названию, артикулу, коду или штрихкоду (без учёта регистра; для «Найти товар»). */
@@ -67,6 +70,33 @@ object CodeInput {
      */
     fun markKey(c: CodeCheck): String? =
         if (c.ok && c.kind == CodeKind.Marking && c.gtin != null && c.serial != null) c.gtin + '\u001D' + c.serial else null
+
+    /**
+     * Символика для службы (code_type контракта): по AIM сканера или формату камеры; служба проверяет код тем же
+     * фильтром с этой символикой. null — неизвестно (служба определит по содержимому).
+     */
+    fun wireType(code: ScanCode): String? {
+        var sym = symbology(code.format)
+        var gs1 = code.gs1
+        val aim = code.aim
+        if (aim != null && aim.length == 2) {
+            val r = BarcodeValidator.fromAim(aim[0], aim[1], sym, gs1)
+            sym = r.first; gs1 = r.second
+        }
+        return when (sym) {
+            Symbology.Ean13 -> "ean13"
+            Symbology.Ean8 -> "ean8"
+            Symbology.UpcA -> "upca"
+            Symbology.UpcE -> "upce"
+            Symbology.Itf -> "itf"
+            Symbology.Code128 -> if (gs1) "gs1_128" else "code128"
+            Symbology.Gs1_128 -> "gs1_128"
+            Symbology.DataMatrix -> "datamatrix"
+            Symbology.Qr -> "qr"
+            Symbology.Unknown -> null
+            else -> "other"
+        }
+    }
 
     /** Подпись вида кода для списка («чип»). */
     fun typeLabel(type: String?): String = when (type) {

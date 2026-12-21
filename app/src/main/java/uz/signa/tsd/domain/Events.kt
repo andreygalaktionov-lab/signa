@@ -37,6 +37,8 @@ data class EventDraft(
     val deviceTimeUtcMs: Long,
     val elapsedMs: Long,
     val source: String,
+    /** code_type для службы (CodeInput.wireType). */
+    val wireType: String? = null,
 )
 
 object Ids {

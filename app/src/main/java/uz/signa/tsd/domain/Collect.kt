@@ -30,17 +30,18 @@ class CollectSession(val catalog: Catalog, entries: Collection<CollectEntry> = e
         return if (item != null) CollectDecision.Known(uuid, check, item) else CollectDecision.Unbound(uuid, check)
     }
 
-    fun draft(d: CollectDecision, raw: String, source: String, nowUtcMs: Long, elapsedMs: Long): EventDraft {
+    fun draft(d: CollectDecision, raw: String, source: String, nowUtcMs: Long, elapsedMs: Long, wireType: String? = null): EventDraft {
         val c = d.check
         return when (d) {
             is CollectDecision.Known -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id, qty = 1,
                 marking = c.markingCode, serial = c.serial, counted = true, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+                wireType = wireType,
             )
             is CollectDecision.Unbound -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, qty = 1,
                 marking = c.markingCode, serial = c.serial, counted = true, reason = "no_item",
-                deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+                deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source, wireType = wireType,
             )
             is CollectDecision.Rejected -> EventDraft(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, reason = c.reason, syncable = false,

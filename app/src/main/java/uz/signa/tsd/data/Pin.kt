@@ -27,7 +27,7 @@ object Pin {
     }
 
     fun badgeHash(code: String): String =
-        MessageDigest.getInstance("SHA-256").digest(code.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(code.trim().toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
     private fun derive(pin: String, salt: ByteArray, iterations: Int): ByteArray {
         val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
