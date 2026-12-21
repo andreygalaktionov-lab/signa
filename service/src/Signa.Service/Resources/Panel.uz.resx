@@ -618,4 +618,204 @@
     <value>QR matni (emulyator va tekshirish uchun)</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="users.add" xml:space="preserve">
+    <value>Foydalanuvchi qoʻshish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.sync_hint" xml:space="preserve">
+    <value>Oʻzgarishlar TSDga keyingi sinxronlashda keladi (bir daqiqagacha).</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.name" xml:space="preserve">
+    <value>Ism</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.role" xml:space="preserve">
+    <value>Rol</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.login" xml:space="preserve">
+    <value>Kirish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.lang" xml:space="preserve">
+    <value>TSD tili</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.state" xml:space="preserve">
+    <value>Holat</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.col.changed" xml:space="preserve">
+    <value>Oʻzgartirilgan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.login.pin" xml:space="preserve">
+    <value>PIN</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.login.badge" xml:space="preserve">
+    <value>beyj</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.active" xml:space="preserve">
+    <value>Faol</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.inactive" xml:space="preserve">
+    <value>Oʻchirilgan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.deactivate" xml:space="preserve">
+    <value>Oʻchirish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.activate" xml:space="preserve">
+    <value>Yoqish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.empty" xml:space="preserve">
+    <value>Hali foydalanuvchilar yoʻq. Omborchilarni qoʻshing: ularsiz xizmatga ulangan TSD kirishga ruxsat bermaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.new" xml:space="preserve">
+    <value>Yangi foydalanuvchi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.role.picker" xml:space="preserve">
+    <value>Omborchi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.role.senior" xml:space="preserve">
+    <value>Katta omborchi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.role.admin" xml:space="preserve">
+    <value>Administrator</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.role.hint" xml:space="preserve">
+    <value>Katta omborchi qayta sanash qatorini nolga tushira oladi. Administrator bundan tashqari TSDni xizmatdan uzadi (TSDda oʻz PIN kodini kiritadi).</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.pin" xml:space="preserve">
+    <value>PIN (4–6 raqam)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.pin.change" xml:space="preserve">
+    <value>Yangi PIN (4–6 raqam; boʻsh — oʻzgartirmaslik)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.badge" xml:space="preserve">
+    <value>Beyj kodi (ixtiyoriy)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.badge.change" xml:space="preserve">
+    <value>Yangi beyj kodi (boʻsh — oʻzgartirmaslik)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.badge.clear" xml:space="preserve">
+    <value>Beyjni olib tashlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.save" xml:space="preserve">
+    <value>Saqlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.saved" xml:space="preserve">
+    <value>Saqlandi. Oʻzgarishlar TSDga keyingi sinxronlashda keladi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.not_found" xml:space="preserve">
+    <value>Foydalanuvchi topilmadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.name" xml:space="preserve">
+    <value>Ismni kiriting.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.name_long" xml:space="preserve">
+    <value>Ism 100 belgidan uzun.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.role" xml:space="preserve">
+    <value>Rolni tanlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.lang" xml:space="preserve">
+    <value>Tilni tanlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.pin" xml:space="preserve">
+    <value>PIN — 4 dan 6 gacha raqam.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.pin_required" xml:space="preserve">
+    <value>PIN kiriting: omborchi TSDga u orqali kiradi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.badge" xml:space="preserve">
+    <value>Beyj kodi 64 belgidan uzun.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.pin_taken" xml:space="preserve">
+    <value>Bu PIN boshqa faol foydalanuvchida bor. Boshqasini tanlang: TSD foydalanuvchini faqat PIN orqali taniydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.badge_taken" xml:space="preserve">
+    <value>Bu beyj boshqa faol foydalanuvchida bor.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="users.err.activate_conflict" xml:space="preserve">
+    <value>Yoqilmadi: uning beyji boshqa faol foydalanuvchida. Foydalanuvchini oching va boshqa beyj bering.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.plan.title" xml:space="preserve">
+    <value>TSDda reja</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.plan.hint" xml:space="preserve">
+    <value>Oʻchirilgan — koʻr-koʻrona sanash: omborchi hisobdagi miqdorni koʻrmaydi. Topshiriqda alohida belgilash mumkin (topshiriq sahifasi yoki Topshiriqlar.xlsx dagi «Rejani koʻrsatish» ustuni).</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.plan.field" xml:space="preserve">
+    <value>TSDda rejani sukut boʻyicha koʻrsatish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.not_found" xml:space="preserve">
+    <value>Topshiriq topilmadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.show_plan" xml:space="preserve">
+    <value>TSDda rejani koʻrsatish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.show_plan.default" xml:space="preserve">
+    <value>Sukut boʻyicha ({0})</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.show_plan.yes" xml:space="preserve">
+    <value>ha</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.show_plan.no" xml:space="preserve">
+    <value>yoʻq, koʻr-koʻrona sanash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.show_plan.hint" xml:space="preserve">
+    <value>Topshiriq ochiq TSD oʻzgarishni topshiriqqa keyingi murojaatda oladi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.code" xml:space="preserve">
+    <value>Kod</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.item" xml:space="preserve">
+    <value>Tovar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.col.package" xml:space="preserve">
+    <value>Qadoq</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

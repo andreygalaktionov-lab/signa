@@ -354,4 +354,7 @@
   <data name="kind.collect" xml:space="preserve">
     <value>Сбор ШК</value>
   </data>
+  <data name="col.show_plan" xml:space="preserve">
+    <value>Показывать план</value>
+  </data>
 </root>

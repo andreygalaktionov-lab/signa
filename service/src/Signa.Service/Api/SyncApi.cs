@@ -6,7 +6,7 @@ using Signa.Data.Sync;
 namespace Signa.Service.Api;
 
 public sealed record SyncWarehouse(long Id, string Name, bool Deleted);
-public sealed record SyncUser(Guid Uuid, string Name, string Role, string? PinHash, string Lang, bool Deleted);
+public sealed record SyncUser(Guid Uuid, string Name, string Role, string? PinHash, string? BadgeHash, string Lang, bool Deleted);
 public sealed record SyncSetting(string Key, string Scope, JsonElement Value);
 public sealed record SyncPreset(long Id, string Vendor, string? ModelPattern, JsonElement Actions, JsonElement Extras, bool Confirmed, bool Deleted);
 public sealed record SyncTask(Guid Uuid, string Kind, string Number, DateOnly? Date, long? Warehouse, string? Counterparty, string Status,
@@ -69,7 +69,7 @@ public static class SyncApi
         if (scope == "base")
         {
             Add("select id, name, deleted from warehouse where id = any($1) order by rev_xid, rev", "warehouse");
-            Add("select uuid, name, role, pin_hash, lang, deleted or not active from app_user where id = any($1) order by rev_xid, rev", "app_user");
+            Add("select uuid, name, role, pin_hash, badge_hash, lang, deleted or not active from app_user where id = any($1) order by rev_xid, rev", "app_user");
             Add("select key, scope, value::text from setting where id = any($1) order by rev_xid, rev", "setting");
             Add("select id, vendor, model_pattern, actions::text, extras::text, confirmed, deleted from scanner_preset where id = any($1) order by rev_xid, rev", "scanner_preset");
             Add("select uuid, kind, number, doc_date, warehouse_id, counterparty, status, version, multi_executor from task where id = any($1) order by rev_xid, rev", "task");
@@ -79,7 +79,7 @@ public static class SyncApi
             await r.NextResultAsync(ct);
             var users = new List<SyncUser>();
             while (await r.ReadAsync(ct))
-                users.Add(new SyncUser(r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4), r.GetBoolean(5)));
+                users.Add(new SyncUser(r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetString(5), r.GetBoolean(6)));
             await r.NextResultAsync(ct);
             var settings = new List<SyncSetting>();
             while (await r.ReadAsync(ct)) settings.Add(new SyncSetting(r.GetString(0), r.GetString(1), JsonDocument.Parse(r.GetString(2)).RootElement.Clone()));

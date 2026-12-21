@@ -354,4 +354,7 @@
   <data name="kind.collect" xml:space="preserve">
     <value>Barcode collection</value>
   </data>
+  <data name="col.show_plan" xml:space="preserve">
+    <value>Show plan</value>
+  </data>
 </root>

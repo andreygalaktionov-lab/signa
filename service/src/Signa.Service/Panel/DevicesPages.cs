@@ -59,7 +59,21 @@ public static class DevicesPages
         });
 
         g.MapGet("/settings", (HttpContext http, Database db, SignaOptions o) =>
-            ExchangePages.PageAsync(http, o, "settings", db, _ => Task.FromResult(RenderSettings(PanelEndpoints.ResolveLanguage(http, o), null))));
+            ExchangePages.PageAsync(http, o, "settings", db, async ds => RenderSettings(PanelEndpoints.ResolveLanguage(http, o), null,
+                await ShowPlanDefaultAsync(ds, http.RequestAborted))));
+
+        g.MapPost("/settings/show_plan", async (HttpContext http, Database db, SignaOptions o) =>
+        {
+            if (!ExchangePages.SameOrigin(http)) return Results.StatusCode(403);
+            var form = await http.Request.ReadFormAsync(http.RequestAborted);
+            var on = form["show_plan"] == "1";
+            return await ExchangePages.PageAsync(http, o, "settings", db, async ds =>
+            {
+                await SaveShowPlanDefaultAsync(ds, on, http.RequestAborted);
+                var lang = PanelEndpoints.ResolveLanguage(http, o);
+                return RenderSettings(lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", on);
+            });
+        });
 
         g.MapPost("/settings/timezone", async (HttpContext http, Database db, SignaOptions o) =>
         {
@@ -70,14 +84,42 @@ public static class DevicesPages
             {
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
                 if (WarehouseTime.Find(id) == null)
-                    return RenderSettings(lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true));
+                    return RenderSettings(lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true), await ShowPlanDefaultAsync(ds, http.RequestAborted));
                 await using (var c = await ds.OpenConnectionAsync(http.RequestAborted))
                     await WarehouseTime.SaveAsync(c, id, http.RequestAborted);
                 PanelTime.Invalidate();
                 await PanelTime.RefreshAsync(ds, http.RequestAborted);
-                return RenderSettings(lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>");
+                return RenderSettings(lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", await ShowPlanDefaultAsync(ds, http.RequestAborted));
             });
         });
+    }
+
+    public static async Task<bool> ShowPlanDefaultAsync(NpgsqlDataSource ds, CancellationToken ct)
+    {
+        await using var c = await ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand("select " + TaskApi.ShowPlanDefaultSql, c);
+        return (bool)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
+    /// <summary>
+    /// «Показывать план на ТСД по умолчанию». Версия открытых инвентаризаций без своего значения растёт: ТСД, у которого
+    /// задание уже загружено, получит его заново (GET tasks/{uuid}?version= перестанет отвечать unchanged).
+    /// </summary>
+    public static async Task SaveShowPlanDefaultAsync(NpgsqlDataSource ds, bool on, CancellationToken ct)
+    {
+        await using var c = await ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand($$"""
+            with old as (select {{TaskApi.ShowPlanDefaultSql}} as v),
+            s as (insert into setting (key, scope, value) values ('{{TaskApi.ShowPlanDefaultKey}}', 'global', to_jsonb($1::boolean))
+                  on conflict (key, scope) do update set value = excluded.value where setting.value <> excluded.value returning 1),
+            t as (update task set version = version + 1
+                  where kind = 'inventory' and status in ('new', 'in_progress', 'paused') and not (settings ? 'show_plan')
+                    and (select v from old) <> $1 returning 1)
+            insert into audit_log (actor, action, details)
+            select 'panel', 'setting.show_plan_default', jsonb_build_object('value', $1::boolean) from s
+            """, c);
+        cmd.Parameters.Add(new NpgsqlParameter { Value = on });
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
@@ -176,7 +218,7 @@ public static class DevicesPages
                $"<rect width=\"{size}\" height=\"{size}\" fill=\"#fff\"/><path fill=\"#000\" d=\"{path}\"/></svg>";
     }
 
-    private static string RenderSettings(string lang, string? notice)
+    private static string RenderSettings(string lang, string? notice, bool showPlan)
     {
         string T(string k) => E(PanelText.Get(k, lang));
         var zone = PanelTime.Zone;
@@ -189,6 +231,10 @@ public static class DevicesPages
             sb.Append("<option value=\"").Append(z).Append("\">");
         sb.Append("</datalist><p class=\"small\">").Append(E(PanelText.Format("set.tz.now", lang, now, WarehouseTime.Offset(zone))))
           .Append("</p><p><button type=\"submit\">").Append(T("set.tz.save")).Append("</button></p></form></section>");
+        sb.Append("<section class=\"card\"><h2>").Append(T("set.plan.title")).Append("</h2><p class=\"desc\">").Append(T("set.plan.hint"))
+          .Append("</p><form method=\"post\" action=\"/settings/show_plan\"><label class=\"check\"><input type=\"checkbox\" name=\"show_plan\" value=\"1\"")
+          .Append(showPlan ? " checked" : "").Append("> ").Append(T("set.plan.field")).Append("</label><p><button type=\"submit\">")
+          .Append(T("set.tz.save")).Append("</button></p></form></section>");
         return sb.ToString();
     }
 

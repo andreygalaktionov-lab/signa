@@ -29,6 +29,9 @@ h2{margin:22px 0 10px;font-size:17px;font-weight:700;color:var(--navy)}
 .card .desc{margin-bottom:12px}
 label.field{display:block;margin-bottom:10px;color:var(--muted);font-size:13px}
 label.field input{display:block;margin-top:4px;font:inherit;color:var(--text)}
+label.field select{display:block;margin-top:4px;font:inherit;color:var(--text);padding:4px}
+tr.off td{color:var(--muted)}
+form.inline{display:inline}
 label.check{display:block;margin-bottom:6px}
 button,.btn{display:inline-block;font:inherit;font-weight:700;border:1px solid var(--blue);border-radius:8px;padding:8px 18px;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none}
 button:hover,.btn:hover{background:#2179c4;border-color:#2179c4}

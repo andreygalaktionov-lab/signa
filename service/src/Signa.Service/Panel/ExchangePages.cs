@@ -110,6 +110,19 @@ public static class ExchangePages
         g.MapGet("/tasks", async (HttpContext http, Database db, SignaOptions o) =>
             await PageAsync(http, o, "tasks", db, ds => TasksBodyAsync(ds, PanelEndpoints.ResolveLanguage(http, o), http.RequestAborted)));
 
+        g.MapGet("/tasks/{id:long}", async (HttpContext http, long id, Database db, SignaOptions o) =>
+            await PageAsync(http, o, "tasks", db, ds => TaskCardAsync(ds, id, PanelEndpoints.ResolveLanguage(http, o), http.Request.Query["saved"] == "1", http.RequestAborted)));
+
+        g.MapPost("/tasks/{id:long}/show_plan", async (HttpContext http, long id, Database db, SignaOptions o) =>
+        {
+            if (!SameOrigin(http)) return Forbidden(http, o);
+            if (db.DataSource is not { } ds) return Results.StatusCode(503);
+            var form = await http.Request.ReadFormAsync(http.RequestAborted);
+            bool? value = form["show_plan"].ToString() switch { "1" => true, "0" => false, _ => null };
+            await SetShowPlanAsync(ds, id, value, http.RequestAborted);
+            return Results.Redirect($"/tasks/{id}?saved=1", permanent: false, preserveMethod: false);
+        });
+
         g.MapGet("/tasks/{id:long}/result", async (HttpContext http, long id, Database db, SignaOptions o) =>
         {
             if (db.DataSource is not { } ds) return Results.StatusCode(503);
@@ -328,7 +341,7 @@ public static class ExchangePages
                       .Append(T("tasks.col.exported")).Append("</th><th></th></tr>");
                 }
                 var id = r.GetInt64(0);
-                sb.Append("<tr><td>").Append(E(r.GetString(1))).Append("</td><td>").Append(E(ExchangeText.Get("kind." + r.GetString(2), lang)))
+                sb.Append("<tr><td><a href=\"/tasks/").Append(id).Append("\">").Append(E(r.GetString(1))).Append("</a></td><td>").Append(E(ExchangeText.Get("kind." + r.GetString(2), lang)))
                   .Append("</td><td>").Append(r.IsDBNull(3) ? "" : r.GetFieldValue<DateOnly>(3).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
                   .Append("</td><td>").Append(E(r.IsDBNull(4) ? "" : r.GetString(4))).Append("</td><td>")
                   .Append(E(ExchangeText.Get("status." + r.GetString(5), lang))).Append("</td><td class=\"num\">").Append(r.GetInt32(6))
@@ -340,6 +353,92 @@ public static class ExchangePages
         if (n == 0) return Notice(PanelText.Get("tasks.empty", lang), false);
         sb.Append("</table>");
         if (n == ShownTasks) sb.Append("<p class=\"small\">").Append(E(PanelText.Format("tasks.shown", lang, ShownTasks))).Append("</p>");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// «Показывать план на ТСД» для задания: true/false — своё значение в task.settings, null — по настройке панели.
+    /// Версия задания растёт, если итоговое значение изменилось: ТСД перечитает задание.
+    /// </summary>
+    public static async Task SetShowPlanAsync(NpgsqlDataSource ds, long id, bool? value, CancellationToken ct)
+    {
+        await using var c = await ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand($$"""
+            with d as (select {{Signa.Service.Api.TaskApi.ShowPlanDefaultSql}} as v),
+            u as (
+                update task t set
+                    settings = case when $2::boolean is null then t.settings - 'show_plan' else t.settings || jsonb_build_object('show_plan', $2::boolean) end,
+                    version = t.version + case when coalesce((t.settings->>'show_plan')::boolean, (select v from d))
+                                                    is distinct from coalesce($2::boolean, (select v from d)) then 1 else 0 end
+                where t.id = $1 and t.kind = 'inventory'
+                returning t.id)
+            insert into audit_log (actor, action, details)
+            select 'panel', 'task.show_plan', jsonb_build_object('task', u.id, 'value', $2::boolean) from u
+            """, c);
+        cmd.Parameters.Add(new NpgsqlParameter { Value = id });
+        cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)value ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Boolean });
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    private const int ShownLines = 2000;
+
+    private static async Task<string> TaskCardAsync(NpgsqlDataSource ds, long id, string lang, bool saved, CancellationToken ct)
+    {
+        string T(string k) => E(PanelText.Get(k, lang));
+        await using var c = await ds.OpenConnectionAsync(ct);
+        await using var b = new NpgsqlBatch(c);
+        var h = new NpgsqlBatchCommand($$"""
+            select t.number, t.kind, t.doc_date, w.name, t.status, t.version, (t.settings->>'show_plan')::boolean, {{Signa.Service.Api.TaskApi.ShowPlanDefaultSql}}
+            from task t left join warehouse w on w.id = t.warehouse_id where t.id = $1
+            """);
+        h.Parameters.Add(new NpgsqlParameter { Value = id });
+        b.BatchCommands.Add(h);
+        var l = new NpgsqlBatchCommand("""
+            select l.line_no, i.code, i.name, p.name, l.plan, l.fact, l.removed
+            from task_line l join item i on i.id = l.item_id left join package p on p.id = l.package_id
+            where l.task_id = $1 order by l.line_no limit $2
+            """);
+        l.Parameters.Add(new NpgsqlParameter { Value = id });
+        l.Parameters.Add(new NpgsqlParameter { Value = ShownLines });
+        b.BatchCommands.Add(l);
+        await using var r = await b.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct)) return Notice(PanelText.Get("tasks.not_found", lang), true);
+        var sb = new StringBuilder();
+        if (saved) sb.Append("<p class=\"note good\">").Append(T("set.tz.saved")).Append("</p>");
+        var kind = r.GetString(1);
+        sb.Append("<h2>").Append(E(r.GetString(0))).Append("</h2><p>").Append(E(ExchangeText.Get("kind." + kind, lang)));
+        if (!r.IsDBNull(2)) sb.Append(" · ").Append(r.GetFieldValue<DateOnly>(2).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
+        if (!r.IsDBNull(3)) sb.Append(" · ").Append(E(r.GetString(3)));
+        sb.Append(" · ").Append(E(ExchangeText.Get("status." + r.GetString(4), lang))).Append("</p>");
+        if (kind == "inventory")
+        {
+            bool? own = r.IsDBNull(6) ? null : r.GetBoolean(6);
+            var def = r.GetBoolean(7);
+            string Opt(string v, string text, bool sel) => $"<option value=\"{v}\"{(sel ? " selected" : "")}>{E(text)}</option>";
+            sb.Append("<form method=\"post\" action=\"/tasks/").Append(id).Append("/show_plan\" class=\"card\"><label class=\"field\">")
+              .Append(T("tasks.show_plan")).Append("<select name=\"show_plan\">")
+              .Append(Opt("", PanelText.Format("tasks.show_plan.default", lang, PanelText.Get(def ? "tasks.show_plan.yes" : "tasks.show_plan.no", lang)), own == null))
+              .Append(Opt("1", PanelText.Get("tasks.show_plan.yes", lang), own == true))
+              .Append(Opt("0", PanelText.Get("tasks.show_plan.no", lang), own == false))
+              .Append("</select></label><p class=\"small\">").Append(T("tasks.show_plan.hint")).Append("</p><p><button type=\"submit\">")
+              .Append(T("set.tz.save")).Append("</button></p></form>");
+        }
+        await r.NextResultAsync(ct);
+        var n = 0;
+        while (await r.ReadAsync(ct))
+        {
+            if (n++ == 0)
+                sb.Append("<table class=\"grid\"><tr><th class=\"num\">№</th><th>").Append(T("tasks.col.code")).Append("</th><th>")
+                  .Append(T("tasks.col.item")).Append("</th><th>").Append(T("tasks.col.package")).Append("</th><th class=\"num\">")
+                  .Append(T("tasks.col.plan")).Append("</th><th class=\"num\">").Append(T("tasks.col.fact")).Append("</th></tr>");
+            sb.Append("<tr").Append(r.GetBoolean(6) ? " class=\"off\"" : "").Append("><td class=\"num\">").Append(r.GetInt32(0)).Append("</td><td>")
+              .Append(E(r.GetString(1))).Append("</td><td>").Append(E(r.GetString(2))).Append("</td><td>").Append(E(r.IsDBNull(3) ? "" : r.GetString(3)))
+              .Append("</td><td class=\"num\">").Append(Num(r, 4)).Append("</td><td class=\"num\">").Append(Num(r, 5)).Append("</td></tr>");
+        }
+        if (n > 0) sb.Append("</table>");
+        if (n == ShownLines) sb.Append("<p class=\"small\">").Append(E(PanelText.Format("tasks.shown", lang, ShownLines))).Append("</p>");
+        sb.Append("<p><a class=\"btn ghost\" href=\"/tasks/").Append(id).Append("/result\">").Append(T("tasks.download"))
+          .Append("</a> <a class=\"btn ghost\" href=\"/tasks\">").Append(T("dev.back")).Append("</a></p>");
         return sb.ToString();
     }
 

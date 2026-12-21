@@ -73,7 +73,7 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 {
   "cursor": "48211-18734", "has_more": false, "scope": "base", "server_time": "2026-12-21T09:15:02.120Z",
   "warehouses": [{ "id": 1, "name": "Основной склад", "deleted": false }],
-  "users":     [{ "uuid": "…", "name": "Алишер", "role": "picker", "pin_hash": "pbkdf2$…", "lang": "uz", "deleted": false }],
+  "users":     [{ "uuid": "…", "name": "Алишер", "role": "picker", "pin_hash": "pbkdf2$20000$<соль>$<хеш>", "badge_hash": "<sha256 hex>", "lang": "uz", "deleted": false }],
   "settings":  [{ "key": "warehouse.timezone", "scope": "global", "value": "Asia/Tashkent" }],
   "presets":   [{ "id": 3, "vendor": "urovo", "model_pattern": "DT40", "actions": ["android.intent.ACTION_DECODE_DATA"], "extras": ["barcode_string"], "confirmed": true, "deleted": false }],
   "tasks":     [{ "uuid": "…", "kind": "inventory", "number": "ИНВ-7", "date": "2026-12-21", "warehouse": 1, "counterparty": null, "status": "new", "version": 1, "multi_executor": true }]
@@ -87,7 +87,8 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
   "barcodes": [{ "id": 77, "value": "4780000005019", "item": 501, "package": null, "deleted": false }] }
 ```
 - Строка, изменённая позже, приходит снова в последнем состоянии; удаление — `deleted: true`.
-- Настройка без строки в `settings` — значение по умолчанию. `warehouse.timezone` по умолчанию `Asia/Tashkent`.
+- Настройка без строки в `settings` — значение по умолчанию. `warehouse.timezone` по умолчанию `Asia/Tashkent`; `tsd.show_plan_default` (true/false) по умолчанию `false`.
+- Пользователи (панель «Пользователи»): `role` — `picker` (кладовщик), `senior`, `admin`; `pin_hash` — PBKDF2-HMAC-SHA256 `pbkdf2$<итераций>$<соль base64>$<хеш base64>` (PIN 4–6 цифр, ТСД проверяет без сети); `badge_hash` — SHA-256 hex кода бейджа (без пробелов по краям). Отключённый в панели пользователь приходит с `deleted: true`.
 - Задание в sync — только заголовок; строки — в `take`. Факты в sync не приходят.
 
 ### Задания
@@ -161,6 +162,9 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 
 ## Бюджеты
 p95 ≤ 100 мс на любой метод при 100 ТСД; пачка 500 сканов ≤ 1 с; `take` задания на 300 строк ≤ 300 мс. Замеры — `docs/reports/stage-3.md`.
+
+## Изменения на этапе 4
+Поля добавлены: `users[].badge_hash`; настройка `tsd.show_plan_default` в `settings` (панель «Настройки»). `settings.show_plan` задания = своё значение задания (панель, колонка Excel «Показывать план») или эта настройка; при её изменении версия открытых инвентаризаций без своего значения растёт.
 
 ## Изменения на этапе 3 (ADR-0007)
 Поля добавлены: `pair.server_time`; `sync.scope`, `sync.server_time`, `warehouses`, потоки `scope=base|catalog` со своими курсорами; в задании — `date`, `warehouse`, `status`, `multi_executor`, `executors`, `lines[].removed`; в ответе на сканы — `facts[].task/item/package`, `tasks`, `without_item`; у событий — `undo_of`; `heartbeat.model/android/t/tz/last_error` и ответ `{ server_time, clock_skew_ms }`; `POST /collections`; `barcodes.status`, `barcodes.code_type`.

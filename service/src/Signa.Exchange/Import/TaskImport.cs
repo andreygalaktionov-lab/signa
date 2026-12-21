@@ -24,12 +24,12 @@ internal static class TaskImport
         await Exec(c, """
             create temp table stg_task (row_no int not null, kind text not null, number text not null, doc_date date,
                 warehouse text, counterparty text, code text, barcode text, name text, package text, plan numeric(15,3),
-                item_id bigint, package_id bigint) on commit drop;
+                show_plan boolean, item_id bigint, package_id bigint) on commit drop;
             create temp table chg (task_id bigint primary key, is_new boolean not null) on commit drop;
             """, ct);
 
         await using (var w = await c.BeginBinaryImportAsync(
-            "copy stg_task (row_no, kind, number, doc_date, warehouse, counterparty, code, barcode, name, package, plan) from stdin (format binary)", ct))
+            "copy stg_task (row_no, kind, number, doc_date, warehouse, counterparty, code, barcode, name, package, plan, show_plan) from stdin (format binary)", ct))
         {
             w.Timeout = TimeSpan.FromSeconds(ImportSql.TimeoutSeconds);
             foreach (var r in reader.Rows(layout))
@@ -75,6 +75,11 @@ internal static class TaskImport
                     }
                     plan = p;
                 }
+                if (!CellParse.TryYesNo(r["show_plan"], out var showPlan))
+                {
+                    report.Error(r.Number, "err.yes_no", new LocalizedArg(Col("show_plan")), r["show_plan"]);
+                    continue;
+                }
                 var package = Cut(r["package"]);
                 if (CellParse.IsBaseUnit(package)) package = null;
 
@@ -90,6 +95,7 @@ internal static class TaskImport
                 await WriteNullable(w, Cut(r["name"]), ct);
                 await WriteNullable(w, package, ct);
                 if (plan is { } pp) await w.WriteAsync(pp, NpgsqlDbType.Numeric, ct); else await w.WriteNullAsync(ct);
+                if (showPlan is { } sp) await w.WriteAsync(sp, NpgsqlDbType.Boolean, ct); else await w.WriteNullAsync(ct);
             }
             await w.CompleteAsync(ct);
         }
@@ -173,25 +179,28 @@ internal static class TaskImport
             select s.kind, s.number,
                    (array_agg(s.doc_date order by s.row_no) filter (where s.doc_date is not null))[1] as doc_date,
                    (array_agg(s.counterparty order by s.row_no) filter (where s.counterparty is not null))[1] as counterparty,
+                   (array_agg(s.show_plan order by s.row_no) filter (where s.show_plan is not null))[1] as show_plan,
                    (select w.id from warehouse w where w.source = 'excel' and w.ext_id = lower(
                        (array_agg(s.warehouse order by s.row_no) filter (where s.warehouse is not null))[1])) as wh
             from stg_task s group by s.kind, s.number;
 
             with u as (
                 update task t set doc_date = coalesce(h.doc_date, t.doc_date), warehouse_id = coalesce(h.wh, t.warehouse_id),
-                       counterparty = coalesce(h.counterparty, t.counterparty)
+                       counterparty = coalesce(h.counterparty, t.counterparty),
+                       settings = case when h.show_plan is null then t.settings else t.settings || jsonb_build_object('show_plan', h.show_plan) end
                 from hh h
                 where t.source = 'excel' and t.kind = h.kind and t.number = h.number
-                  and (t.doc_date, t.warehouse_id, t.counterparty)
-                      is distinct from (coalesce(h.doc_date, t.doc_date), coalesce(h.wh, t.warehouse_id), coalesce(h.counterparty, t.counterparty))
+                  and (t.doc_date, t.warehouse_id, t.counterparty, (t.settings->>'show_plan')::boolean)
+                      is distinct from (coalesce(h.doc_date, t.doc_date), coalesce(h.wh, t.warehouse_id), coalesce(h.counterparty, t.counterparty),
+                                        coalesce(h.show_plan, (t.settings->>'show_plan')::boolean))
                 returning t.id)
             insert into chg select id, false from u;
 
             with i as (
-                insert into task (kind, source, number, doc_date, warehouse_id, counterparty, multi_executor)
+                insert into task (kind, source, number, doc_date, warehouse_id, counterparty, multi_executor, settings)
                 select h.kind, 'excel', h.number, h.doc_date,
                        coalesce(h.wh, (select w.id from warehouse w where w.source = 'excel' and w.ext_id = '')), h.counterparty,
-                       h.kind = 'inventory'
+                       h.kind = 'inventory', case when h.show_plan is null then '{}'::jsonb else jsonb_build_object('show_plan', h.show_plan) end
                 from hh h
                 where not exists (select 1 from task t where t.source = 'excel' and t.kind = h.kind and t.number = h.number)
                 on conflict do nothing

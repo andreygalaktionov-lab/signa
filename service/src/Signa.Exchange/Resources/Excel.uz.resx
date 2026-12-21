@@ -355,4 +355,8 @@
     <value>Shtrixkod yigʻish</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="col.show_plan" xml:space="preserve">
+    <value>Rejani koʻrsatish</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

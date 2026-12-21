@@ -465,4 +465,154 @@
   <data name="dev.pair.text" xml:space="preserve">
     <value>Текст QR (для эмулятора и проверки)</value>
   </data>
+  <data name="users.add" xml:space="preserve">
+    <value>Добавить пользователя</value>
+  </data>
+  <data name="users.sync_hint" xml:space="preserve">
+    <value>Изменения приходят на ТСД при следующей синхронизации (до минуты).</value>
+  </data>
+  <data name="users.col.name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="users.col.role" xml:space="preserve">
+    <value>Роль</value>
+  </data>
+  <data name="users.col.login" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="users.col.lang" xml:space="preserve">
+    <value>Язык ТСД</value>
+  </data>
+  <data name="users.col.state" xml:space="preserve">
+    <value>Состояние</value>
+  </data>
+  <data name="users.col.changed" xml:space="preserve">
+    <value>Изменён</value>
+  </data>
+  <data name="users.login.pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="users.login.badge" xml:space="preserve">
+    <value>бейдж</value>
+  </data>
+  <data name="users.active" xml:space="preserve">
+    <value>Действует</value>
+  </data>
+  <data name="users.inactive" xml:space="preserve">
+    <value>Отключён</value>
+  </data>
+  <data name="users.deactivate" xml:space="preserve">
+    <value>Отключить</value>
+  </data>
+  <data name="users.activate" xml:space="preserve">
+    <value>Включить</value>
+  </data>
+  <data name="users.empty" xml:space="preserve">
+    <value>Пользователей ещё нет. Добавьте кладовщиков: без них ТСД, подключённый к службе, не пустит на вход.</value>
+  </data>
+  <data name="users.new" xml:space="preserve">
+    <value>Новый пользователь</value>
+  </data>
+  <data name="users.role.picker" xml:space="preserve">
+    <value>Кладовщик</value>
+  </data>
+  <data name="users.role.senior" xml:space="preserve">
+    <value>Старший</value>
+  </data>
+  <data name="users.role.admin" xml:space="preserve">
+    <value>Администратор</value>
+  </data>
+  <data name="users.role.hint" xml:space="preserve">
+    <value>Старший может обнулять строку пересчёта. Администратор, кроме того, отключает ТСД от службы (вводит свой PIN на ТСД).</value>
+  </data>
+  <data name="users.pin" xml:space="preserve">
+    <value>PIN (4–6 цифр)</value>
+  </data>
+  <data name="users.pin.change" xml:space="preserve">
+    <value>Новый PIN (4–6 цифр; пусто — не менять)</value>
+  </data>
+  <data name="users.badge" xml:space="preserve">
+    <value>Код бейджа (необязательно)</value>
+  </data>
+  <data name="users.badge.change" xml:space="preserve">
+    <value>Новый код бейджа (пусто — не менять)</value>
+  </data>
+  <data name="users.badge.clear" xml:space="preserve">
+    <value>Убрать бейдж</value>
+  </data>
+  <data name="users.save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="users.saved" xml:space="preserve">
+    <value>Сохранено. На ТСД изменения придут при следующей синхронизации.</value>
+  </data>
+  <data name="users.not_found" xml:space="preserve">
+    <value>Пользователь не найден.</value>
+  </data>
+  <data name="users.err.name" xml:space="preserve">
+    <value>Укажите имя.</value>
+  </data>
+  <data name="users.err.name_long" xml:space="preserve">
+    <value>Имя длиннее 100 знаков.</value>
+  </data>
+  <data name="users.err.role" xml:space="preserve">
+    <value>Выберите роль.</value>
+  </data>
+  <data name="users.err.lang" xml:space="preserve">
+    <value>Выберите язык.</value>
+  </data>
+  <data name="users.err.pin" xml:space="preserve">
+    <value>PIN — от 4 до 6 цифр.</value>
+  </data>
+  <data name="users.err.pin_required" xml:space="preserve">
+    <value>Задайте PIN: по нему кладовщик входит на ТСД.</value>
+  </data>
+  <data name="users.err.badge" xml:space="preserve">
+    <value>Код бейджа длиннее 64 знаков.</value>
+  </data>
+  <data name="users.err.pin_taken" xml:space="preserve">
+    <value>Такой PIN уже у другого действующего пользователя. Задайте другой: ТСД узнаёт пользователя только по PIN.</value>
+  </data>
+  <data name="users.err.badge_taken" xml:space="preserve">
+    <value>Этот бейдж уже у другого действующего пользователя.</value>
+  </data>
+  <data name="users.err.activate_conflict" xml:space="preserve">
+    <value>Не включён: его бейдж уже у другого действующего пользователя. Откройте пользователя и задайте другой бейдж.</value>
+  </data>
+  <data name="set.plan.title" xml:space="preserve">
+    <value>План на ТСД</value>
+  </data>
+  <data name="set.plan.hint" xml:space="preserve">
+    <value>Выключено — слепой пересчёт: кладовщик не видит учётное количество и считает честно. Можно переопределить у задания (страница задания или колонка «Показывать план» в Задания.xlsx).</value>
+  </data>
+  <data name="set.plan.field" xml:space="preserve">
+    <value>Показывать план на ТСД по умолчанию</value>
+  </data>
+  <data name="tasks.not_found" xml:space="preserve">
+    <value>Задание не найдено.</value>
+  </data>
+  <data name="tasks.show_plan" xml:space="preserve">
+    <value>Показывать план на ТСД</value>
+  </data>
+  <data name="tasks.show_plan.default" xml:space="preserve">
+    <value>По умолчанию ({0})</value>
+  </data>
+  <data name="tasks.show_plan.yes" xml:space="preserve">
+    <value>да</value>
+  </data>
+  <data name="tasks.show_plan.no" xml:space="preserve">
+    <value>нет, слепой пересчёт</value>
+  </data>
+  <data name="tasks.show_plan.hint" xml:space="preserve">
+    <value>ТСД с открытым заданием получит изменение при следующем обращении к заданию.</value>
+  </data>
+  <data name="tasks.col.code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="tasks.col.item" xml:space="preserve">
+    <value>Товар</value>
+  </data>
+  <data name="tasks.col.package" xml:space="preserve">
+    <value>Упаковка</value>
+  </data>
 </root>

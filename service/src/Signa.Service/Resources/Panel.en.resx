@@ -465,4 +465,154 @@
   <data name="dev.pair.text" xml:space="preserve">
     <value>QR text (for the emulator and checks)</value>
   </data>
+  <data name="users.add" xml:space="preserve">
+    <value>Add user</value>
+  </data>
+  <data name="users.sync_hint" xml:space="preserve">
+    <value>Changes reach the terminals on the next sync (up to a minute).</value>
+  </data>
+  <data name="users.col.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="users.col.role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="users.col.login" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="users.col.lang" xml:space="preserve">
+    <value>Terminal language</value>
+  </data>
+  <data name="users.col.state" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="users.col.changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="users.login.pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="users.login.badge" xml:space="preserve">
+    <value>badge</value>
+  </data>
+  <data name="users.active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="users.inactive" xml:space="preserve">
+    <value>Deactivated</value>
+  </data>
+  <data name="users.deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="users.activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="users.empty" xml:space="preserve">
+    <value>No users yet. Add storekeepers: a terminal connected to the service lets nobody sign in without them.</value>
+  </data>
+  <data name="users.new" xml:space="preserve">
+    <value>New user</value>
+  </data>
+  <data name="users.role.picker" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="users.role.senior" xml:space="preserve">
+    <value>Senior</value>
+  </data>
+  <data name="users.role.admin" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="users.role.hint" xml:space="preserve">
+    <value>A senior can reset a count line. An administrator can also disconnect a terminal from the service (enters their PIN on the terminal).</value>
+  </data>
+  <data name="users.pin" xml:space="preserve">
+    <value>PIN (4–6 digits)</value>
+  </data>
+  <data name="users.pin.change" xml:space="preserve">
+    <value>New PIN (4–6 digits; empty — keep)</value>
+  </data>
+  <data name="users.badge" xml:space="preserve">
+    <value>Badge code (optional)</value>
+  </data>
+  <data name="users.badge.change" xml:space="preserve">
+    <value>New badge code (empty — keep)</value>
+  </data>
+  <data name="users.badge.clear" xml:space="preserve">
+    <value>Remove badge</value>
+  </data>
+  <data name="users.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="users.saved" xml:space="preserve">
+    <value>Saved. Terminals get the change on the next sync.</value>
+  </data>
+  <data name="users.not_found" xml:space="preserve">
+    <value>User not found.</value>
+  </data>
+  <data name="users.err.name" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="users.err.name_long" xml:space="preserve">
+    <value>The name is longer than 100 characters.</value>
+  </data>
+  <data name="users.err.role" xml:space="preserve">
+    <value>Choose a role.</value>
+  </data>
+  <data name="users.err.lang" xml:space="preserve">
+    <value>Choose a language.</value>
+  </data>
+  <data name="users.err.pin" xml:space="preserve">
+    <value>The PIN must be 4 to 6 digits.</value>
+  </data>
+  <data name="users.err.pin_required" xml:space="preserve">
+    <value>Set a PIN: the storekeeper signs in on the terminal with it.</value>
+  </data>
+  <data name="users.err.badge" xml:space="preserve">
+    <value>The badge code is longer than 64 characters.</value>
+  </data>
+  <data name="users.err.pin_taken" xml:space="preserve">
+    <value>Another active user already has this PIN. Choose another: the terminal recognises users by PIN alone.</value>
+  </data>
+  <data name="users.err.badge_taken" xml:space="preserve">
+    <value>Another active user already has this badge.</value>
+  </data>
+  <data name="users.err.activate_conflict" xml:space="preserve">
+    <value>Not activated: another active user has the same badge. Open the user and set another badge.</value>
+  </data>
+  <data name="set.plan.title" xml:space="preserve">
+    <value>Plan on terminals</value>
+  </data>
+  <data name="set.plan.hint" xml:space="preserve">
+    <value>Off — blind count: the storekeeper does not see the book quantity. Can be overridden per task (task page or the “Show plan” column in Tasks.xlsx).</value>
+  </data>
+  <data name="set.plan.field" xml:space="preserve">
+    <value>Show plan on terminals by default</value>
+  </data>
+  <data name="tasks.not_found" xml:space="preserve">
+    <value>Task not found.</value>
+  </data>
+  <data name="tasks.show_plan" xml:space="preserve">
+    <value>Show plan on terminals</value>
+  </data>
+  <data name="tasks.show_plan.default" xml:space="preserve">
+    <value>Default ({0})</value>
+  </data>
+  <data name="tasks.show_plan.yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="tasks.show_plan.no" xml:space="preserve">
+    <value>no, blind count</value>
+  </data>
+  <data name="tasks.show_plan.hint" xml:space="preserve">
+    <value>A terminal with the task open gets the change on its next request for the task.</value>
+  </data>
+  <data name="tasks.col.code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="tasks.col.item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="tasks.col.package" xml:space="preserve">
+    <value>Package</value>
+  </data>
 </root>

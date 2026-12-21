@@ -43,6 +43,8 @@ public sealed class FileLayout
         new("name", "col.name", ["название", "номенклатура", "товар", "product"]),
         new("package", "col.package", ["единица", "ед изм"]),
         new("plan", "col.plan", ["кол во", "количество план", "учётное", "учетное количество", "остаток", "qty", "plan", "план"]),
+        // Необязательная (этап 4): да/нет — показывать ли план на ТСД; пусто — по настройке панели.
+        new("show_plan", "col.show_plan", ["показать план", "план на тсд", "show plan on tsd"]),
     ], ["kind", "number"], ["code", "barcode"]);
 
     private readonly Dictionary<string, string> _byName = new(StringComparer.Ordinal);

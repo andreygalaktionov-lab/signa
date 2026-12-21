@@ -35,10 +35,22 @@ public static class TaskApi
 {
     private static readonly string[] Closed = ["finished", "sending", "done", "error", "cancelled"];
 
-    /// <summary>Значения по умолчанию к task.settings: инвентаризация — слепой пересчёт, товар не из задания разрешён.</summary>
-    private static string DefaultSettings(string kind) => kind switch
+    /// <summary>Настройка панели «Показывать план на ТСД по умолчанию» (по умолчанию false — слепой пересчёт).</summary>
+    public const string ShowPlanDefaultKey = "tsd.show_plan_default";
+
+    /// <summary>SQL-выражение: значение настройки <see cref="ShowPlanDefaultKey"/> (нет строки — false).</summary>
+    internal const string ShowPlanDefaultSql =
+        "coalesce((select s.value::boolean from setting s where s.key = 'tsd.show_plan_default' and s.scope = 'global'), false)";
+
+    /// <summary>
+    /// Значения по умолчанию к task.settings: инвентаризация — план по настройке панели (по умолчанию слепой пересчёт),
+    /// товар не из задания разрешён. Ключ show_plan в task.settings (панель, колонка Excel) — поверх.
+    /// </summary>
+    private static string DefaultSettings(string kind, bool showPlanDefault) => kind switch
     {
-        "inventory" => """{"show_plan":false,"foreign":"allow","qty_input":"scan_plus_one"}""",
+        "inventory" => showPlanDefault
+            ? """{"show_plan":true,"foreign":"allow","qty_input":"scan_plus_one"}"""
+            : """{"show_plan":false,"foreign":"allow","qty_input":"scan_plus_one"}""",
         "collect" => """{"qty_input":"scan_plus_one"}""",
         _ => """{"show_plan":true,"foreign":"forbid","qty_input":"scan_plus_one"}""",
     };
@@ -46,10 +58,10 @@ public static class TaskApi
     public static async Task<List<TaskListItem>> ListAsync(NpgsqlDataSource ds, string? kind, CancellationToken ct)
     {
         await using var c = await ds.OpenConnectionAsync(ct);
-        await using var cmd = new NpgsqlCommand("""
+        await using var cmd = new NpgsqlCommand($$"""
             select t.uuid, t.kind, t.number, t.doc_date, w.name, t.counterparty, t.status, t.version, t.multi_executor,
                    coalesce(l.n, 0), coalesce(l.fact, 0), l.plan, coalesce(x.names, '{}'),
-                   coalesce((t.settings->>'show_plan')::boolean, t.kind <> 'inventory')
+                   coalesce((t.settings->>'show_plan')::boolean, case when t.kind = 'inventory' then {{ShowPlanDefaultSql}} else true end)
             from task t
             left join warehouse w on w.id = t.warehouse_id
             left join lateral (select count(*)::int as n, sum(fact) as fact, sum(plan) as plan
@@ -248,8 +260,9 @@ public static class TaskApi
             cmd.Parameters.Add(new NpgsqlParameter { Value = uuid });
             b.BatchCommands.Add(cmd);
         }
-        Add("""
-            select t.uuid, t.version, t.kind, t.number, t.doc_date, w.name, t.counterparty, t.status, t.multi_executor, t.settings::text
+        Add($$"""
+            select t.uuid, t.version, t.kind, t.number, t.doc_date, w.name, t.counterparty, t.status, t.multi_executor, t.settings::text,
+                   {{ShowPlanDefaultSql}}
             from task t left join warehouse w on w.id = t.warehouse_id where t.uuid = $1
             """);
         Add("""
@@ -277,7 +290,7 @@ public static class TaskApi
         await using var r = await b.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
         var kind = r.GetString(2);
-        var settings = Merge(DefaultSettings(kind), r.GetString(9));
+        var settings = Merge(DefaultSettings(kind, r.GetBoolean(10)), r.GetString(9));
         var showPlan = settings.TryGetProperty("show_plan", out var sp) && sp.ValueKind == JsonValueKind.True;
         var head = (Uuid: r.GetGuid(0), Version: r.GetInt32(1), Number: r.GetString(3), Date: r.IsDBNull(4) ? (DateOnly?)null : r.GetFieldValue<DateOnly>(4),
             Warehouse: Str(r, 5), Counterparty: Str(r, 6), Status: r.GetString(7), Multi: r.GetBoolean(8));
