@@ -1,5 +1,6 @@
 using Serilog;
 using Signa.Data.Migrations;
+using Signa.Service.Api;
 using Signa.Data.Postgres;
 using Signa.Service.Health;
 using Signa.Service.Hosting;
@@ -64,6 +65,8 @@ public static class SignaApp
         builder.Services.AddSingleton<Database>();
         builder.Services.AddSingleton<HealthService>();
         builder.Services.AddHostedService<DatabaseBootstrapper>();
+        builder.Services.AddSingleton<DeviceAuth>();
+        builder.Services.AddSingleton<Pairing>();
 
         var app = builder.Build();
         app.Use(async (http, next) =>
@@ -77,6 +80,7 @@ public static class SignaApp
         // /health — на обоих портах: панель показывает состояние, ТСД проверяет связь.
         HealthService.Map(app);
         PanelEndpoints.Map(app, $"*:{options.PanelPort}");
+        ApiEndpoints.Map(app, $"*:{options.ApiPort}");
 
         app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogInformation(
             "Signa {Version} started: panel http://localhost:{PanelPort}/, TSD API https://*:{ApiPort}/, data {DataRoot}",
