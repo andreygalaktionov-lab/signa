@@ -4,6 +4,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigDecimal
 import java.math.RoundingMode
+import uz.signa.tsd.domain.DiscKind
+import uz.signa.tsd.domain.DiscLine
+import uz.signa.tsd.domain.DiscSummary
+import uz.signa.tsd.domain.OpPolicy
 
 // Данные контракта ТСД (contracts/tsd-api-v1.md), разобранные из JSON. Без Android: тот же разбор проверяют JVM-тесты.
 
@@ -31,10 +35,14 @@ data class SyncPage(
 }
 
 /** Строка задания со службы (в единицах своей упаковки). */
-data class FLine(val id: Long, val item: Long, val pkg: Long?, val plan: BigDecimal?, val fact: BigDecimal, val removed: Boolean)
+data class FLine(val id: Long, val item: Long, val pkg: Long?, val plan: BigDecimal?, val fact: BigDecimal, val removed: Boolean, val added: Boolean = false)
 
-/** Строка на ТСД: одна на товар, в базовых единицах (сумма строк товара по упаковкам × коэффициент). */
-data class ItemLine(val item: Long, val lineId: Long, val plan: Long, val fact: Long, val lineNo: Int)
+/**
+ * Строка на ТСД: одна на товар, в базовых единицах (сумма строк товара по упаковкам × коэффициент). editable — у товара
+ * одна строка службы в базовых единицах: её можно задать / обнулить (set_qty и reset_line относятся к одной строке).
+ * added — строка добавлена сканом («товар не из задания»).
+ */
+data class ItemLine(val item: Long, val lineId: Long, val plan: Long, val fact: Long, val lineNo: Int, val editable: Boolean = true, val added: Boolean = false)
 
 data class FullTask(
     val uuid: String,
@@ -62,8 +70,9 @@ data class FullTask(
             val plan = (l.plan ?: BigDecimal.ZERO).multiply(f).setScale(0, RoundingMode.HALF_UP).toLong()
             val fact = l.fact.multiply(f).setScale(0, RoundingMode.HALF_UP).toLong()
             val old = out[l.item]
-            out[l.item] = if (old == null) ItemLine(l.item, l.id, plan, fact, ++no)
-            else old.copy(plan = old.plan + plan, fact = old.fact + fact, lineId = if (l.pkg == null) l.id else old.lineId)
+            out[l.item] = if (old == null) ItemLine(l.item, l.id, plan, fact, ++no, editable = l.pkg == null, added = l.added)
+            else old.copy(plan = old.plan + plan, fact = old.fact + fact, lineId = if (l.pkg == null) l.id else old.lineId,
+                editable = false, added = old.added && l.added)
         }
         return out.values.toList()
     }
@@ -97,12 +106,30 @@ object Parse {
         warehouse = j.str("warehouse"),
         status = j.optString("status"),
         showPlan = j.optJSONObject("settings")?.optBoolean("show_plan", false) ?: false,
-        lines = j.list("lines") { FLine(it.getLong("id"), it.getLong("item"), it.optLongOrNull("package"), it.dec("plan"), it.dec("fact") ?: BigDecimal.ZERO, it.optBoolean("removed")) },
+        lines = j.list("lines") { FLine(it.getLong("id"), it.getLong("item"), it.optLongOrNull("package"), it.dec("plan"), it.dec("fact") ?: BigDecimal.ZERO, it.optBoolean("removed"), it.optBoolean("added")) },
         items = j.list("items") { item(it) },
         packages = j.list("packages") { pkg(it) },
         barcodes = j.list("barcodes") { barcode(it) },
         executors = j.list("executors") { e -> listOfNotNull(e.str("device"), e.str("user")).joinToString(" / ") },
     )
+
+    /**
+     * Сводка расхождений службы (GET /tasks/{uuid}/discrepancies): количества по товару в базовых единицах — ТСД считает
+     * штуки целыми. Незнакомый вид строки пропускается.
+     */
+    fun discrepancies(j: JSONObject, policy: OpPolicy): DiscSummary {
+        val lines = j.list("lines") { o ->
+            val kind = when (o.optString("kind")) { "shortage" -> DiscKind.SHORTAGE; "surplus" -> DiscKind.SURPLUS; "foreign" -> DiscKind.FOREIGN; else -> null }
+            kind?.let {
+                DiscLine(o.getLong("item"), it, o.dec("plan")?.setScale(0, RoundingMode.HALF_UP)?.toLong(),
+                    (o.dec("fact") ?: BigDecimal.ZERO).setScale(0, RoundingMode.HALF_UP).toLong(),
+                    o.optJSONArray("lines")?.let { a -> (0 until a.length()).map { k -> a.getLong(k) } }.orEmpty())
+            }
+        }.filterNotNull()
+        // Блокирует служба (blocked) — по своей текущей настройке; если поля нет, решает настройка из sync.
+        val blocked = if (j.has("blocked")) !j.isNull("blocked") else DiscSummary.blocked(lines, policy.copy(shortage = j.optString("shortage", policy.shortage)))
+        return DiscSummary(lines, j.optInt("total"), j.optInt("matched"), blocked, fromService = true)
+    }
 
     fun taskList(a: JSONArray): List<TaskListEntry> = (0 until a.length()).map { i ->
         val it = a.getJSONObject(i)

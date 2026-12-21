@@ -188,6 +188,50 @@ class OutboxSenderTest {
     }
 
     @Test
+    fun setQtyAndResetLineCarryLineItemAndQty() {
+        val sender = OutboxSender(ApiClient(listOf("x:1"), "0".repeat(64), "d", SoftwareKey.generate(), { 1 }), MemStore(), { ZoneId.of("UTC") })
+        val b = JSONObject(String(sender.body(listOf(
+            OutEvent("e1", 1, "set_qty", task, "u1", "", null, null, 0, line = 991, item = 501, qty = 7),
+            OutEvent("e2", 2, "reset_line", task, "u1", "", null, null, 0, line = null, item = 502),
+        )))).getJSONArray("events")
+        val set = b.getJSONObject(0)
+        assertEquals(991L, set.getLong("line"))
+        assertEquals(501L, set.getLong("item"))
+        assertEquals("7", set.getString("qty"))
+        assertTrue(!set.has("raw") && !set.has("code_type"))
+        // Строка, добавленная на ТСД: id службы нет — служба найдёт строку по товару.
+        val reset = b.getJSONObject(1)
+        assertTrue(!reset.has("line") && !reset.has("qty"))
+        assertEquals(502L, reset.getLong("item"))
+        assertEquals("u1", reset.getString("user"))
+    }
+
+    @Test
+    fun finishSendsConfirmedDiscrepanciesAndReportsShortageRejection() {
+        val key = SoftwareKey.generate()
+        FakeService(key.publicKeySpki) { r ->
+            if (JSONObject(r.body).getString("uuid") == "ok") 200 to "{\"status\":\"finished\"}"
+            else 409 to "{\"error\":{\"code\":\"shortage_forbidden\",\"message_key\":\"err.shortage_forbidden\",\"args\":{\"lines\":\"2\"}}}"
+        }.use { svc ->
+            val other = "6f1c0d5e-0000-4000-8000-000000000003"
+            val store = MemStore().apply {
+                finishes += PendingFinish(task, "ok", "u1", listOf(11, 12))
+                finishes += PendingFinish(other, "bad", "u1", emptyList())
+            }
+            val res = OutboxSender(api(svc, key, AtomicLong()), store).flush()
+            val body = JSONObject(svc.requests[0].body)
+            assertEquals(listOf(11L, 12L), body.getJSONArray("confirmed_discrepancies").let { a -> (0 until a.length()).map { a.getLong(it) } })
+            assertEquals(0, JSONObject(svc.requests[1].body).getJSONArray("confirmed_discrepancies").length())
+            assertEquals(1, res.finished)
+            // Отказ в завершении — в отказах цикла (экран покажет диалог), повтора нет.
+            assertEquals("shortage_forbidden", store.finishErrors[other]!!.code)
+            assertEquals(listOf("shortage_forbidden"), res.rejected.map { it.code })
+            assertEquals("2", res.rejected[0].args["lines"])
+            assertEquals(2, svc.requests.size)
+        }
+    }
+
+    @Test
     fun backoffGrowsToOneMinute() {
         val b = Backoff()
         assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L), (1..7).map { b.fail() })

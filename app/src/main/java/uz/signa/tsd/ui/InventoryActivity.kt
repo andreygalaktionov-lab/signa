@@ -28,6 +28,13 @@ import uz.signa.tsd.data.InventoryData
 import uz.signa.tsd.data.Repository
 import uz.signa.tsd.data.TaskEntity
 import uz.signa.tsd.domain.CodeInput
+import uz.signa.tsd.domain.DiscKind
+import uz.signa.tsd.domain.DiscSummary
+import uz.signa.tsd.domain.EventKind
+import uz.signa.tsd.domain.FinishFlow
+import uz.signa.tsd.domain.OpPolicy
+import uz.signa.tsd.domain.QtyInput
+import uz.signa.tsd.domain.SummarySource
 import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvDecision
 import uz.signa.tsd.domain.InvLine
@@ -37,7 +44,9 @@ import uz.signa.tsd.metrics.Metrics
 import uz.signa.tsd.metrics.PendingFrame
 import uz.signa.tsd.scan.Gs
 import uz.signa.tsd.scan.ScanCode
+import uz.signa.tsd.net.OfflineException
 import uz.signa.tsd.sync.NetLoop
+import uz.signa.tsd.sync.OutboxSender
 import uz.signa.tsd.sync.TaskService
 
 /**
@@ -56,6 +65,8 @@ class InventoryActivity : BaseActivity() {
 
     private var counter: InventoryCounter? = null
     private var task: TaskEntity? = null
+    /** Настройки операции из панели (sync base): правка количества, недобор, товар не из задания. */
+    private var policy = OpPolicy()
     private val early = ArrayList<ScanCode>()
     private var currentItem: Long? = null
     private var sort = Sort.PLAN
@@ -99,6 +110,7 @@ class InventoryActivity : BaseActivity() {
         list = findViewById(R.id.list)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        adapter.onClick = { showLineActions(it) }
         list.itemAnimator = null // строки меняются на месте: без анимации кадр дешевле
         list.addItemDecoration(androidx.recyclerview.widget.DividerItemDecoration(this, RecyclerView.VERTICAL).apply {
             setDrawable(getDrawable(R.drawable.divider)!!)
@@ -147,8 +159,25 @@ class InventoryActivity : BaseActivity() {
         if (counter != null) load()
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshPolicy()
+    }
+
+    /** Настройки могли смениться в панели (sync раз в 30 с): перечитать при возврате на экран и перед действиями. */
+    private fun refreshPolicy(then: (OpPolicy) -> Unit = {}) {
+        repo.run({ repo.opPolicy(Repository.KIND_INVENTORY) }) { r ->
+            r.getOrNull()?.let { p ->
+                policy = p
+                counter?.foreignAllowed = p.foreignAllowed
+                then(p)
+            }
+        }
+    }
+
     private fun applyLoaded(data: InventoryData) {
-        counter = InventoryCounter(data.lines, data.catalog, data.marks, data.undo, data.unknown)
+        policy = data.policy
+        counter = InventoryCounter(data.lines, data.catalog, data.marks, data.undo, data.unknown, data.policy.foreignAllowed)
         adapter.showPlan = data.task.showPlan
         findViewById<TextView>(R.id.fact_header).setText(if (data.task.showPlan) R.string.list_fact_plan else R.string.list_fact)
         renderStats()
@@ -237,11 +266,13 @@ class InventoryActivity : BaseActivity() {
             is InvDecision.Count -> {
                 currentItem = d.item.id
                 val l = line ?: return
-                last.show(
-                    LastCard.Style.OK,
-                    getString(R.string.last_accepted_fmt, d.qty) + if (!d.inTask) " · " + getString(R.string.last_foreign) else "",
-                    l.name, countedText(l),
-                )
+                if (d.inTask) last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, d.qty), l.name, countedText(l))
+                // «Товар не из задания: с предупреждением» — засчитан, но карточка жёлтая и звук предупреждения.
+                else last.show(LastCard.Style.WARN, getString(R.string.last_accepted_fmt, d.qty) + " · " + getString(R.string.last_foreign),
+                    l.name, countedText(l) + " · " + getString(R.string.last_foreign_hint))
+            }
+            is InvDecision.Foreign -> {
+                last.show(LastCard.Style.WARN, getString(R.string.last_foreign_forbidden), d.item.name, getString(R.string.last_foreign_forbidden_hint))
             }
             is InvDecision.DuplicateMark -> {
                 Metrics.markDuplicates++
@@ -263,7 +294,7 @@ class InventoryActivity : BaseActivity() {
         if (adapter.showPlan) getString(R.string.last_counted_fmt, l.fact, l.plan) else getString(R.string.last_counted_noplan_fmt, l.fact)
 
     private fun beep(d: InvDecision) = when (d) {
-        is InvDecision.Count -> feedback.ok()
+        is InvDecision.Count -> if (d.inTask) feedback.ok() else feedback.warn()
         is InvDecision.DuplicateMark -> feedback.warn()
         else -> feedback.error()
     }
@@ -333,7 +364,8 @@ class InventoryActivity : BaseActivity() {
             r.onSuccess {
                 val line = c.commitUndo(u)
                 currentItem = u.itemId
-                last.show(LastCard.Style.NEUTRAL, getString(R.string.last_undone), line?.name, line?.let { getString(R.string.last_undone_fmt, countedText(it), u.qty) })
+                if (u.kind == EventKind.SCAN) last.show(LastCard.Style.NEUTRAL, getString(R.string.last_undone), line?.name, line?.let { getString(R.string.last_undone_fmt, countedText(it), u.qty) })
+                else last.show(LastCard.Style.NEUTRAL, getString(R.string.last_edit_undone), line?.name, line?.let { countedText(it) })
                 renderStats()
                 renderList()
                 feedback.warn()
@@ -381,28 +413,196 @@ class InventoryActivity : BaseActivity() {
         dialog.show()
     }
 
-    private fun confirmFinish() {
+    // ---------------------------------------------------------------- правка строки
+
+    /**
+     * Действия со строкой (нажатие на строку): «Задать количество» — по настройке «Ручная правка количества» и роли
+     * (кому не положено — действия нет, вместо него подсказка); «Обнулить строку» — любому. Товар со строками в
+     * упаковках не правится (правка службы относится к одной строке).
+     */
+    private fun showLineActions(l: InvLine) {
+        val s = session ?: return
+        repo.run({ repo.role(s.userUuid, s.role) to repo.opPolicy(Repository.KIND_INVENTORY) }) { r ->
+            if (isFinishing) return@run
+            val (role, p) = r.getOrNull() ?: return@run
+            policy = p
+            counter?.foreignAllowed = p.foreignAllowed
+            val line = counter?.line(l.itemId) ?: return@run
+            val canSet = line.editable && p.canSetQty(role)
+            val canReset = line.editable
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad + pad / 2, pad / 2, pad, 0) }
+            box.addView(TextView(this).apply { text = countedText(line); setTextColor(getColor(R.color.ink)); textSize = 16f })
+            val hint = when {
+                !line.editable -> R.string.edit_not_editable
+                !canSet && p.manualQty == OpPolicy.FORBID -> R.string.edit_qty_forbidden
+                !canSet -> R.string.edit_qty_senior
+                else -> 0
+            }
+            if (hint != 0) box.addView(TextView(this).apply { setText(hint); setTextColor(getColor(R.color.ink_2)); setPadding(0, pad / 2, 0, 0) })
+            var dialog: AlertDialog? = null
+            fun action(text: Int, run: () -> Unit) {
+                box.addView(TextView(this).apply {
+                    setText(text)
+                    setTextColor(getColor(R.color.blue))
+                    textSize = 17f
+                    setPadding(0, pad, 0, pad)
+                    val tv = android.util.TypedValue()
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                    setBackgroundResource(tv.resourceId)
+                    setOnClickListener { dialog?.dismiss(); run() }
+                })
+            }
+            if (canSet) action(R.string.edit_set_qty) { askQty(line) }
+            if (canReset) action(R.string.edit_reset) { askReset(line) }
+            dialog = AlertDialog.Builder(this).setTitle(line.name).setView(box).setNegativeButton(R.string.close, null).show()
+        }
+    }
+
+    /** Количество — только цифры (не свободный текст). Больше 7 знаков — отказ: так ловится штрихкод, введённый сканером-клавиатурой. */
+    private fun askQty(l: InvLine) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789")
+            setHint(R.string.edit_qty_hint)
+            isSingleLine = true
+            setText(l.fact.toString())
+            selectAll()
+        }
+        val box = LinearLayout(this).apply { setPadding(pad + pad / 2, pad / 2, pad + pad / 2, 0); addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        val d = AlertDialog.Builder(this).setTitle(getString(R.string.edit_qty_title) + " · " + l.name).setView(box)
+            .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.edit_set_qty, null).create()
+        d.setOnShowListener {
+            input.requestFocus()
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val qty = QtyInput.parse(input.text.toString())
+                if (qty == null) { input.error = getString(R.string.edit_qty_bad); return@setOnClickListener }
+                d.dismiss()
+                applyEdit(l, qty)
+            }
+        }
+        d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        d.show()
+    }
+
+    private fun askReset(l: InvLine) {
+        AlertDialog.Builder(this).setTitle(R.string.edit_reset_title).setMessage(getString(R.string.edit_reset_msg_fmt, l.name, l.fact))
+            .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.edit_reset) { _, _ -> applyEdit(l, null) }.show()
+    }
+
+    /** Правка — событие в журнал (outbox) и факт одной транзакцией, как скан; на службу — в фоне. qty = null — обнулить. */
+    private fun applyEdit(l: InvLine, qty: Long?) {
         val c = counter ?: return
         val t = task ?: return
         val user = session?.userUuid ?: return
+        val draft = c.editDraft(l.itemId, qty, Ids.uuid(), System.currentTimeMillis(), SystemClock.elapsedRealtime())
+            ?: run { Toast.makeText(this, R.string.edit_same, Toast.LENGTH_SHORT).show(); return }
+        repo.run({ repo.persist(t.id, user, listOf(draft)) }) { r ->
+            if (isDestroyed) return@run
+            r.onFailure { e -> last.show(LastCard.Style.WARN, null, getString(R.string.persist_error_fmt, e.javaClass.simpleName), null) }
+            r.onSuccess {
+                val line = c.commitEdit(draft)
+                currentItem = l.itemId
+                last.show(LastCard.Style.NEUTRAL, getString(if (qty == null) R.string.last_reset else R.string.last_set_qty), line?.name, line?.let { countedText(it) })
+                renderStats()
+                renderList()
+                feedback.ok()
+                NetLoop.kick()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- завершение: сводка расхождений
+
+    /**
+     * «Завершить» → вопрос (при слепом пересчёте — предупреждение, что сейчас будет показан план) → сводка расхождений
+     * одним экраном → явное подтверждение → завершение в очередь с подтверждёнными строками. «Недобор: запретить» при
+     * недостаче — завершить нельзя, объяснение на сводке. Сводку считает служба, если есть связь (FinishFlow).
+     */
+    private fun confirmFinish() {
+        val c = counter ?: return
+        if (task == null) return
+        val blind = paired && !adapter.showPlan
         AlertDialog.Builder(this)
             .setTitle(R.string.finish_title)
-            .setMessage(getString(R.string.finish_summary_fmt, c.positionsCounted, c.positionsTotal, c.pieces, c.discrepancies, c.unknownCount))
+            .setMessage(getString(R.string.finish_summary_fmt, c.positionsCounted, c.positionsTotal, c.pieces, if (adapter.showPlan) c.discrepancies else 0, c.unknownCount)
+                .let { if (!adapter.showPlan) it.lines().filterIndexed { i, _ -> i != 2 }.joinToString("\n") else it } +
+                "\n\n" + getString(if (blind) R.string.finish_ask_blind else R.string.finish_ask))
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.btn_finish) { _, _ ->
-                val withService = paired
-                repo.run({ repo.finish(t.id, user, withService) }) { r ->
-                    r.onSuccess {
-                        if (withService) {
-                            Toast.makeText(this, R.string.finish_queued, Toast.LENGTH_LONG).show()
-                            NetLoop.kick(0)
-                        }
-                        finish()
-                    }
-                    r.onFailure { e -> Toast.makeText(this, getString(R.string.persist_error_fmt, e.javaClass.simpleName), Toast.LENGTH_LONG).show() }
+            .setPositiveButton(R.string.btn_continue) { _, _ -> refreshPolicy { obtainSummary() } }
+            .show()
+    }
+
+    private fun obtainSummary() {
+        val c = counter ?: return
+        val t = task ?: return
+        if (!paired) { showSummary(DiscSummary.local(c.lines, policy)); return }
+        val p = policy
+        val wait = AlertDialog.Builder(this).setMessage(R.string.sum_loading).setCancelable(false).show()
+        val user = session?.userUuid
+        NetLoop.call({ api ->
+            OutboxSender(api, repo).flush() // сначала свои сканы и правки — сводка по актуальному факту
+            TaskService(api).discrepancies(t.uuid, p, user)
+        }) { r ->
+            wait.dismiss()
+            if (isFinishing) return@call
+            r.onSuccess { showSummary(it) }
+            r.onFailure { e ->
+                if (e !is OfflineException) { Toast.makeText(this, MessageText.of(this, e), Toast.LENGTH_LONG).show(); return@onFailure }
+                when (FinishFlow.source(paired = true, online = false, showPlan = adapter.showPlan)) {
+                    SummarySource.NEED_CONNECTION -> AlertDialog.Builder(this).setTitle(R.string.sum_title).setMessage(R.string.sum_need_connection)
+                        .setNegativeButton(R.string.btn_back_to_count, null).setPositiveButton(R.string.btn_retry) { _, _ -> obtainSummary() }.show()
+                    else -> showSummary(DiscSummary.local(c.lines, p))
                 }
             }
-            .show()
+        }
+    }
+
+    private fun showSummary(s: DiscSummary) {
+        val c = counter ?: return
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad + pad / 2, pad / 2, pad + pad / 2, pad / 2) }
+        fun text(t: String, color: Int = R.color.ink, size: Float = 15f, top: Int = pad / 2) =
+            box.addView(TextView(this).apply { text = t; setTextColor(getColor(color)); textSize = size; setPadding(0, top, 0, 0) })
+        text(getString(R.string.sum_counts_fmt, s.matched, s.total, s.shortage, s.surplus, s.foreign), size = 16f, top = 0)
+        if (!s.fromService) text(getString(R.string.sum_local), R.color.amber)
+        if (s.blocked) text(getString(R.string.sum_blocked), R.color.amber, 16f)
+        if (s.lines.isEmpty()) text(getString(R.string.sum_none), R.color.green)
+        val order = s.lines.sortedBy { it.kind.ordinal }
+        for (l in order.take(SUMMARY_SHOWN)) {
+            val name = c.line(l.itemId)?.name ?: c.catalog.item(l.itemId)?.name ?: "#${l.itemId}"
+            val plan = l.plan ?: 0
+            val detail = when (l.kind) {
+                DiscKind.SHORTAGE -> getString(R.string.sum_shortage_fmt, l.fact, plan, plan - l.fact)
+                DiscKind.SURPLUS -> getString(R.string.sum_surplus_fmt, l.fact, plan, l.fact - plan)
+                DiscKind.FOREIGN -> getString(R.string.sum_foreign_fmt, l.fact)
+            }
+            text(name, size = 15f, top = pad / 2)
+            text(detail, if (l.kind == DiscKind.FOREIGN) R.color.ink_2 else R.color.amber, 14f, 0)
+        }
+        if (order.size > SUMMARY_SHOWN) text(getString(R.string.sum_more_fmt, order.size - SUMMARY_SHOWN), R.color.ink_2)
+        val scroll = android.widget.ScrollView(this).apply { addView(box) }
+        val b = AlertDialog.Builder(this).setTitle(R.string.sum_title).setView(scroll).setCancelable(false)
+            .setNegativeButton(R.string.btn_back_to_count, null)
+        if (!s.blocked) b.setPositiveButton(R.string.btn_confirm_finish) { _, _ -> doFinish(s.confirmedLineIds) }
+        b.show()
+    }
+
+    private fun doFinish(confirmed: List<Long>) {
+        val t = task ?: return
+        val user = session?.userUuid ?: return
+        val withService = paired
+        repo.run({ repo.finish(t.id, user, withService, confirmed) }) { r ->
+            r.onSuccess {
+                if (withService) {
+                    Toast.makeText(this, R.string.finish_queued, Toast.LENGTH_LONG).show()
+                    NetLoop.kick(0)
+                }
+                finish()
+            }
+            r.onFailure { e -> Toast.makeText(this, getString(R.string.persist_error_fmt, e.javaClass.simpleName), Toast.LENGTH_LONG).show() }
+        }
     }
 
     private fun showFinishedDialog() {
@@ -492,6 +692,9 @@ class InventoryActivity : BaseActivity() {
         private const val SOURCE_BURST = "burst"
         /** ~10 сканов в секунду, как тест-пачка пробника. */
         private const val BURST_STEP_MS = 100L
+        /** Строк в сводке расхождений на экране (остальные — «…и ещё N»). */
+        private const val SUMMARY_SHOWN = 200
+
     }
 }
 
@@ -501,6 +704,8 @@ class LineAdapter : RecyclerView.Adapter<LineAdapter.Holder>() {
     private val pos = HashMap<Long, Int>()
     var current: Long? = null
     var showPlan = true
+    /** Нажатие на строку — действия со строкой (задать количество, обнулить). */
+    var onClick: ((InvLine) -> Unit)? = null
 
     init {
         setHasStableIds(true)
@@ -546,5 +751,6 @@ class LineAdapter : RecyclerView.Adapter<LineAdapter.Holder>() {
             else -> R.color.ink
         }))
         if (l.itemId == current) h.itemView.setBackgroundResource(R.drawable.row_current) else h.itemView.background = null
+        h.itemView.setOnClickListener { onClick?.invoke(l) }
     }
 }

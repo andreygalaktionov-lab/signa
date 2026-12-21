@@ -74,6 +74,8 @@ data class TaskEntity(
     /** Кто создал «Сбор ШК» на ТСД (user в POST /collections). */
     val ownerUuid: String? = null,
     val lastError: String? = null,
+    /** Подтверждённые в сводке строки расхождений (id строк службы через запятую) — confirmed_discrepancies в finish. */
+    val finishConfirmed: String? = null,
 )
 
 @Entity(tableName = "task_line", indices = [Index(value = ["taskId", "itemId"], unique = true)])
@@ -87,6 +89,8 @@ data class TaskLineEntity(
     /** id строки на службе (task_line.id); null — строка добавлена на ТСД (товар не из задания). */
     val extLineId: Long?,
     val foreign: Boolean,
+    /** Можно задать количество / обнулить (у товара на службе одна строка в базовых единицах или строка с ТСД). */
+    @ColumnInfo(defaultValue = "1") val editable: Boolean = true,
 )
 
 /**
@@ -137,6 +141,8 @@ data class ScanEventEntity(
     val rejectArgs: String? = null,
     /** Отказ показан кладовщику. */
     @ColumnInfo(defaultValue = "1") val rejectSeen: Boolean = true,
+    /** set_qty / reset_line: строка службы (null — строка добавлена на ТСД, служба найдёт по товару). */
+    val lineId: Long? = null,
 )
 
 /** Служебные значения: device_seq (последний номер события), demo_seeded. */

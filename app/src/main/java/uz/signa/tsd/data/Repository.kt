@@ -13,6 +13,7 @@ import uz.signa.tsd.domain.EventDraft
 import uz.signa.tsd.domain.EventKind
 import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvLine
+import uz.signa.tsd.domain.OpPolicy
 import uz.signa.tsd.domain.SeqAllocator
 import uz.signa.tsd.domain.Undoable
 import uz.signa.tsd.net.ApiError
@@ -40,6 +41,8 @@ data class InventoryData(
     val marks: List<String>,
     val undo: List<Undoable>,
     val unknown: List<String>,
+    /** Настройки операции из панели (sync base). */
+    val policy: OpPolicy = OpPolicy(),
 )
 
 data class CollectData(val task: TaskEntity, val catalog: Catalog, val entries: List<CollectEntry>)
@@ -180,11 +183,21 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     fun loadInventory(taskId: Long): InventoryData {
         val task = dao.task(taskId) ?: error("task $taskId")
         val lines = dao.lines(taskId).map {
-            InvLine(it.itemId, it.name, it.article, it.barcode.orEmpty(), it.lineNo, it.plan, it.fact, it.foreign, it.extLineId)
+            InvLine(it.itemId, it.name, it.article, it.barcode.orEmpty(), it.lineNo, it.plan, it.fact, it.foreign, it.extLineId, it.editable)
         }
-        val undo = dao.undoable(taskId, UNDO_DEPTH).reversed().map { Undoable(it.uuid, it.itemId!!, it.lineDelta, it.markKey) }
-        return InventoryData(task, lines, catalog(), dao.countedMarks(taskId), undo, dao.unknownValues(taskId))
+        val undo = dao.undoable(taskId, UNDO_DEPTH).reversed().map { Undoable(it.uuid, it.itemId!!, it.lineDelta, it.markKey, it.kind) }
+        return InventoryData(task, lines, catalog(), dao.countedMarks(taskId), undo, dao.unknownValues(taskId), opPolicy(task.kind))
     }
+
+    /** Настройки операции (панель «Настройки»), как пришли в sync base; строки нет — по умолчанию. */
+    @WorkerThread
+    fun opPolicy(kind: String): OpPolicy = OpPolicy.of(
+        setting(OpPolicy.metaKey(kind, "manual_qty")), setting(OpPolicy.metaKey(kind, "shortage")), setting(OpPolicy.metaKey(kind, "foreign")),
+    )
+
+    /** Роль пользователя по копии со службы (роль могли сменить в панели после входа); нет — роль из сессии. */
+    @WorkerThread
+    fun role(userUuid: String, fallback: String?): String? = dao.user(userUuid)?.role ?: fallback
 
     /**
      * Задание, взятое на службе (take): товары, упаковки и штрихкоды задания — в справочник ТСД; строки — по товару в
@@ -211,7 +224,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
             var no = lines.size
             val rows = lines.map { l ->
                 TaskLineEntity(taskId = id, itemId = l.item, lineNo = l.lineNo, plan = l.plan, fact = l.fact + (pending[l.item] ?: 0),
-                    extLineId = l.lineId, foreign = false)
+                    extLineId = l.lineId, foreign = l.added, editable = l.editable)
             } + pending.filterKeys { it !in known }.map { (item, d) ->
                 TaskLineEntity(taskId = id, itemId = item, lineNo = ++no, plan = 0, fact = d, extLineId = null, foreign = true)
             }
@@ -280,11 +293,12 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
      * завершение встаёт в очередь: запрос finish уйдёт, когда служба примет все сканы задания.
      */
     @WorkerThread
-    fun finish(taskId: Long, userUuid: String, paired: Boolean): Persisted {
+    fun finish(taskId: Long, userUuid: String, paired: Boolean, confirmed: List<Long> = emptyList()): Persisted {
         val now = System.currentTimeMillis()
         return persist(taskId, userUuid, listOf(EventDraft(uuid = Ids.uuid(), kind = EventKind.FINISH, raw = "", deviceTimeUtcMs = now,
             elapsedMs = SystemClock.elapsedRealtime(), source = "finish", syncable = false))) {
-            if (paired) dao.queueFinish(taskId, Ids.uuid(), now) else dao.setTaskStatus(taskId, STATUS_FINISHED, now)
+            if (paired) dao.queueFinish(taskId, Ids.uuid(), now, confirmed.takeIf { it.isNotEmpty() }?.joinToString(","))
+            else dao.setTaskStatus(taskId, STATUS_FINISHED, now)
         }
     }
 
@@ -327,7 +341,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         uuid = uuid, seq = s, taskId = taskId, userUuid = userUuid, kind = kind, raw = raw, codeType = codeType, value = value,
         itemId = itemId, qty = qty, marking = marking, markKey = markKey, serial = serial, reason = reason, undoOf = undoOf,
         counted = counted, syncable = syncable, deviceTimeUtcMs = deviceTimeUtcMs, elapsedMs = elapsedMs, source = source,
-        lineDelta = if (itemId != null) lineDelta else 0, wireType = wireType,
+        lineDelta = if (itemId != null) lineDelta else 0, wireType = wireType, lineId = lineId,
     )
 
     // ------------------------------------------------------------------ SyncStore (сетевой поток)
@@ -339,7 +353,8 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         val parts = ArrayList<() -> Unit>()
         if (page.warehouses.isNotEmpty() || page.settings.isNotEmpty()) parts += {
             for (w in page.warehouses) dao.putMeta(MetaEntity(META_WAREHOUSE + w.id, w.name))
-            for (s in page.settings) if (s.scope == "global") dao.putMeta(MetaEntity(META_SETTING + s.key, s.valueJson))
+            // Общие — «setting:<key>», настройки операции — «setting:op:<вид>/<key>» (OpPolicy.metaKey).
+            for (s in page.settings) dao.putMeta(MetaEntity(META_SETTING + if (s.scope == "global") s.key else "${s.scope}/${s.key}", s.valueJson))
         }
         for (c in page.users.chunked(CHUNK)) parts += {
             dao.insertUsers(c.filter { !it.deleted }.map { UserEntity(it.uuid, it.name, it.role, it.pinHash.orEmpty(), it.badgeHash, it.lang) })
@@ -397,7 +412,9 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     override fun collectionCreated(uuid: String) = onDb { dao.collectionCreated(uuid) }
 
     override fun pendingEvents(limit: Int): List<OutEvent> =
-        onDb { dao.pendingEvents(limit) }.map { OutEvent(it.uuid, it.seq, it.kind, it.task, it.user, it.raw, it.codeType, it.undoOf, it.timeUtcMs) }
+        onDb { dao.pendingEvents(limit) }.map {
+            OutEvent(it.uuid, it.seq, it.kind, it.task, it.user, it.raw, it.codeType, it.undoOf, it.timeUtcMs, it.lineId, it.itemId, it.qty)
+        }
 
     /** Ответ на пачку — одной транзакцией: отказы (факт откатывается на lineDelta события) и отметка «обработано». */
     override fun applyBatch(sent: List<OutEvent>, acceptedToSeq: Long, rejected: List<Rejection>) = onDb {
@@ -413,13 +430,31 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         }
     }
 
-    override fun pendingFinishes(): List<PendingFinish> = onDb { dao.pendingFinishes() }.map { PendingFinish(it.task, it.finishUuid, it.user) }
+    override fun pendingFinishes(): List<PendingFinish> = onDb { dao.pendingFinishes() }.map {
+        PendingFinish(it.task, it.finishUuid, it.user, it.confirmed.orEmpty().split(',').mapNotNull { x -> x.trim().toLongOrNull() })
+    }
 
+    /**
+     * Ответ на завершение. Отказ — в диалог отказов (на событии «завершить»); если задание на службе осталось открытым
+     * ([reopensTask]: «Недобор: запретить»), оно снова открывается на ТСД — досчитать и завершить заново.
+     */
     override fun finishDone(task: String, status: String?, error: ApiError?) = onDb {
-        dao.finishDone(task, if (error == null) 2 else 3, status, error?.let { it.messageKey ?: it.code })
+        db.runInTransaction {
+            if (error == null) {
+                dao.finishDone(task, 2, status, null)
+                return@runInTransaction
+            }
+            val msg = error.messageKey ?: error.code
+            if (reopensTask(error.code)) dao.reopenAfterFinishRejected(task, msg) else dao.finishDone(task, 3, null, msg)
+            val label = dao.taskByUuid(task)?.number.orEmpty()
+            dao.rejectFinishEvent(task, error.code, error.messageKey, if (error.args.isEmpty()) null else JSONObject(error.args as Map<*, *>).toString(), label)
+        }
     }
 
     fun pendingCountBlocking(): Int = onDb { pendingCount() }
+
+    /** Отказ в завершении, после которого задание на службе открыто: ТСД снова открывает его у себя. */
+    fun reopensTask(code: String): Boolean = code == "shortage_forbidden"
 
     companion object {
         private const val TAG = "signa-db"

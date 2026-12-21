@@ -36,6 +36,9 @@ object MessageText {
             "err.disk_full" -> ctx.getString(R.string.err_disk_full)
             "err.internal" -> ctx.getString(R.string.err_internal)
             "err.barcode_taken" -> ctx.getString(R.string.err_barcode_taken)
+            "err.shortage_forbidden" -> ctx.getString(R.string.err_shortage_forbidden)
+            "err.foreign_forbidden" -> ctx.getString(R.string.err_foreign_forbidden)
+            "err.manual_qty_forbidden" -> ctx.getString(R.string.err_manual_qty_forbidden)
             else -> ctx.getString(R.string.err_general_fmt, code)
         }
     }

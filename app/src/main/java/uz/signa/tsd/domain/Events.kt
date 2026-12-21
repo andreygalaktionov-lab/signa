@@ -7,6 +7,8 @@ import java.util.UUID
 object EventKind {
     const val SCAN = "scan"
     const val UNDO = "undo"
+    const val SET_QTY = "set_qty"
+    const val RESET_LINE = "reset_line"
     const val FINISH = "finish"
 }
 
@@ -39,6 +41,8 @@ data class EventDraft(
     val source: String,
     /** code_type для службы (CodeInput.wireType). */
     val wireType: String? = null,
+    /** Строка службы (task_line.id) для set_qty / reset_line; null — строка добавлена на ТСД, служба найдёт её по товару. */
+    val lineId: Long? = null,
 )
 
 object Ids {

@@ -13,6 +13,7 @@ data class LineRow(
     val fact: Long,
     val extLineId: Long?,
     val foreign: Boolean,
+    val editable: Boolean,
     val name: String,
     val article: String,
     val barcode: String?,
@@ -25,10 +26,10 @@ data class CollectRow(val value: String, val codeType: String?, val itemId: Long
 /** Событие очереди с uuid задания (для POST /scans). */
 data class OutRow(
     val uuid: String, val seq: Long, val kind: String, val task: String, val user: String?, val raw: String,
-    val codeType: String?, val undoOf: String?, val timeUtcMs: Long,
+    val codeType: String?, val undoOf: String?, val timeUtcMs: Long, val lineId: Long?, val itemId: Long?, val qty: Long,
 )
 
-data class FinishRow(val task: String, val finishUuid: String, val user: String?)
+data class FinishRow(val task: String, val finishUuid: String, val user: String?, val confirmed: String?)
 
 data class CollectionRow(val uuid: String, val number: String, val user: String?)
 
@@ -89,7 +90,7 @@ interface SignaDao {
     fun insertLines(lines: List<TaskLineEntity>)
 
     @Query(
-        "SELECT l.itemId, l.lineNo, l.plan, l.fact, l.extLineId, l.`foreign`, i.name, i.article, " +
+        "SELECT l.itemId, l.lineNo, l.plan, l.fact, l.extLineId, l.`foreign`, l.editable, i.name, i.article, " +
             "(SELECT b.value FROM barcode b WHERE b.itemId = i.id ORDER BY b.value LIMIT 1) AS barcode " +
             "FROM task_line l JOIN item i ON i.id = l.itemId WHERE l.taskId = :taskId ORDER BY l.lineNo",
     )
@@ -115,10 +116,18 @@ interface SignaDao {
     )
     fun countedMarks(taskId: Long): List<String>
 
-    /** Последние сканы, которые можно отменить (новые первыми). */
+    /**
+     * Последние события, которые можно отменить (новые первыми): сканы, прибавившие факт, и правки строк, не отклонённые
+     * службой. Скан, после которого строку товара правили, не отменяется (на службе его вклад уже перекрыт правкой).
+     */
     @Query(
-        "SELECT * FROM scan_event e WHERE e.taskId = :taskId AND e.kind = 'scan' AND e.counted = 1 AND e.itemId IS NOT NULL " +
-            "AND NOT EXISTS (SELECT 1 FROM scan_event u WHERE u.kind = 'undo' AND u.undoOf = e.uuid) ORDER BY e.seq DESC LIMIT :limit",
+        "SELECT * FROM scan_event e WHERE e.taskId = :taskId AND e.itemId IS NOT NULL AND e.rejectCode IS NULL " +
+            "AND ((e.kind = 'scan' AND e.counted = 1) OR e.kind IN ('set_qty', 'reset_line')) " +
+            "AND NOT EXISTS (SELECT 1 FROM scan_event u WHERE u.kind = 'undo' AND u.undoOf = e.uuid) " +
+            "AND (e.kind <> 'scan' OR NOT EXISTS (SELECT 1 FROM scan_event s WHERE s.taskId = e.taskId AND s.itemId = e.itemId " +
+            "AND s.kind IN ('set_qty', 'reset_line') AND s.seq > e.seq AND s.rejectCode IS NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM scan_event v WHERE v.kind = 'undo' AND v.undoOf = s.uuid))) " +
+            "ORDER BY e.seq DESC LIMIT :limit",
     )
     fun undoable(taskId: Long, limit: Int): List<ScanEventEntity>
 
@@ -177,8 +186,22 @@ interface SignaDao {
     @Query("DELETE FROM task_line WHERE taskId = :taskId")
     fun deleteLines(taskId: Long)
 
-    @Query("UPDATE task SET finishState = 1, finishUuid = :finishUuid, status = 'finished', finishedAtUtcMs = :at WHERE id = :id")
-    fun queueFinish(id: Long, finishUuid: String, at: Long)
+    @Query("UPDATE task SET finishState = 1, finishUuid = :finishUuid, status = 'finished', finishedAtUtcMs = :at, finishConfirmed = :confirmed WHERE id = :id")
+    fun queueFinish(id: Long, finishUuid: String, at: Long, confirmed: String?)
+
+    /**
+     * Служба отказала в завершении, а задание у неё открыто (например, «Недобор: запретить»): снова открыть на ТСД —
+     * кладовщик досчитает и завершит заново (новый uuid завершения).
+     */
+    @Query("UPDATE task SET finishState = 0, finishUuid = NULL, status = 'in_progress', finishedAtUtcMs = NULL, finishConfirmed = NULL, lastError = :error WHERE uuid = :uuid")
+    fun reopenAfterFinishRejected(uuid: String, error: String?)
+
+    /** Отказ в завершении — на событие «завершить» журнала ТСД: кладовщик увидит его в диалоге отказов. */
+    @Query(
+        "UPDATE scan_event SET rejectCode = :code, rejectKey = :key, rejectArgs = :args, rejectSeen = 0, value = :label " +
+            "WHERE id = (SELECT e.id FROM scan_event e JOIN task t ON t.id = e.taskId WHERE t.uuid = :task AND e.kind = 'finish' ORDER BY e.seq DESC LIMIT 1)",
+    )
+    fun rejectFinishEvent(task: String, code: String, key: String?, args: String?, label: String)
 
     @Query("UPDATE task SET finishState = :state, status = COALESCE(:status, status), lastError = :error WHERE uuid = :uuid")
     fun finishDone(uuid: String, state: Int, status: String?, error: String?)
@@ -188,7 +211,8 @@ interface SignaDao {
 
     // --- очередь на службу
     @Query(
-        "SELECT e.uuid, e.seq, e.kind, t.uuid AS task, e.userUuid AS user, e.raw, e.wireType AS codeType, e.undoOf, e.deviceTimeUtcMs AS timeUtcMs " +
+        "SELECT e.uuid, e.seq, e.kind, t.uuid AS task, e.userUuid AS user, e.raw, e.wireType AS codeType, e.undoOf, e.deviceTimeUtcMs AS timeUtcMs, " +
+            "e.lineId, e.itemId, e.qty " +
             "FROM scan_event e JOIN task t ON t.id = e.taskId WHERE e.syncable = 1 AND e.sentAtUtcMs IS NULL ORDER BY e.seq LIMIT :limit",
     )
     fun pendingEvents(limit: Int): List<OutRow>
@@ -218,7 +242,8 @@ interface SignaDao {
     fun pendingDeltas(taskId: Long): List<DeltaRow>
 
     @Query(
-        "SELECT t.uuid AS task, t.finishUuid, (SELECT e.userUuid FROM scan_event e WHERE e.taskId = t.id AND e.kind = 'finish' ORDER BY e.seq DESC LIMIT 1) AS user " +
+        "SELECT t.uuid AS task, t.finishUuid, (SELECT e.userUuid FROM scan_event e WHERE e.taskId = t.id AND e.kind = 'finish' ORDER BY e.seq DESC LIMIT 1) AS user, " +
+            "t.finishConfirmed AS confirmed " +
             "FROM task t WHERE t.finishState = 1 AND t.finishUuid IS NOT NULL AND t.remote = 1 " +
             "AND NOT EXISTS (SELECT 1 FROM scan_event e WHERE e.taskId = t.id AND e.syncable = 1 AND e.sentAtUtcMs IS NULL)",
     )

@@ -2,6 +2,8 @@ package uz.signa.tsd.sync
 
 import org.json.JSONArray
 import org.json.JSONObject
+import uz.signa.tsd.domain.DiscSummary
+import uz.signa.tsd.domain.OpPolicy
 import uz.signa.tsd.net.ApiClient
 import uz.signa.tsd.net.ApiError
 import java.time.Instant
@@ -44,6 +46,10 @@ class TaskService(private val api: ApiClient) {
 
     fun release(uuid: String): String = api.post("/api/v1/tasks/$uuid/release", JSONObject()).optString("status")
 
+    /** Сводка расхождений службы — после «Завершить» (план приходит и при слепом пересчёте). */
+    fun discrepancies(uuid: String, policy: OpPolicy, user: String? = null): DiscSummary =
+        Parse.discrepancies(api.getObject("/api/v1/tasks/$uuid/discrepancies" + (user?.let { "?user=$it" } ?: "")), policy)
+
     /** null — версия та же (unchanged). */
     fun get(uuid: String, version: Int?): FullTask? {
         val j = api.getObject("/api/v1/tasks/$uuid" + (version?.let { "?version=$it" } ?: ""))
@@ -57,13 +63,15 @@ class TaskService(private val api: ApiClient) {
 data class OutEvent(
     val uuid: String, val seq: Long, val kind: String, val task: String, val user: String?, val raw: String,
     val codeType: String?, val undoOf: String?, val timeUtcMs: Long,
+    /** set_qty / reset_line: строка службы (или null — по товару item), qty — новое значение (set_qty). */
+    val line: Long? = null, val item: Long? = null, val qty: Long = 0,
 )
 
 data class Rejection(val uuid: String, val seq: Long, val code: String, val messageKey: String?, val args: Map<String, String>)
 
 data class PendingCollection(val uuid: String, val number: String?, val user: String?)
 
-data class PendingFinish(val task: String, val finishUuid: String, val user: String?)
+data class PendingFinish(val task: String, val finishUuid: String, val user: String?, val confirmed: List<Long> = emptyList())
 
 interface OutboxStore {
     fun pendingCollections(): List<PendingCollection>
@@ -128,13 +136,16 @@ class OutboxSender(
         var finished = 0
         for (f in store.pendingFinishes()) {
             try {
-                val r = api.post("/api/v1/tasks/${f.task}/finish", JSONObject().put("uuid", f.finishUuid).putOpt("user", f.user).put("confirmed_discrepancies", JSONArray()))
+                val r = api.post("/api/v1/tasks/${f.task}/finish", JSONObject().put("uuid", f.finishUuid).putOpt("user", f.user)
+                    .put("confirmed_discrepancies", JSONArray(f.confirmed)))
                 store.finishDone(f.task, r.optString("status"), null)
                 finished++
             } catch (e: ApiError) {
                 if (e.retryable || e.needsPairing) throw e
-                // Задание закрыто другим ТСД, отменено или удалено — повтор не поможет; кладовщик видит причину.
+                // Задание закрыто другим ТСД, отменено, удалено или завершение запрещено настройкой — повтор не поможет;
+                // кладовщик видит причину (диалог отказов), при запрете недобора задание снова открыто на ТСД.
                 store.finishDone(f.task, null, e)
+                rejected += Rejection(f.finishUuid, 0, e.code, e.messageKey, e.args)
             }
         }
         return FlushResult(sent, rejected, finished)
@@ -149,6 +160,12 @@ class OutboxSender(
             e.user?.let { o.put("user", it) }
             when (e.kind) {
                 "undo" -> o.put("undo_of", e.undoOf)
+                "set_qty", "reset_line" -> {
+                    // Строка службы; у строки, добавленной на ТСД, id ещё нет — служба найдёт её по товару.
+                    e.line?.let { o.put("line", it) }
+                    e.item?.let { o.put("item", it) }
+                    if (e.kind == "set_qty") o.put("qty", e.qty.toString())
+                }
                 else -> {
                     o.put("raw", e.raw).put("qty", "1")
                     e.codeType?.let { o.put("code_type", it) }

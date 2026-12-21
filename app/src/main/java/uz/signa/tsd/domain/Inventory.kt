@@ -14,13 +14,18 @@ data class InvLine(
     val fact: Long,
     val foreign: Boolean,
     val extLineId: Long? = null,
+    /**
+     * Можно задать количество / обнулить: на службе у товара одна строка в базовых единицах (или строка добавлена на
+     * ТСД). Товар со строками в упаковках (короб × 12 и т. п.) — нельзя: правка службы относится к одной строке.
+     */
+    val editable: Boolean = true,
 ) {
     val done: Boolean get() = fact == plan && plan > 0
     val over: Boolean get() = fact > plan
 }
 
-/** Скан, который можно отменить: что он прибавил. */
-data class Undoable(val scanUuid: String, val itemId: Long, val qty: Long, val markKey: String?)
+/** Событие, которое можно отменить (скан или правка строки): на сколько оно изменило факт. */
+data class Undoable(val scanUuid: String, val itemId: Long, val qty: Long, val markKey: String?, val kind: String = EventKind.SCAN)
 
 sealed interface InvDecision {
     val uuid: String
@@ -30,13 +35,18 @@ sealed interface InvDecision {
     data class DuplicateMark(override val uuid: String, override val check: CodeCheck, val item: CatalogItem) : InvDecision
     data class NotFound(override val uuid: String, override val check: CodeCheck) : InvDecision
     data class Rejected(override val uuid: String, override val check: CodeCheck) : InvDecision
+    /** Товара нет в задании, а настройка «Товар не из задания» — запретить: скан не считается. */
+    data class Foreign(override val uuid: String, override val check: CodeCheck, val item: CatalogItem) : InvDecision
 }
 
 /**
  * Пересчёт на ТСД — чистая логика без Android и базы (только главный поток).
  * Порядок как в пробнике: [decide] (поиск в памяти, повтор кода маркировки решается ДО записи — быстрые повторы не
  * проскочат) → запись события в базу → [commit] (или [rollback], если запись не удалась) → экран.
- * Товар не из задания разрешён (спецификация, инвентаризация): строка добавляется с планом 0.
+ * Товар не из задания ([foreignAllowed], настройка панели): разрешён — строка добавляется с планом 0, ТСД
+ * предупреждает; запрещён — скан не считается ([InvDecision.Foreign]).
+ * Правка строки ([editDraft] → запись → [commitEdit]): «Задать количество» (set_qty, абсолютное значение) и «Обнулить
+ * строку» (reset_line). Вклад в факт (lineDelta) = новое значение − прежний факт: отказ службы откатывает именно его.
  */
 class InventoryCounter(
     lines: Collection<InvLine>,
@@ -44,6 +54,7 @@ class InventoryCounter(
     countedMarks: Collection<String> = emptyList(),
     undo: List<Undoable> = emptyList(),
     unknown: Collection<String> = emptyList(),
+    var foreignAllowed: Boolean = true,
 ) {
     private val byItem = LinkedHashMap<Long, InvLine>().apply { for (l in lines) put(l.itemId, l) }
     private val marks = HashSet(countedMarks)
@@ -56,6 +67,8 @@ class InventoryCounter(
     fun decide(check: CodeCheck, uuid: String): InvDecision {
         if (!check.ok) return InvDecision.Rejected(uuid, check)
         val item = catalog.find(check.value!!) ?: return InvDecision.NotFound(uuid, check)
+        val inTask = byItem.containsKey(item.id)
+        if (!inTask && !foreignAllowed) return InvDecision.Foreign(uuid, check, item)
         var key: String? = null
         if (check.kind == CodeKind.Marking) {
             key = CodeInput.markKey(check)
@@ -63,7 +76,7 @@ class InventoryCounter(
         }
         // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
         val qty = if (key != null) 1L else catalog.factor(check.value!!)
-        return InvDecision.Count(uuid, check, item, qty, key, byItem.containsKey(item.id))
+        return InvDecision.Count(uuid, check, item, qty, key, inTask)
     }
 
     /** Событие журнала для решения. */
@@ -90,6 +103,11 @@ class InventoryCounter(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, reason = c.reason, syncable = false,
                 deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
             )
+            // Остаётся в журнале ТСД; на службу не уходит (там тот же запрет дал бы отказ).
+            is InvDecision.Foreign -> EventDraft(
+                uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id,
+                reason = REASON_FOREIGN, syncable = false, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+            )
         }
     }
 
@@ -108,7 +126,7 @@ class InventoryCounter(
                 return updated
             }
             is InvDecision.NotFound -> unknownValues.add(d.check.value!!)
-            is InvDecision.DuplicateMark, is InvDecision.Rejected -> {}
+            is InvDecision.DuplicateMark, is InvDecision.Rejected, is InvDecision.Foreign -> {}
         }
         return null
     }
@@ -116,6 +134,37 @@ class InventoryCounter(
     /** Запись не удалась: освободить зарезервированный код маркировки (скан можно повторить). */
     fun rollback(d: InvDecision) {
         if (d is InvDecision.Count && d.markKey != null) marks.remove(d.markKey)
+    }
+
+    /**
+     * Событие правки строки товара: [qty] = null — «Обнулить строку» (reset_line), иначе «Задать количество» (set_qty).
+     * null — строки нет, она не редактируется или значение то же.
+     */
+    fun editDraft(itemId: Long, qty: Long?, uuid: String, nowUtcMs: Long, elapsedMs: Long): EventDraft? {
+        val l = byItem[itemId] ?: return null
+        if (!l.editable) return null
+        val target = qty ?: 0L
+        require(target >= 0) { "qty < 0" }
+        if (target == l.fact && qty != null) return null
+        return EventDraft(
+            uuid = uuid, kind = if (qty == null) EventKind.RESET_LINE else EventKind.SET_QTY, raw = "", itemId = itemId,
+            qty = target, lineDelta = target - l.fact, lineId = l.extLineId, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs,
+            source = "edit",
+        )
+    }
+
+    /**
+     * Правка записана: факт строки = новое значение. Сканы товара до правки больше не отменяются (на службе факт = правка
+     * + сканы после неё — отмена прежнего скана факт бы не изменила); сама правка отменяется.
+     */
+    fun commitEdit(d: EventDraft): InvLine? {
+        val itemId = d.itemId ?: return null
+        val line = byItem[itemId] ?: return null
+        val updated = line.copy(fact = line.fact + d.lineDelta)
+        byItem[itemId] = updated
+        undoStack.removeAll { it.itemId == itemId && it.kind == EventKind.SCAN }
+        undoStack.addLast(Undoable(d.uuid, itemId, d.lineDelta, null, d.kind))
+        return updated
     }
 
     fun peekUndo(): Undoable? = undoStack.lastOrNull()
@@ -140,4 +189,8 @@ class InventoryCounter(
     val pieces: Long get() = byItem.values.sumOf { it.fact }
     val unknownCount: Int get() = unknownValues.size
     val discrepancies: Int get() = byItem.values.count { it.fact != it.plan }
+
+    companion object {
+        const val REASON_FOREIGN = "foreign_forbidden"
+    }
 }

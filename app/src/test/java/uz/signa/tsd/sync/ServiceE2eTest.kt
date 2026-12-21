@@ -2,11 +2,13 @@ package uz.signa.tsd.sync
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import uz.signa.tsd.data.Pin
+import uz.signa.tsd.domain.OpPolicy
 import uz.signa.tsd.net.ApiClient
 import uz.signa.tsd.net.ApiError
 import uz.signa.tsd.net.PairingQr
@@ -36,7 +38,7 @@ class ServiceE2eTest {
             page.users.forEach { users[it.uuid] = it }
             page.barcodes.forEach { barcodes[it.value] = it }
             page.tasks.forEach { tasks[it.uuid] = it }
-            page.settings.forEach { settings[it.key] = it.valueJson }
+            page.settings.filter { it.scope == "global" || it.scope == "op:inventory" }.forEach { settings[it.key] = it.valueJson }
             cursors[page.scope] = page.cursor
         }
     }
@@ -153,4 +155,114 @@ class ServiceE2eTest {
 
         println("E2E device ${api.deviceUuid} via ${api.activeHost}, task ${full.number}: fact $before -> $factAfter\n$log")
     }
+
+    /** Настройка операции через панель службы (как владелец в «Настройках»). */
+    private fun panelOp(panel: String, manualQty: String, shortage: String, foreign: String) {
+        val c = java.net.URL("$panel/settings/op").openConnection() as java.net.HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        c.outputStream.use { it.write("kind=inventory&manual_qty=$manualQty&shortage=$shortage&foreign=$foreign".toByteArray()) }
+        assertEquals(200, c.responseCode)
+        c.inputStream.use { it.readBytes() }
+    }
+
+    /**
+     * Этап 4b против настоящей службы: обнуление строки кладовщиком, «Задать количество» — кладовщику отказ (настройка
+     * «старший»), старшему можно; сводка расхождений (план и при слепом пересчёте); завершение при «Недобор: разрешить»
+     * и при «Недобор: запретить» (отказ shortage_forbidden → правка старшим → завершение). Нужны: свежий QR
+     * (SIGNA_E2E_QR_4B), адрес панели (SIGNA_E2E_PANEL, например http://127.0.0.1:7080), PIN кладовщика (SIGNA_E2E_PIN) и
+     * старшего (SIGNA_E2E_SENIOR_PIN), два открытых задания инвентаризации с планом.
+     */
+    @Test
+    fun stage4bEditsSummaryAndFinishModes() {
+        val qrText = System.getenv("SIGNA_E2E_QR_4B")
+        val panel = System.getenv("SIGNA_E2E_PANEL")
+        assumeTrue("SIGNA_E2E_QR_4B / SIGNA_E2E_PANEL are not set — skipped", !qrText.isNullOrBlank() && !panel.isNullOrBlank())
+        val qr = PairingQr.parse(qrText!!)!!
+        val api = ApiClient(qr.hosts, qr.fingerprint, null, SoftwareKey.generate(), { reqSeq4b.incrementAndGet() })
+        val log = StringBuilder()
+        fun <T> step(name: String, block: () -> T): T {
+            val t0 = System.nanoTime()
+            val r = block()
+            log.append(String.format("%-36s %6.0f ms%n", name, (System.nanoTime() - t0) / 1e6))
+            return r
+        }
+        step("pair") { api.pair(qr.code, "JVM E2E 4b", "test", "0.3.0") }
+        panelOp(panel!!, "senior", "allow", "warn")
+        val sync = MemSync()
+        step("sync base") { SyncEngine(api, sync, limit = 500).run("base") }
+        val users = sync.users.values.filter { !it.deleted }
+        val picker = users.single { Pin.verify(System.getenv("SIGNA_E2E_PIN")!!, it.pinHash.orEmpty()) }
+        val senior = users.single { Pin.verify(System.getenv("SIGNA_E2E_SENIOR_PIN")!!, it.pinHash.orEmpty()) }
+        assertEquals("picker", picker.role)
+        assertTrue(senior.role == "senior" || senior.role == "admin")
+        val policy = OpPolicy.of(sync.settings["manual_qty"], sync.settings["shortage"], sync.settings["foreign"])
+        // Права на ТСД: кладовщику «Задать количество» не показывается, старшему — да.
+        assertFalse(policy.canSetQty(picker.role))
+        assertTrue(policy.canSetQty(senior.role))
+
+        val tasks = TaskService(api)
+        val open = tasks.list("inventory")
+        assumeTrue("need two open inventory tasks", open.size >= 2)
+        val out = MemOutbox()
+        val sender = OutboxSender(api, out)
+        var seq = 5_000_000L + (System.currentTimeMillis() % 1_000_000L) * 1000
+        fun ev(kind: String, task: String, user: String, raw: String = "", line: Long? = null, item: Long? = null, qty: Long = 0) {
+            out.events += OutEvent(UUID.randomUUID().toString(), ++seq, kind, task, user, raw, if (kind == "scan") "ean13" else null, null,
+                System.currentTimeMillis(), line, item, qty)
+        }
+
+        // --- Задание 1: «Недобор: разрешить».
+        val t1 = step("take #1") { tasks.take(open[0].uuid, picker.uuid) }
+        val l1 = t1.itemLines().filter { it.editable }
+        assumeTrue("task #1 needs two lines in base units", l1.size >= 2)
+        val code1 = t1.barcodes.first { it.item == l1[0].item && it.pkg == null }.value
+        ev("scan", t1.uuid, picker.uuid, code1)
+        ev("scan", t1.uuid, picker.uuid, code1)
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9) // кладовщику — отказ
+        ev("set_qty", t1.uuid, senior.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5)
+        ev("reset_line", t1.uuid, picker.uuid, line = l1[1].lineId, item = l1[1].item) // обнулить — любой
+        step("flush scans+edits #1") { sender.flush() }
+        assertEquals(listOf("forbidden"), out.rejected.map { it.code })
+        val f1 = tasks.get(t1.uuid, null)!!.itemLines().associateBy { it.item }
+        assertEquals(5L, f1[l1[0].item]!!.fact)
+        assertEquals(0L, f1[l1[1].item]!!.fact)
+        val s1 = step("summary #1") { tasks.discrepancies(t1.uuid, policy, picker.uuid) }
+        assertTrue(s1.fromService && !s1.blocked)
+        assertTrue("task #1 must have a shortage", s1.shortage > 0)
+        out.finishes += PendingFinish(t1.uuid, UUID.randomUUID().toString(), picker.uuid, s1.confirmedLineIds)
+        step("finish #1 (allow)") { sender.flush() }
+        assertEquals("finished", out.done[t1.uuid])
+
+        // --- Задание 2: «Недобор: запретить».
+        panelOp(panel, "senior", "forbid", "warn")
+        step("sync base (setting changed)") { SyncEngine(api, sync, limit = 500).run("base") }
+        val policy2 = OpPolicy.of(sync.settings["manual_qty"], sync.settings["shortage"], sync.settings["foreign"])
+        assertEquals("forbid", policy2.shortage)
+        val t2 = step("take #2") { tasks.take(open[1].uuid, picker.uuid) }
+        val s2 = step("summary #2") { tasks.discrepancies(t2.uuid, policy2, picker.uuid) }
+        assumeTrue("task #2 must have a shortage", s2.shortage > 0)
+        assertTrue(s2.blocked)
+        // ТСД при blocked завершение не предлагает; служба тоже отказывает, если запрос всё же пришёл.
+        out.finishes += PendingFinish(t2.uuid, UUID.randomUUID().toString(), picker.uuid, s2.confirmedLineIds)
+        step("finish #2 (forbid, rejected)") { sender.flush() }
+        assertEquals("shortage_forbidden", out.done[t2.uuid])
+        // Старший задаёт количество по строкам с недостачей = план → завершение проходит.
+        for (d in s2.lines.filter { it.kind == uz.signa.tsd.domain.DiscKind.SHORTAGE }) {
+            ev("set_qty", t2.uuid, senior.uuid, line = d.lineIds.single(), item = d.itemId, qty = d.plan!!)
+        }
+        step("flush senior set_qty #2") { sender.flush() }
+        val s2b = tasks.discrepancies(t2.uuid, policy2, picker.uuid)
+        assertFalse(s2b.blocked)
+        assertEquals(0, s2b.shortage)
+        out.finishes += PendingFinish(t2.uuid, UUID.randomUUID().toString(), picker.uuid, s2b.confirmedLineIds)
+        step("finish #2 (forbid, no shortage)") { sender.flush() }
+        assertEquals("finished", out.done[t2.uuid])
+
+        panelOp(panel, "senior", "allow", "warn")
+        println("E2E 4b device ${api.deviceUuid}: tasks ${t1.number}, ${t2.number}\n$log")
+    }
+
+    private val reqSeq4b = AtomicLong(0)
 }
