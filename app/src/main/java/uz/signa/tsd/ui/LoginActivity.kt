@@ -12,12 +12,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import uz.signa.tsd.BuildConfig
 import uz.signa.tsd.R
+import uz.signa.tsd.data.PinMatch
 import uz.signa.tsd.data.UserEntity
+import uz.signa.tsd.sync.Conn
+import uz.signa.tsd.sync.NetState
 import uz.signa.tsd.i18n.Session
 import uz.signa.tsd.i18n.Settings
 import uz.signa.tsd.scan.ScanCode
 
-/** Макет 1: вход по PIN (экранная или аппаратная клавиатура) или скан бейджа. Проверка — PBKDF2 на потоке базы. */
+/**
+ * Макет 1: вход по PIN (4–6 цифр, экранная или аппаратная клавиатура) или скан бейджа. Проверка — PBKDF2 на потоке базы,
+ * без сети. Не подключено к службе — демо-пользователи и ссылка «Подключить к службе»; подключено — пользователи из sync.
+ */
 class LoginActivity : BaseActivity() {
     override val needsSession = false
 
@@ -40,7 +46,33 @@ class LoginActivity : BaseActivity() {
         setupLangs()
         setupKeypad()
         renderDots(false)
-        repo.run({ repo.ensureSeeded() }) {}
+        setupServer()
+    }
+
+    private fun setupServer() {
+        val status = findViewById<TextView>(R.id.server_status)
+        val info = Conn.info(this)
+        if (info == null) {
+            status.text = getString(R.string.server_demo) + "\n" + getString(R.string.pair_link)
+            status.setTextColor(getColor(R.color.blue))
+            status.setOnClickListener { startActivity(Intent(this, PairActivity::class.java)) }
+            repo.run({ repo.ensureSeeded() }) {}
+        } else {
+            status.text = getString(R.string.server_paired_fmt, info.deviceName, info.hosts.first())
+            status.setOnClickListener(null)
+            checkUsers()
+        }
+    }
+
+    private fun checkUsers() {
+        repo.run({ repo.userCount() }) { r ->
+            if (r.getOrDefault(0) == 0 && pin.isEmpty() && !checking) error.text = getString(R.string.login_no_users)
+        }
+    }
+
+    override fun onNetState(s: NetState) {
+        super.onNetState(s)
+        if (paired) checkUsers()
     }
 
     private fun setupLangs() {
@@ -94,7 +126,7 @@ class LoginActivity : BaseActivity() {
         dots.removeAllViews()
         val size = (14 * resources.displayMetrics.density).toInt()
         val gap = (9 * resources.displayMetrics.density).toInt()
-        for (i in 0 until PIN_LEN) {
+        for (i in 0 until maxOf(PIN_MIN, pin.length)) {
             val d = ImageView(this)
             d.setImageResource(if (err) R.drawable.dot_err else if (i < pin.length) R.drawable.dot_on else R.drawable.dot_off)
             val lp = LinearLayout.LayoutParams(size, size)
@@ -108,7 +140,7 @@ class LoginActivity : BaseActivity() {
         error.text = ""
         pin.append(c)
         renderDots(false)
-        if (pin.length == PIN_LEN) submit()
+        if (pin.length == PIN_LEN) submit() // 6 цифр — сразу; 4–5 — по «Войти»
     }
 
     private fun erase() {
@@ -119,14 +151,18 @@ class LoginActivity : BaseActivity() {
     }
 
     private fun submit() {
-        if (checking || pin.isEmpty()) return
+        if (checking || pin.length < PIN_MIN) return
         val p = pin.toString()
         checking = true
         error.text = getString(R.string.login_checking)
-        repo.run({ repo.ensureSeeded(); repo.userByPin(p) }) { r ->
+        val demo = !paired
+        repo.run({ if (demo) repo.ensureSeeded(); repo.userByPin(p) }) { r ->
             checking = false
-            val u = r.getOrNull()
-            if (u != null) signIn(u) else fail(R.string.login_wrong_pin)
+            when (val m = r.getOrNull()) {
+                is PinMatch.One -> signIn(m.user)
+                PinMatch.Ambiguous -> fail(R.string.login_pin_ambiguous)
+                else -> fail(R.string.login_wrong_pin)
+            }
         }
     }
 
@@ -134,7 +170,8 @@ class LoginActivity : BaseActivity() {
     override fun onScan(code: ScanCode) {
         if (checking) return
         checking = true
-        repo.run({ repo.ensureSeeded(); repo.userByBadge(code.text) }) { r ->
+        val demo = !paired
+        repo.run({ if (demo) repo.ensureSeeded(); repo.userByBadge(code.text) }) { r ->
             checking = false
             val u = r.getOrNull()
             if (u != null) signIn(u) else fail(R.string.login_unknown_badge)
@@ -172,7 +209,8 @@ class LoginActivity : BaseActivity() {
     }
 
     companion object {
-        private const val PIN_LEN = 4
+        private const val PIN_LEN = 6
+        private const val PIN_MIN = 4
         private const val ERASE = "erase"
         private const val ENTER = "enter"
     }

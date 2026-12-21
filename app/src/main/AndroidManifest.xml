@@ -3,7 +3,7 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Обмен со службой (позже) и обновление приложения (пакет update): установка сессией PackageInstaller -->
+    <!-- Обмен со службой (HTTPS с закреплённым сертификатом) и обновление приложения (пакет update): установка сессией PackageInstaller -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -46,6 +46,14 @@
             android:name=".ui.CameraActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Signa.Camera" />
+        <activity
+            android:name=".ui.PairActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name=".ui.TaskListActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateAlwaysHidden" />
         <activity
             android:name=".ui.DebugActivity"
             android:screenOrientation="portrait" />

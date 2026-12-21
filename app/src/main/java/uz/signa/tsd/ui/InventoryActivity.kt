@@ -37,6 +37,8 @@ import uz.signa.tsd.metrics.Metrics
 import uz.signa.tsd.metrics.PendingFrame
 import uz.signa.tsd.scan.Gs
 import uz.signa.tsd.scan.ScanCode
+import uz.signa.tsd.sync.NetLoop
+import uz.signa.tsd.sync.TaskService
 
 /**
  * Макет 3: документ инвентаризации. Скан: фильтр кодов → решение в памяти (InventoryCounter) → запись события и факта
@@ -80,12 +82,14 @@ class InventoryActivity : BaseActivity() {
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
         header.title.setText(R.string.op_inventory)
-        header.menu(
+        val menu = mutableListOf<Pair<Int, () -> Unit>>(
             R.string.cam_title to { openCamera() },
             R.string.menu_undo to { undo() },
-            R.string.menu_text_size to { showTextSizeDialog() },
-            R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) },
         )
+        if (paired) menu += R.string.menu_release to { release() }
+        menu += R.string.menu_text_size to { showTextSizeDialog() }
+        menu += R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) }
+        header.menu(*menu.toTypedArray())
         feedback = Feedback(this)
         last = LastCard(findViewById(R.id.root))
         last.show(LastCard.Style.NEUTRAL, null, getString(R.string.last_empty), getString(R.string.last_empty_hint))
@@ -119,21 +123,28 @@ class InventoryActivity : BaseActivity() {
     }
 
     private fun load() {
+        val taskId = intent.getLongExtra(EXTRA_TASK, 0L)
+        val demo = !paired
         repo.run({
-            repo.ensureSeeded()
+            if (demo) repo.ensureSeeded()
             if (Metrics.dbInfo == null) Metrics.dbInfo = repo.pragmas()
-            val t = repo.inventoryTask() ?: error("no inventory task")
-            if (t.status == Repository.STATUS_FINISHED) Pair(t, null) else Pair(t, repo.loadInventory(t.id))
+            val t = (if (taskId != 0L) repo.task(taskId) else if (demo) repo.inventoryTask() else null) ?: error("no inventory task")
+            if (t.status == Repository.STATUS_FINISHED || t.finishState != 0) Pair(t, null) else Pair(t, repo.loadInventory(t.id))
         }) { r ->
             val (t, data) = r.getOrElse { e -> Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show(); finish(); return@run }
             task = t
             header.sub.text = "${t.number} · ${t.warehouse}"
             if (data == null) {
-                showFinishedDialog()
+                if (paired) { Toast.makeText(this, R.string.task_finished_title, Toast.LENGTH_LONG).show(); finish() } else showFinishedDialog()
                 return@run
             }
             applyLoaded(data)
         }
+    }
+
+    /** Служба отклонила сканы: факт на ТСД уже откатан — перечитать строки. */
+    override fun onRejected() {
+        if (counter != null) load()
     }
 
     private fun applyLoaded(data: InventoryData) {
@@ -156,7 +167,7 @@ class InventoryActivity : BaseActivity() {
         val user = session?.userUuid ?: return
         val check = CodeInput.check(code)
         val d = c.decide(check, Ids.uuid())
-        val draft = c.draft(d, code.text, code.source, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        val draft = c.draft(d, code.text, code.source, System.currentTimeMillis(), SystemClock.elapsedRealtime(), CodeInput.wireType(code))
         val mode = modeOf(code.source)
         val type = typeOf(code, check.kind, check.ok)
         repo.run({ repo.persist(t.id, user, listOf(draft)) }) { r ->
@@ -177,6 +188,7 @@ class InventoryActivity : BaseActivity() {
                 renderedSeq = p.seqs.last()
                 probe.add(PendingFrame(renderedSeq, code.t0Nanos, mode, type))
                 beep(d)
+                if (draft.syncable) NetLoop.kick() // сеть — потом и на своём потоке, не на пути скана
             }
         }
     }
@@ -189,7 +201,7 @@ class InventoryActivity : BaseActivity() {
         val now = System.currentTimeMillis()
         val el = SystemClock.elapsedRealtime()
         val decisions = codes.map { code -> c.decide(CodeInput.check(code), Ids.uuid()) to code }
-        val drafts = decisions.map { (d, code) -> c.draft(d, code.text, code.source, now, el) }
+        val drafts = decisions.map { (d, code) -> c.draft(d, code.text, code.source, now, el, CodeInput.wireType(code)) }
         repo.run({ repo.persist(t.id, user, drafts) }) { r ->
             if (isDestroyed) return@run
             r.onFailure { e ->
@@ -215,6 +227,7 @@ class InventoryActivity : BaseActivity() {
                 renderList()
                 renderedSeq = p.seqs.last()
                 feedback.ok()
+                NetLoop.kick()
             }
         }
     }
@@ -324,6 +337,7 @@ class InventoryActivity : BaseActivity() {
                 renderStats()
                 renderList()
                 feedback.warn()
+                NetLoop.kick()
             }
         }
     }
@@ -376,8 +390,15 @@ class InventoryActivity : BaseActivity() {
             .setMessage(getString(R.string.finish_summary_fmt, c.positionsCounted, c.positionsTotal, c.pieces, c.discrepancies, c.unknownCount))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.btn_finish) { _, _ ->
-                repo.run({ repo.finish(t.id, user) }) { r ->
-                    r.onSuccess { finish() }
+                val withService = paired
+                repo.run({ repo.finish(t.id, user, withService) }) { r ->
+                    r.onSuccess {
+                        if (withService) {
+                            Toast.makeText(this, R.string.finish_queued, Toast.LENGTH_LONG).show()
+                            NetLoop.kick(0)
+                        }
+                        finish()
+                    }
                     r.onFailure { e -> Toast.makeText(this, getString(R.string.persist_error_fmt, e.javaClass.simpleName), Toast.LENGTH_LONG).show() }
                 }
             }
@@ -394,6 +415,16 @@ class InventoryActivity : BaseActivity() {
                 repo.run({ repo.resetDemo() }) { load() }
             }
             .show()
+    }
+
+    /** Выйти из задания, не завершая (release): служба освобождает задание. */
+    private fun release() {
+        val t = task ?: return
+        NetLoop.kick(0)
+        NetLoop.call({ api -> TaskService(api).release(t.uuid) }) { r ->
+            r.onSuccess { finish() }
+            r.onFailure { e -> Toast.makeText(this, if (e is uz.signa.tsd.net.OfflineException) getString(R.string.release_offline) else MessageText.of(this, e), Toast.LENGTH_LONG).show() }
+        }
     }
 
     private fun openCamera() {
@@ -456,6 +487,7 @@ class InventoryActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_BURST = "uz.signa.tsd.burst"
+        const val EXTRA_TASK = "uz.signa.tsd.task"
         const val SCREEN = "inventory"
         private const val SOURCE_BURST = "burst"
         /** ~10 сканов в секунду, как тест-пачка пробника. */

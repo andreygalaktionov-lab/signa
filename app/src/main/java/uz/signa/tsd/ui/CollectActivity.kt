@@ -25,6 +25,7 @@ import uz.signa.tsd.metrics.DrawProbe
 import uz.signa.tsd.metrics.Metrics
 import uz.signa.tsd.metrics.PendingFrame
 import uz.signa.tsd.scan.ScanCode
+import uz.signa.tsd.sync.NetLoop
 
 /**
  * Макет 4: сбор штрихкодов. Код проходит фильтр (отказ — янтарная карточка с объяснением), известный — к товару,
@@ -78,7 +79,13 @@ class CollectActivity : BaseActivity() {
         findViewById<View>(R.id.finish).setOnClickListener { confirmFinish() }
         ScanExtrasIntent.take(intent)?.let { early += it }
         window.decorView.viewTreeObserver.addOnDrawListener(drawListener)
-        repo.run({ repo.ensureSeeded(); if (Metrics.dbInfo == null) Metrics.dbInfo = repo.pragmas(); repo.openCollect() }) { r ->
+        val withService = paired
+        val owner = session?.userUuid
+        repo.run({
+            if (!withService) repo.ensureSeeded()
+            if (Metrics.dbInfo == null) Metrics.dbInfo = repo.pragmas()
+            repo.openCollect(owner, withService)
+        }) { r ->
             val data = r.getOrElse { e -> Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show(); finish(); return@run }
             task = data.task
             collect = CollectSession(data.catalog, data.entries)
@@ -109,7 +116,7 @@ class CollectActivity : BaseActivity() {
         val now = System.currentTimeMillis()
         val el = SystemClock.elapsedRealtime()
         val decisions = codes.map { s.decide(CodeInput.check(it), Ids.uuid()) }
-        val drafts = decisions.mapIndexed { i, d -> s.draft(d, codes[i].text, codes[i].source, now, el) }
+        val drafts = decisions.mapIndexed { i, d -> s.draft(d, codes[i].text, codes[i].source, now, el, CodeInput.wireType(codes[i])) }
         val first = codes.first()
         val mode = if (first.source == "camera") "camera" else if (first.source == "routed") "routed" else Metrics.MODE_MANUAL
         repo.run({ repo.persist(t.id, user, drafts) }) { r ->
@@ -129,6 +136,7 @@ class CollectActivity : BaseActivity() {
                 renderedSeq = p.seqs.last()
                 if (codes.size == 1) probe.add(PendingFrame(renderedSeq, first.t0Nanos, mode, Metrics.TYPE_ALL))
                 if (d is CollectDecision.Rejected) feedback.error() else feedback.ok()
+                if (drafts.any { it.syncable }) NetLoop.kick()
             }
         }
     }
@@ -167,8 +175,15 @@ class CollectActivity : BaseActivity() {
             .setMessage(getString(R.string.collect_finish_msg_fmt, s.codes, s.unboundCount))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.btn_finish_send) { _, _ ->
-                repo.run({ repo.finish(t.id, user) }) { r ->
-                    r.onSuccess { finish() }
+                val withService = paired
+                repo.run({ repo.finish(t.id, user, withService) }) { r ->
+                    r.onSuccess {
+                        if (withService) {
+                            Toast.makeText(this, R.string.finish_queued, Toast.LENGTH_LONG).show()
+                            NetLoop.kick(0)
+                        }
+                        finish()
+                    }
                     r.onFailure { e -> Toast.makeText(this, getString(R.string.persist_error_fmt, e.javaClass.simpleName), Toast.LENGTH_LONG).show() }
                 }
             }

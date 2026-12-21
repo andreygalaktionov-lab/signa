@@ -85,4 +85,15 @@
         android:layout_width="match_parent"
         android:layout_margin="12dp"
         android:text="@string/btn_finish_send" />
+
+    <!-- Связь со службой: «Всё отправлено / N не отправлено / нет связи» (NetLoop) -->
+    <TextView
+        android:id="@+id/net_status"
+        style="@style/Text.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone" />
 </LinearLayout>

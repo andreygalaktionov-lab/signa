@@ -1,14 +1,24 @@
 package uz.signa.tsd.ui
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import uz.signa.tsd.R
 import uz.signa.tsd.data.DemoSeed
+import uz.signa.tsd.data.Pin
 import uz.signa.tsd.i18n.Settings
+import uz.signa.tsd.net.KeystoreKey
 import uz.signa.tsd.scan.ScanCode
+import uz.signa.tsd.sync.Conn
+import uz.signa.tsd.sync.NetLoop
+import uz.signa.tsd.sync.NetState
+import uz.signa.tsd.sync.SyncWorker
 
 /**
  * Макет 2: операции. Цифры 1/2 открывают операцию, стрелки меняют выделение, Enter открывает выделенную.
@@ -25,8 +35,10 @@ class OperationsActivity : BaseActivity() {
         val header = Header(this)
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.title.setText(R.string.ops_title)
-        header.sub.text = "${session?.name} · ${DemoSeed.WAREHOUSE}"
+        val conn = Conn.info(this)
+        header.sub.text = "${session?.name} · ${conn?.deviceName ?: DemoSeed.WAREHOUSE}"
         header.menu(
+            R.string.menu_connection to { if (paired) showConnection() else startActivity(Intent(this, PairActivity::class.java)) },
             R.string.menu_text_size to { showTextSizeDialog() },
             R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) },
         )
@@ -44,8 +56,62 @@ class OperationsActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        repo.run({ repo.ensureSeeded(); repo.pendingCount() }) { r ->
+        if (!paired) repo.run({ repo.ensureSeeded(); repo.pendingCount() }) { r ->
             sync.text = getString(R.string.sync_pending_fmt, r.getOrDefault(0))
+        }
+    }
+
+    override fun onNetState(s: NetState) {
+        if (!::sync.isInitialized || !paired) return
+        sync.text = NetStatusText.of(this, s)
+        sync.setTextColor(getColor(if (s.online == false || s.needsPairing || s.lastError != null) R.color.amber else R.color.ink_2))
+    }
+
+    /** «Подключение»: служба, устройство, неотправленное; синхронизировать; отключить (PIN администратора). */
+    private fun showConnection() {
+        val info = Conn.info(this) ?: return
+        repo.run({ Pair(repo.pendingCount(), repo.itemCount()) }) { r ->
+            val (unsent, items) = r.getOrDefault(Pair(0, 0))
+            AlertDialog.Builder(this)
+                .setTitle(R.string.menu_connection)
+                .setMessage(getString(R.string.conn_info_fmt, info.hosts.joinToString(", "), info.deviceName, unsent, items))
+                .setPositiveButton(R.string.conn_sync_now) { _, _ -> NetLoop.syncNow() }
+                .setNeutralButton(R.string.conn_unpair) { _, _ -> askAdminPin(unsent) }
+                .setNegativeButton(R.string.close, null)
+                .show()
+        }
+    }
+
+    private fun askAdminPin(unsent: Int) {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setHint(R.string.conn_unpair_pin)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.conn_unpair)
+            .setMessage(getString(R.string.conn_unpair_confirm_fmt, unsent))
+            .setView(input)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.conn_unpair) { _, _ ->
+                val pin = input.text.toString()
+                repo.run({ repo.users().any { it.role == "admin" && it.pinHash.isNotEmpty() && Pin.verify(pin, it.pinHash) } }) { ok ->
+                    if (ok.getOrDefault(false)) unpair() else Toast.makeText(this, R.string.conn_unpair_denied, Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    /** Отключение: ключ из Keystore, подключение, копия справочников и очередь удаляются; дальше — демо-режим. */
+    private fun unpair() {
+        repo.run({ repo.wipe() }) {
+            Conn.clear(this)
+            KeystoreKey.delete()
+            SyncWorker.cancel(this)
+            NetLoop.reset()
+            Settings.setSession(this, null)
+            Toast.makeText(this, R.string.conn_unpaired, Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish()
         }
     }
 
@@ -70,7 +136,7 @@ class OperationsActivity : BaseActivity() {
     private fun open(op: Int, scan: ScanCode?) {
         Settings.setSelectedOp(this, op)
         renderSelection()
-        val cls = if (op == 1) InventoryActivity::class.java else CollectActivity::class.java
+        val cls = if (op == 2) CollectActivity::class.java else if (paired) TaskListActivity::class.java else InventoryActivity::class.java
         val i = Intent(this, cls)
         if (scan != null) ScanExtrasIntent.put(i, scan)
         startActivity(i)
