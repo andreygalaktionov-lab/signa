@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Только пробник: сервер отчётов разработчика — обычный HTTP по IP (адрес приходит в QR, заранее не известен).
+  Продукт так не делает: HTTPS с закреплённым сертификатом (ADR-0005).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

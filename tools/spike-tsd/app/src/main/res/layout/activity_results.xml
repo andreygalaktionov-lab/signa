@@ -28,6 +28,32 @@
             android:text="@string/btn_reset_stats" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/send"
+            style="@style/SpikeSmallButton"
+            android:text="@string/btn_send_server" />
+
+        <Button
+            android:id="@+id/send_log"
+            style="@style/SpikeSmallButton"
+            android:text="@string/btn_send_log" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/send_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="4dp"
+        android:textColor="#FF0D47A1"
+        android:textIsSelectable="true"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

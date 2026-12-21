@@ -111,6 +111,11 @@
             android:text="@string/btn_results" />
 
         <Button
+            android:id="@+id/report_server"
+            style="@style/SpikeButton"
+            android:text="@string/rep_title" />
+
+        <Button
             android:id="@+id/reset_fact"
             style="@style/SpikeButton"
             android:text="@string/btn_reset_fact" />

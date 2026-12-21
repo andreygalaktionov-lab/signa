@@ -87,4 +87,31 @@
     <string name="cam_mlkit_unsupported">ML Kit bu qurilmada qoʻllab-quvvatlanmaydi (16 KB xotira sahifalari)</string>
     <string name="prev_crash">Oldingi ishga tushirish xato bilan yopildi: %1$s</string>
     <string name="r_prev_exit">Oldingi ishga tushirish (xato)</string>
+
+    <!-- TODO uz-review: 0.4.0 -->
+    <string name="rep_title">Hisobotlar serveri</string>
+    <string name="rep_hint">«SIGNA-REPORT|…» QR kodini TSD skaneri yoki kamera («Kamera») bilan skanerlang yoxud manzilni maydonga qoʻyib «Saqlash» ni bosing.</string>
+    <string name="rep_url_hint">http://…/up</string>
+    <string name="rep_check">Tekshirish</string>
+    <string name="rep_forget">Oʻchirish</string>
+    <string name="rep_state_none">Sozlanmagan</string>
+    <string name="rep_state_set">Sozlangan: %1$s\n%2$s</string>
+    <string name="rep_saved">Manzil saqlandi</string>
+    <string name="rep_bad_qr">Bu hisobotlar serverining QR kodi emas yoki manzil notoʻgʻri (http(s)://…/up kerak): %1$s</string>
+    <string name="rep_sending">Yuborilmoqda…</string>
+    <string name="rep_sent">Yuborildi: %1$s</string>
+    <string name="rep_not_configured">Hisobotlar serveri sozlanmagan</string>
+    <string name="rep_too_large">Hisobot juda katta: %1$d KB (chegara 5 MB)</string>
+    <string name="rep_err_404">Server manzilni topmadi (404): manzil yoki token notoʻgʻri</string>
+    <string name="rep_err_token">Server rad etdi (%1$d): token notoʻgʻri</string>
+    <string name="rep_err_413">Server: hisobot chegaradan katta (413)</string>
+    <string name="rep_err_http">Server xatosi: HTTP %1$d %2$s</string>
+    <string name="rep_err_no_network">Tarmoq yoʻq: Wi-Fi ni yoqing</string>
+    <string name="rep_err_host">Server topilmadi (nom aniqlanmadi)</string>
+    <string name="rep_err_refused">Server mavjud emas: ulanib boʻlmadi</string>
+    <string name="rep_err_timeout">Server oʻz vaqtida javob bermadi</string>
+    <string name="rep_err_tls">Himoyalangan ulanish xatosi</string>
+    <string name="rep_err_other">Tarmoq xatosi</string>
+    <string name="btn_send_server">Serverga yuborish</string>
+    <string name="btn_send_log">Jurnalni yuborish</string>
 </resources>

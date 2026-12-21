@@ -45,12 +45,21 @@
             android:text="@string/btn_clear" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/idata"
-        style="@style/SpikeSmallButton"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_weight="0"
-        android:text="@string/btn_idata" />
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/idata"
+            style="@style/SpikeSmallButton"
+            android:text="@string/btn_idata" />
+
+        <Button
+            android:id="@+id/send"
+            style="@style/SpikeSmallButton"
+            android:text="@string/btn_send_server" />
+    </LinearLayout>
 
     <ScrollView
         android:id="@+id/scroll"

@@ -97,6 +97,8 @@ class CameraActivity : AppCompatActivity() {
     private var resIndex = 1
     /** Идёт групповая сессия (главный поток). */
     private var groupRunning = false
+    /** Режим выбора кода для другого экрана (QR сервера отчётов): одиночный, первый код — результат, экран закрывается. */
+    private var pick = false
 
     /** Окно видоискателя [l, t, r, b] и размер вида — пишет главный поток, читает поток анализа. */
     @Volatile private var roiView: FloatArray? = null
@@ -136,6 +138,7 @@ class CameraActivity : AppCompatActivity() {
         // ImageAnalysis кадры видимой области сопоставляются с экраном через ViewPort — FILL_CENTER обязателен.
         previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
         overlay.onWindowChanged = { r, w, h -> roiView = floatArrayOf(r.left, r.top, r.right, r.bottom, w.toFloat(), h.toFloat()) }
+        pick = intent.getBooleanExtra(EXTRA_PICK, false)
         loadSettings()
         setupControls()
         setupGestures()
@@ -188,11 +191,12 @@ class CameraActivity : AppCompatActivity() {
         Metrics.camInfo["device"] = "lowRam=${am.isLowRamDevice} memoryClass=${am.memoryClass}MB pageSize=${uz.signa.spike.ui.DeviceInfo.pageSize()} → default ${RES[if (weak) 0 else 1].label}"
         val t = p.getInt(K_TARGET, 0)
         if (t > 0) targetEdit.setText(t.toString())
+        if (pick) group = false
     }
 
     private fun saveSettings() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(K_GROUP, group).putString(K_ENGINE, engineId).putBoolean(K_TRY_HARDER, tryHarder)
+            .apply { if (!pick) putBoolean(K_GROUP, group) }.putString(K_ENGINE, engineId).putBoolean(K_TRY_HARDER, tryHarder)
             .putInt(K_RES, resIndex).putInt(K_TARGET, target() ?: 0).apply()
     }
 
@@ -200,6 +204,7 @@ class CameraActivity : AppCompatActivity() {
 
     private fun setupControls() {
         modeGroup.check(if (group) R.id.mode_group else R.id.mode_single)
+        if (pick) modeGroup.visibility = View.GONE
         overlay.group = group
         engineGroup.check(if (engineId == ZxingEngine.ID) R.id.engine_zxing else R.id.engine_mlkit)
         tryHarderBox.isChecked = tryHarder
@@ -484,7 +489,7 @@ class CameraActivity : AppCompatActivity() {
 
     /** Поток анализа: итог сессии в Metrics (если в ней был хоть один кадр). */
     private fun finish(s: Session?): CamSession? {
-        if (s == null || s.frames == 0) return null
+        if (s == null || s.frames == 0 || pick) return null
         val rec = s.summary(SystemClock.elapsedRealtimeNanos())
         runOnUiThread { Metrics.camSessions.add(rec) }
         return rec
@@ -670,6 +675,15 @@ class CameraActivity : AppCompatActivity() {
                 val sinceArm = (t1 - s.armedAtNs) / 1_000_000
                 val text = describeSingle(hit, sinceArm)
                 val markers = hit.corners?.let { listOf(OverlayView.Marker(it, OverlayView.KIND_NEW)) } ?: emptyList()
+                if (pick) {
+                    val code = hit.text
+                    runOnUiThread {
+                        if (isFinishing) return@runOnUiThread
+                        setResult(RESULT_OK, Intent().putExtra(EXTRA_CODE, code))
+                        finish()
+                    }
+                    return
+                }
                 runOnUiThread {
                     stats.text = line
                     overlay.show(markers, crop)
@@ -728,6 +742,9 @@ class CameraActivity : AppCompatActivity() {
     private class Res(val label: String, val size: Size, val max: Boolean = false)
 
     companion object {
+        /** true — режим выбора кода: результат в [EXTRA_CODE] (RESULT_OK). */
+        const val EXTRA_PICK = "uz.signa.spike.PICK"
+        const val EXTRA_CODE = "uz.signa.spike.CODE"
         private const val TAG = "signa-cam"
         private const val PREFS = "spike_camera"
         private const val K_GROUP = "group"

@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -64,6 +65,7 @@ object CrashLog {
     }
 
     /** ANR — текст трассы; падение в нативном коде — tombstone (protobuf): из него печатные строки (функции, библиотеки). */
+    @RequiresApi(30)
     private fun traceOf(info: ApplicationExitInfo): String? = try {
         info.traceInputStream?.use { s ->
             val bytes = s.readBytes()
@@ -90,6 +92,7 @@ object CrashLog {
         return out.toString()
     }
 
+    @RequiresApi(30)
     private fun reasonName(r: Int) = when (r) {
         ApplicationExitInfo.REASON_CRASH -> "CRASH"
         ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"

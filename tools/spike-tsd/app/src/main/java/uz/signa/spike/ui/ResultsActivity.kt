@@ -12,12 +12,16 @@ import uz.signa.spike.BuildConfig
 import uz.signa.spike.R
 import uz.signa.spike.metrics.Histogram
 import uz.signa.spike.metrics.Metrics
+import uz.signa.spike.report.Logcat
+import uz.signa.spike.report.ReportKind
+import uz.signa.spike.report.ReportServer
+import uz.signa.spike.report.SendResult
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Результаты замеров: текст отчёта, сохранить в файл, поделиться, сбросить. */
+/** Результаты замеров: текст отчёта, сохранить в файл, поделиться, отправить на сервер, сбросить. */
 class ResultsActivity : AppCompatActivity() {
     private lateinit var report: TextView
 
@@ -36,6 +40,16 @@ class ResultsActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.share).setOnClickListener {
             ReportIo.share(this, getString(R.string.results_title), Report.build(this))
+        }
+        val status = findViewById<TextView>(R.id.send_status)
+        findViewById<View>(R.id.send).setOnClickListener { v ->
+            // Отчёт собирается здесь (главный поток: Metrics и строки ресурсов), шапка с устройством — тоже.
+            val text = ReportServer.withHeader(this, ReportKind.RESULTS, Report.build(this))
+            ReportSend.send(this, v, status, ReportKind.RESULTS) { text }
+        }
+        findViewById<View>(R.id.send_log).setOnClickListener { v ->
+            val head = ReportServer.withHeader(this, ReportKind.LOG, "")
+            ReportSend.send(this, v, status, ReportKind.LOG) { head + Logcat.dump() }
         }
         findViewById<View>(R.id.reset).setOnClickListener {
             Metrics.resetScans()
@@ -135,5 +149,28 @@ object ReportIo {
             .putExtra(Intent.EXTRA_SUBJECT, subject)
             .putExtra(Intent.EXTRA_TEXT, body)
         ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share_title)))
+    }
+}
+
+/** Отправка с экрана: кнопка выключена на время запроса, итог — в строку статуса (или всплывающим сообщением). */
+object ReportSend {
+    fun send(activity: AppCompatActivity, button: View, status: TextView?, kind: String, body: () -> String) {
+        if (ReportServer.url(activity) == null) {
+            Toast.makeText(activity, R.string.rep_not_configured, Toast.LENGTH_LONG).show()
+            activity.startActivity(Intent(activity, ReportServerActivity::class.java))
+            return
+        }
+        button.isEnabled = false
+        status?.visibility = View.VISIBLE
+        status?.text = activity.getString(R.string.rep_sending)
+        ReportServer.sendAsync(activity, kind, body) { r ->
+            button.isEnabled = true
+            val msg = ReportServer.describe(activity, r)
+            if (status != null) {
+                status.text = msg
+                status.setTextColor(if (r is SendResult.Ok) 0xFF0D47A1.toInt() else 0xFFB71C1C.toInt())
+            }
+            if (!activity.isDestroyed) Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+        }
     }
 }

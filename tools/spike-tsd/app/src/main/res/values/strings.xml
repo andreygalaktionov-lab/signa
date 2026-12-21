@@ -93,4 +93,31 @@
     <string name="cam_mlkit_unsupported">ML Kit не поддерживается на этом устройстве (страницы памяти 16 КБ)</string>
     <string name="prev_crash">Прошлый запуск упал: %1$s</string>
     <string name="r_prev_exit">Прошлый запуск (падение)</string>
+
+    <!-- Сервер отчётов (0.4.0) -->
+    <string name="rep_title">Сервер отчётов</string>
+    <string name="rep_hint">Отсканируйте QR «SIGNA-REPORT|…» сканером ТСД или камерой («Камера»), либо вставьте адрес в поле и нажмите «Сохранить».</string>
+    <string name="rep_url_hint">http://…/up</string>
+    <string name="rep_check">Проверить</string>
+    <string name="rep_forget">Удалить</string>
+    <string name="rep_state_none">Не настроен</string>
+    <string name="rep_state_set">Настроен: %1$s\n%2$s</string>
+    <string name="rep_saved">Адрес сохранён</string>
+    <string name="rep_bad_qr">Это не QR сервера отчётов или адрес неверный (нужен http(s)://…/up): %1$s</string>
+    <string name="rep_sending">Отправка…</string>
+    <string name="rep_sent">Отправлено: %1$s</string>
+    <string name="rep_not_configured">Сервер отчётов не настроен</string>
+    <string name="rep_too_large">Отчёт слишком большой: %1$d КБ (лимит 5 МБ)</string>
+    <string name="rep_err_404">Сервер не нашёл адрес (404): неверный адрес или токен</string>
+    <string name="rep_err_token">Сервер отказал (%1$d): неверный токен</string>
+    <string name="rep_err_413">Сервер: отчёт больше лимита (413)</string>
+    <string name="rep_err_http">Ошибка сервера: HTTP %1$d %2$s</string>
+    <string name="rep_err_no_network">Нет сети: включите Wi-Fi</string>
+    <string name="rep_err_host">Сервер не найден (имя не разрешается)</string>
+    <string name="rep_err_refused">Сервер недоступен: соединение не установлено</string>
+    <string name="rep_err_timeout">Сервер не ответил вовремя</string>
+    <string name="rep_err_tls">Ошибка защищённого соединения</string>
+    <string name="rep_err_other">Ошибка сети</string>
+    <string name="btn_send_server">Отправить на сервер</string>
+    <string name="btn_send_log">Отправить журнал</string>
 </resources>

@@ -19,6 +19,7 @@ import uz.signa.spike.CrashLog
 import uz.signa.spike.R
 import uz.signa.spike.camera.CameraActivity
 import uz.signa.spike.metrics.Metrics
+import uz.signa.spike.report.CrashOutbox
 
 /** Стартовый экран: язык, переход к экранам замера, холодный старт. */
 class MainActivity : AppCompatActivity() {
@@ -45,6 +46,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.camera).setOnClickListener { startActivity(Intent(this, CameraActivity::class.java)) }
         findViewById<View>(R.id.diagnostics).setOnClickListener { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
         findViewById<View>(R.id.results).setOnClickListener { startActivity(Intent(this, ResultsActivity::class.java)) }
+        findViewById<View>(R.id.report_server).setOnClickListener { startActivity(Intent(this, ReportServerActivity::class.java)) }
         findViewById<View>(R.id.reset_fact).setOnClickListener {
             App.instance.repo.executor.execute {
                 App.instance.repo.resetFacts()
@@ -91,7 +93,11 @@ class MainActivity : AppCompatActivity() {
         App.previousExitChecked = true
         val app = applicationContext
         Thread({
-            val p = CrashLog.readPrevious(app) ?: return@Thread
+            val p = CrashLog.readPrevious(app)
+            // Падение — в очередь отправки; очередь (и прежние неотправленные) уходит в фоне, если сервер настроен.
+            if (p != null) CrashOutbox.enqueue(app, p.details)
+            CrashOutbox.flushAsync(app)
+            if (p == null) return@Thread
             runOnUiThread {
                 Metrics.previousExit = p.details
                 banner.text = getString(R.string.prev_crash, p.banner)

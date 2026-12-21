@@ -60,6 +60,9 @@ abstract class ScanActivity : AppCompatActivity() {
     protected open fun onWedgeCode(c: WedgeCode, code: String) {}
     protected open fun onDuplicate(code: String, source: String) {}
 
+    /** false — нажатия не собираются в код, а идут экрану как есть (например, ручной ввод в поле). */
+    protected open fun keyboardWedgeEnabled(): Boolean = true
+
     override fun onResume() {
         super.onResume()
         val filter = IntentFilter()
@@ -112,6 +115,7 @@ abstract class ScanActivity : AppCompatActivity() {
             if (event.repeatCount > 0) return true
             return super.dispatchKeyEvent(event)
         }
+        if (!keyboardWedgeEnabled()) return super.dispatchKeyEvent(event)
         val now = SystemClock.uptimeMillis()
         val consumed = when (event.action) {
             KeyEvent.ACTION_DOWN -> toWedgeKey(event)?.let { wedge.key(it, event.eventTime, now) } ?: false

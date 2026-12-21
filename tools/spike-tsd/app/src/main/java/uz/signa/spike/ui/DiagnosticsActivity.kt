@@ -13,6 +13,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import uz.signa.spike.R
+import uz.signa.spike.report.ReportKind
+import uz.signa.spike.report.ReportServer
 import uz.signa.spike.scan.Gs
 import uz.signa.spike.scan.ParsedScan
 import uz.signa.spike.scan.Presets
@@ -65,6 +67,10 @@ class DiagnosticsActivity : ScanActivity() {
             DiagLog.add(DeviceInfo.describe(this))
             logView.text = DiagLog.text()
             field.text.clear()
+        }
+        findViewById<View>(R.id.send).setOnClickListener { v ->
+            val text = ReportServer.withHeader(this, ReportKind.DIAG, DiagLog.text())
+            ReportSend.send(this, v, null, ReportKind.DIAG) { text }
         }
         findViewById<View>(R.id.idata).setOnClickListener {
             sendIdataBroadcastMode()
