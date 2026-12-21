@@ -16,8 +16,8 @@ a.btn{display:block;margin:18px 0;padding:16px;background:#1f6feb;color:#fff;bor
 <p>Отсканируйте QR на ТСД — APK скачается.<br>QR'ni TSD bilan skanerlang · Scan the QR with the device</p>
 <a class="btn" id="dl" href="__APK__">Скачать APK (__SIZE__)</a>
 __EXTRA__
-<div id="rep" hidden><h2>Отправка отчётов на сервер</h2><div id="repqr"></div>
-<p>В приложении: «Сервер отчётов» → отсканируйте этот QR.<br>Hisobotlar serveri · Report server</p></div>
+<div id="rep" hidden><h2>Отчёты и обновления</h2><div id="repqr"></div>
+<p>В приложении: «Сервер разработки» (в 0.4.0 — «Сервер отчётов») → отсканируйте этот QR. Он настраивает отчёты и обновления.<br>Hisobotlar serveri · Report server</p></div>
 <div class="meta">Файл: __APK__<br>SHA-256: __SHA__</div>
 </main>
 <script src="qrcode.js"></script>
@@ -25,6 +25,6 @@ __EXTRA__
 <script>
 var url=new URL('__APK__',location.href).href,q=qrcode(0,'M');q.addData(url);q.make();
 document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:6,margin:2});
-if(window.SIGNA_REP){var r=qrcode(0,'M');r.addData('SIGNA-REPORT|'+location.origin+'/signa-rep/'+SIGNA_REP+'/up');r.make();
+if(window.SIGNA_REP){var r=qrcode(0,'M');r.addData('SIGNA-DEV|'+location.origin+'/signa-rep/'+SIGNA_REP+'/up|'+new URL('./',location.href).href);r.make();
 document.getElementById('repqr').innerHTML=r.createSvgTag({cellSize:5,margin:2});document.getElementById('rep').hidden=false;}
 </script></body></html>

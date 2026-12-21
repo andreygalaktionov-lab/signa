@@ -19,6 +19,14 @@ SIZE=$(du -h "$W/$NAME" | cut -f1)
 sed -e "s#__APK__#$NAME#g" -e "s#__LABEL__#$LABEL#g" -e "s#__DATE__#$(date '+%d.%m.%Y %H:%M')#g" \
     -e "s#__SHA__#$SHA#g" -e "s#__SIZE__#$SIZE#g" -e "s#__EXTRA__#$EXTRA#g" "$HERE/index.template.html" > "$W/index.html"
 echo "$LABEL ($STAMP)" > "$W/version.txt"
+AAPT2="${AAPT2:-$(ls -d /c/Projects/_tools/android-sdk/build-tools/*/aapt2.exe 2>/dev/null | sort | tail -1)}"
+BADGE="$("$AAPT2" dump badging "$W/$NAME" | head -1)"
+VCODE=$(printf '%s' "$BADGE" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+VNAME=$(printf '%s' "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+[ -n "$VCODE" ] || { echo "Не прочитал versionCode из APK"; exit 1; }
+BYTES=$(stat -c %s "$W/$NAME")
+LABEL_JSON=$(printf '%s' "$LABEL" | sed 's/\\/\\\\/g; s/"/\\"/g')
+printf '{"versionCode":%s,"versionName":"%s","apk":"%s","sha256":"%s","size":%s,"label":"%s"}\n' "$VCODE" "$VNAME" "$NAME" "$SHA" "$BYTES" "$LABEL_JSON" > "$W/version.json"
 echo "$SHA  $NAME" > "$W/sha256.txt"
 cd "$W"
 git init -q -b builds
