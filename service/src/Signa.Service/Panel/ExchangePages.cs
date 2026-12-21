@@ -381,6 +381,15 @@ public static class ExchangePages
     }
 
     private const int ShownLines = 2000;
+    private const int ShownHistory = 200;
+
+    /// <summary>Число подтверждённых на ТСД строк расхождений в записи task.finish.</summary>
+    private static int ConfirmedCount(string? details)
+    {
+        if (details == null) return 0;
+        using var d = System.Text.Json.JsonDocument.Parse(details);
+        return d.RootElement.TryGetProperty("confirmed", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.Array ? c.GetArrayLength() : 0;
+    }
 
     private static async Task<string> TaskCardAsync(NpgsqlDataSource ds, long id, string lang, bool saved, CancellationToken ct)
     {
@@ -401,6 +410,23 @@ public static class ExchangePages
         l.Parameters.Add(new NpgsqlParameter { Value = id });
         l.Parameters.Add(new NpgsqlParameter { Value = ShownLines });
         b.BatchCommands.Add(l);
+        // История: правки строк с ТСД (set_qty / reset_line — кто, когда, с какого ТСД) и завершение (audit_log).
+        var hist = new NpgsqlBatchCommand("""
+            select * from (
+                select e.received_at as at, coalesce(e.device_time, e.received_at) as t, e.kind, l.line_no, i.name as item, e.qty,
+                       u.name as usr, d.name as dev, e.reject->>'code' as rej, e.undone, null::jsonb as details
+                from scan_event e join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
+                left join task_line l on l.id = e.line_id left join item i on i.id = e.item_id
+                where e.task_id = $1 and e.kind in ('set_qty', 'reset_line')
+                union all
+                select a.at, a.at, case a.action when 'task.finish' then 'finish' else 'summary' end, null, null, null, u.name, d.name, null, false, a.details
+                from audit_log a left join app_user u on u.id = a.user_id left join device d on d.id = (a.details->>'device')::bigint
+                where a.action in ('task.finish', 'task.summary') and (a.details->>'task')::bigint = $1
+            ) h order by at desc limit $2
+            """);
+        hist.Parameters.Add(new NpgsqlParameter { Value = id });
+        hist.Parameters.Add(new NpgsqlParameter { Value = ShownHistory });
+        b.BatchCommands.Add(hist);
         await using var r = await b.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return Notice(PanelText.Get("tasks.not_found", lang), true);
         var sb = new StringBuilder();
@@ -437,6 +463,31 @@ public static class ExchangePages
         }
         if (n > 0) sb.Append("</table>");
         if (n == ShownLines) sb.Append("<p class=\"small\">").Append(E(PanelText.Format("tasks.shown", lang, ShownLines))).Append("</p>");
+        await r.NextResultAsync(ct);
+        var hn = 0;
+        while (await r.ReadAsync(ct))
+        {
+            if (hn++ == 0)
+                sb.Append("<h2>").Append(T("tasks.history")).Append("</h2><table class=\"grid\"><tr><th>").Append(T("tasks.history.time"))
+                  .Append("</th><th>").Append(T("tasks.history.action")).Append("</th><th class=\"num\">№</th><th>").Append(T("tasks.col.item"))
+                  .Append("</th><th class=\"num\">").Append(T("tasks.history.qty")).Append("</th><th>").Append(T("tasks.history.user"))
+                  .Append("</th><th>").Append(T("tasks.history.device")).Append("</th></tr>");
+            var kindH = r.GetString(2);
+            var action = kindH switch
+            {
+                "set_qty" => T("tasks.history.set_qty"),
+                "reset_line" => T("tasks.history.reset_line"),
+                "summary" => T("tasks.history.summary"),
+                _ => E(PanelText.Format("tasks.history.finish", lang, ConfirmedCount(r.IsDBNull(10) ? null : r.GetString(10)))),
+            };
+            if (!r.IsDBNull(8)) action += $" <span class=\"bad\">{E(PanelText.Format("tasks.history.rejected", lang, r.GetString(8)))}</span>";
+            else if (r.GetBoolean(9)) action += $" <span class=\"small\">{T("tasks.history.undone")}</span>";
+            sb.Append("<tr><td>").Append(E(PanelTime.Format(r.GetDateTime(1)))).Append("</td><td>").Append(action).Append("</td><td class=\"num\">")
+              .Append(r.IsDBNull(3) ? "" : r.GetInt32(3).ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(E(r.IsDBNull(4) ? "" : r.GetString(4)))
+              .Append("</td><td class=\"num\">").Append(kindH is "finish" or "summary" ? "" : Num(r, 5)).Append("</td><td>").Append(E(r.IsDBNull(6) ? "—" : r.GetString(6)))
+              .Append("</td><td>").Append(E(r.IsDBNull(7) ? "" : r.GetString(7))).Append("</td></tr>");
+        }
+        if (hn > 0) sb.Append("</table>");
         sb.Append("<p><a class=\"btn ghost\" href=\"/tasks/").Append(id).Append("/result\">").Append(T("tasks.download"))
           .Append("</a> <a class=\"btn ghost\" href=\"/tasks\">").Append(T("dev.back")).Append("</a></p>");
         return sb.ToString();

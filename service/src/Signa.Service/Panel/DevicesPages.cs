@@ -59,8 +59,23 @@ public static class DevicesPages
         });
 
         g.MapGet("/settings", (HttpContext http, Database db, SignaOptions o) =>
-            ExchangePages.PageAsync(http, o, "settings", db, async ds => RenderSettings(PanelEndpoints.ResolveLanguage(http, o), null,
-                await ShowPlanDefaultAsync(ds, http.RequestAborted))));
+            ExchangePages.PageAsync(http, o, "settings", db, ds => RenderSettingsAsync(ds, PanelEndpoints.ResolveLanguage(http, o), null, http.RequestAborted)));
+
+        g.MapPost("/settings/op", async (HttpContext http, Database db, SignaOptions o) =>
+        {
+            if (!ExchangePages.SameOrigin(http)) return Results.StatusCode(403);
+            var form = await http.Request.ReadFormAsync(http.RequestAborted);
+            var kind = form["kind"].ToString();
+            return await ExchangePages.PageAsync(http, o, "settings", db, async ds =>
+            {
+                var lang = PanelEndpoints.ResolveLanguage(http, o);
+                var ok = true;
+                foreach (var key in new[] { OpSettings.ManualQtyKey, OpSettings.ShortageKey, OpSettings.ForeignKey })
+                    ok &= await OpSettings.SaveAsync(ds, kind, key, form[key].ToString(), http.RequestAborted);
+                var notice = ok ? $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>" : ExchangePages.Notice(PanelText.Get("set.op.bad", lang), true);
+                return await RenderSettingsAsync(ds, lang, notice, http.RequestAborted);
+            });
+        });
 
         g.MapPost("/settings/show_plan", async (HttpContext http, Database db, SignaOptions o) =>
         {
@@ -71,7 +86,7 @@ public static class DevicesPages
             {
                 await SaveShowPlanDefaultAsync(ds, on, http.RequestAborted);
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
-                return RenderSettings(lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", on);
+                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted);
             });
         });
 
@@ -84,12 +99,12 @@ public static class DevicesPages
             {
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
                 if (WarehouseTime.Find(id) == null)
-                    return RenderSettings(lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true), await ShowPlanDefaultAsync(ds, http.RequestAborted));
+                    return await RenderSettingsAsync(ds, lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true), http.RequestAborted);
                 await using (var c = await ds.OpenConnectionAsync(http.RequestAborted))
                     await WarehouseTime.SaveAsync(c, id, http.RequestAborted);
                 PanelTime.Invalidate();
                 await PanelTime.RefreshAsync(ds, http.RequestAborted);
-                return RenderSettings(lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", await ShowPlanDefaultAsync(ds, http.RequestAborted));
+                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted);
             });
         });
     }
@@ -218,7 +233,15 @@ public static class DevicesPages
                $"<rect width=\"{size}\" height=\"{size}\" fill=\"#fff\"/><path fill=\"#000\" d=\"{path}\"/></svg>";
     }
 
-    private static string RenderSettings(string lang, string? notice, bool showPlan)
+    private static async Task<string> RenderSettingsAsync(NpgsqlDataSource ds, string lang, string? notice, CancellationToken ct)
+    {
+        var showPlan = await ShowPlanDefaultAsync(ds, ct);
+        Dictionary<string, OpSettings> ops;
+        await using (var c = await ds.OpenConnectionAsync(ct)) ops = await OpSettings.LoadAllAsync(c, null, ct);
+        return RenderSettings(lang, notice, showPlan, ops);
+    }
+
+    private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops)
     {
         string T(string k) => E(PanelText.Get(k, lang));
         var zone = PanelTime.Zone;
@@ -235,6 +258,20 @@ public static class DevicesPages
           .Append("</p><form method=\"post\" action=\"/settings/show_plan\"><label class=\"check\"><input type=\"checkbox\" name=\"show_plan\" value=\"1\"")
           .Append(showPlan ? " checked" : "").Append("> ").Append(T("set.plan.field")).Append("</label><p><button type=\"submit\">")
           .Append(T("set.tz.save")).Append("</button></p></form></section>");
+        // Настройки операции (лайт-версия — только инвентаризация; хранятся со scope op:<вид>, отгрузка и приёмка — позже).
+        foreach (var kind in OpSettings.Exposed)
+        {
+            var op = ops[kind];
+            string Select(string key, string current) =>
+                $"<label class=\"field\">{T($"set.op.{key}")}<select name=\"{key}\">" +
+                string.Concat(OpSettings.Values(key).Select(v => $"<option value=\"{v}\"{(v == current ? " selected" : "")}>{T($"set.op.{key}.{v}")}</option>")) +
+                $"</select></label><p class=\"small\">{T($"set.op.{key}.hint")}</p>";
+            sb.Append("<section class=\"card\"><h2>").Append(T($"set.op.title.{kind}")).Append("</h2><p class=\"desc\">").Append(T("set.op.hint"))
+              .Append("</p><form method=\"post\" action=\"/settings/op\"><input type=\"hidden\" name=\"kind\" value=\"").Append(kind).Append("\">")
+              .Append(Select(OpSettings.ManualQtyKey, op.ManualQty)).Append(Select(OpSettings.ShortageKey, op.Shortage))
+              .Append(Select(OpSettings.ForeignKey, op.Foreign)).Append("<p><button type=\"submit\">").Append(T("set.tz.save"))
+              .Append("</button></p></form></section>");
+        }
         return sb.ToString();
     }
 

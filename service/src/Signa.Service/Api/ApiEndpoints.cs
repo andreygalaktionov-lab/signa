@@ -37,6 +37,8 @@ public static class ApiEndpoints
             Run(http, db, ds => TaskApi.ReleaseAsync(ds, Dev(http), uuid, http.RequestAborted))));
         Signed(signed.MapPost("/tasks/{uuid:guid}/finish", (HttpContext http, Database db, Guid uuid) =>
             Run(http, db, ds => Wrap(TaskApi.FinishAsync(ds, Dev(http), uuid, ApiJson.Read<FinishRequest>(Dev(http).Body), http.RequestAborted)))));
+        Signed(signed.MapGet("/tasks/{uuid:guid}/discrepancies", (HttpContext http, Database db, Guid uuid, Guid? user) =>
+            Run(http, db, ds => Wrap(Discrepancies.GetAsync(ds, Dev(http), uuid, user, http.RequestAborted)))));
         Signed(signed.MapPost("/collections", (HttpContext http, Database db) =>
             Run(http, db, ds => Wrap(TaskApi.CreateCollectionAsync(ds, Dev(http), ApiJson.Read<CollectionRequest>(Dev(http).Body), http.RequestAborted)))));
 

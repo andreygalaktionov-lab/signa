@@ -195,6 +195,9 @@ public static class ScanIngest
         var userUuids = fresh.Where(e => e.User != null).Select(e => e.User!.Value).Distinct().ToArray();
         var values = checks.Values.Where(x => x.Ok).Select(x => x.Value!).Distinct().ToArray();
         var lineIds = fresh.Where(e => e.Kind is "set_qty" or "reset_line" && e.Line != null).Select(e => e.Line!.Value).Distinct().ToArray();
+        // Правка строки, которой ТСД ещё не знает id (товар не из задания, добавленный на ТСД), — по товару.
+        var editPairs = fresh.Where(e => e.Kind is "set_qty" or "reset_line" && e.Line == null && e.Task != null && e.Item != null)
+            .Select(e => (Task: e.Task!.Value, Item: e.Item!.Value)).Distinct().ToList();
         var scanPairs = fresh.Where(e => e.Kind == "scan" && e.Task != null && checks.TryGetValue(e.Uuid, out var x) && x.Ok)
             .Select(e => (Task: e.Task!.Value, checks[e.Uuid].Value!)).Distinct().ToList();
         var markPairs = fresh.Where(e => e.Kind == "scan" && e.Task != null && checks.TryGetValue(e.Uuid, out var x) && x.Ok && x.MarkingKey != null)
@@ -208,6 +211,8 @@ public static class ScanIngest
         var lines = new Dictionary<long, LineInfo>();
         var held = new Dictionary<(long, string), string>();
         var targets = new Dictionary<Guid, Target>();
+        Dictionary<string, OpSettings> ops;
+        OpSettings Op(TaskInfo t) => ops.TryGetValue(t.Kind, out var o) ? o : OpSettings.Defaults(t.Kind);
 
         // 3. Справочная информация к пачке — одним обращением к базе (NpgsqlBatch), каждый запрос по индексу.
         await using (var b = new NpgsqlBatch(c, tx))
@@ -227,7 +232,13 @@ public static class ScanIngest
                 join task t on t.uuid = u.tu
                 join barcode b on b.value = u.v and not b.deleted
                 join task_line l on l.task_id = t.id and l.item_id = b.item_id and l.variant_id is null
-                """, lineIds, scanPairs.Select(p => p.Task).ToArray(), scanPairs.Select(p => p.Item2).ToArray()));
+                union
+                select l.id, l.task_id, l.item_id, l.package_id, l.removed
+                from unnest($4::uuid[], $5::bigint[]) u(tu, i)
+                join task t on t.uuid = u.tu
+                join task_line l on l.task_id = t.id and l.item_id = u.i and l.variant_id is null
+                """, lineIds, scanPairs.Select(p => p.Task).ToArray(), scanPairs.Select(p => p.Item2).ToArray(),
+                editPairs.Select(p => p.Task).ToArray(), editPairs.Select(p => p.Item).ToArray()));
             b.BatchCommands.Add(Cmd("""
                 select e.task_id, e.marking_key, d.name
                 from unnest($1::uuid[], $2::text[]) u(tu, m)
@@ -241,6 +252,7 @@ public static class ScanIngest
                 from scan_event e left join task t on t.id = e.task_id
                 where e.uuid = any($1)
                 """, undoUuids));
+            b.BatchCommands.Add(new NpgsqlBatchCommand("select key, scope, value::text from setting where scope like 'op:%'"));
             await using var r = await b.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
@@ -268,6 +280,10 @@ public static class ScanIngest
                     tasksById[t.Id] = t;
                 }
             }
+            await r.NextResultAsync(ct);
+            var opRows = new List<(string, string, string)>();
+            while (await r.ReadAsync(ct)) opRows.Add((r.GetString(0), r.GetString(1), r.GetString(2)));
+            ops = OpSettings.FromRows(opRows);
         }
 
         // Строки задания по (задание, товар, упаковка) без удалённых из документа.
@@ -330,6 +346,12 @@ public static class ScanIngest
                             {
                                 row.Qty = qty * bc.Factor;
                                 if (byKey.TryGetValue((task.Id, bc.Item, null), out var unit)) row.LineId = unit.Id;
+                                else if (Op(task).Foreign == "forbid")
+                                {
+                                    // Настройка операции «Товар не из задания: запретить» (ТСД при ней скан не считает).
+                                    row.Reject = Rej(e, "foreign_forbidden", "err.foreign_forbidden");
+                                    break;
+                                }
                                 else row.NeedLine = (task.Id, bc.Item);
                             }
                         }
@@ -347,22 +369,40 @@ public static class ScanIngest
                 {
                     if (task == null) { row.Reject = Rej(e, "validation", "err.validation", ("what", "task")); break; }
                     if (task.IsClosed) { row.Reject = Closed_(e, task); break; }
-                    if (e.Line is not { } lid || !lines.TryGetValue(lid, out var line) || line.TaskId != task.Id)
+                    // Строка — по id; без id — по товару (строка в базовых единицах; нет её — новая строка «не из задания»).
+                    LineInfo? line = null;
+                    if (e.Line is { } lid)
+                    {
+                        if (!lines.TryGetValue(lid, out line) || line.TaskId != task.Id) line = null;
+                    }
+                    else if (e.Item is { } eit && task.HasLines)
+                    {
+                        if (byKey.TryGetValue((task.Id, eit, null), out var byItem)) line = byItem;
+                        else if (Op(task).Foreign == "forbid") { row.Reject = Rej(e, "foreign_forbidden", "err.foreign_forbidden"); break; }
+                        else row.NeedLine = (task.Id, eit);
+                    }
+                    if (line == null && row.NeedLine == null)
                     {
                         row.Reject = Rej(e, "not_found", "err.not_found", ("what", "line"));
                         break;
                     }
                     if (e.Kind == "reset_line")
                     {
-                        if (e.User is not { } ru || !users.TryGetValue(ru, out var u) || u.Role is not ("senior" or "admin"))
-                        {
-                            row.Reject = Rej(e, "forbidden", "err.forbidden", ("role", "senior"));
-                            break;
-                        }
+                        // Обнулить строку может любой пользователь (решение владельца, этап 4b); кто и с какого ТСД —
+                        // в scan_event (user_id, device_id, время) и в истории задания в панели.
                         row.Qty = 0;
                     }
                     else
                     {
+                        // «Ручная правка количества»: запрещена / старший / все (настройка операции, по умолчанию старший).
+                        var role = e.User is { } su && users.TryGetValue(su, out var u) ? u.Role : null;
+                        if (!OpSettings.CanSetQty(Op(task).ManualQty, role))
+                        {
+                            row.Reject = Op(task).ManualQty == "forbid"
+                                ? Rej(e, "forbidden", "err.manual_qty_forbidden")
+                                : Rej(e, "forbidden", "err.forbidden", ("role", "senior"));
+                            break;
+                        }
                         if (e.Qty is not { } q || q < 0 || q > 1_000_000_000m || decimal.Round(q, 3) != q)
                         {
                             row.Reject = Rej(e, "validation", "err.validation", ("what", "qty"));
@@ -370,9 +410,13 @@ public static class ScanIngest
                         }
                         row.Qty = q;
                     }
-                    row.LineId = line.Id;
-                    row.ItemId = line.ItemId;
-                    row.PackageId = line.PackageId;
+                    if (line != null)
+                    {
+                        row.LineId = line.Id;
+                        row.ItemId = line.ItemId;
+                        row.PackageId = line.PackageId;
+                    }
+                    else row.ItemId = e.Item;
                     break;
                 }
                 case "undo":

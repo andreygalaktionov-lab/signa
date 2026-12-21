@@ -615,4 +615,88 @@
   <data name="tasks.col.package" xml:space="preserve">
     <value>Упаковка</value>
   </data>
+  <data name="set.op.title.inventory" xml:space="preserve">
+    <value>Инвентаризация: правка и расхождения</value>
+  </data>
+  <data name="set.op.hint" xml:space="preserve">
+    <value>Действуют на всех ТСД, доходят до них при синхронизации (до 30 с). «Обнулить строку» на ТСД доступно всем; кто и когда обнулил — в истории задания.</value>
+  </data>
+  <data name="set.op.bad" xml:space="preserve">
+    <value>Неверное значение настройки — не сохранено.</value>
+  </data>
+  <data name="set.op.manual_qty" xml:space="preserve">
+    <value>Ручная правка количества</value>
+  </data>
+  <data name="set.op.manual_qty.forbid" xml:space="preserve">
+    <value>Запрещена</value>
+  </data>
+  <data name="set.op.manual_qty.senior" xml:space="preserve">
+    <value>Старший и администратор</value>
+  </data>
+  <data name="set.op.manual_qty.all" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="set.op.manual_qty.hint" xml:space="preserve">
+    <value>«Задать количество» в строке на ТСД (только цифры). Кому не положено — действие на ТСД не показывается.</value>
+  </data>
+  <data name="set.op.shortage" xml:space="preserve">
+    <value>Недобор (факт меньше плана)</value>
+  </data>
+  <data name="set.op.shortage.allow" xml:space="preserve">
+    <value>Разрешить</value>
+  </data>
+  <data name="set.op.shortage.forbid" xml:space="preserve">
+    <value>Запретить завершение</value>
+  </data>
+  <data name="set.op.shortage.hint" xml:space="preserve">
+    <value>При «Завершить» ТСД всегда показывает сводку расхождений, кладовщик подтверждает её. «Запретить» — с недостачей задание не завершить.</value>
+  </data>
+  <data name="set.op.foreign" xml:space="preserve">
+    <value>Товар не из задания</value>
+  </data>
+  <data name="set.op.foreign.forbid" xml:space="preserve">
+    <value>Запретить</value>
+  </data>
+  <data name="set.op.foreign.warn" xml:space="preserve">
+    <value>С предупреждением</value>
+  </data>
+  <data name="set.op.foreign.hint" xml:space="preserve">
+    <value>«С предупреждением» — скан считается, добавляется строка, ТСД предупреждает. «Запретить» — скан не считается.</value>
+  </data>
+  <data name="tasks.history" xml:space="preserve">
+    <value>История правок</value>
+  </data>
+  <data name="tasks.history.time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="tasks.history.action" xml:space="preserve">
+    <value>Действие</value>
+  </data>
+  <data name="tasks.history.qty" xml:space="preserve">
+    <value>Количество</value>
+  </data>
+  <data name="tasks.history.user" xml:space="preserve">
+    <value>Кто</value>
+  </data>
+  <data name="tasks.history.device" xml:space="preserve">
+    <value>ТСД</value>
+  </data>
+  <data name="tasks.history.set_qty" xml:space="preserve">
+    <value>Задано количество</value>
+  </data>
+  <data name="tasks.history.reset_line" xml:space="preserve">
+    <value>Строка обнулена</value>
+  </data>
+  <data name="tasks.history.finish" xml:space="preserve">
+    <value>Завершено, подтверждено строк расхождений: {0}</value>
+  </data>
+  <data name="tasks.history.rejected" xml:space="preserve">
+    <value>(отклонено: {0})</value>
+  </data>
+  <data name="tasks.history.undone" xml:space="preserve">
+    <value>(отменено)</value>
+  </data>
+  <data name="tasks.history.summary" xml:space="preserve">
+    <value>Показана сводка расхождений с планом</value>
+  </data>
 </root>

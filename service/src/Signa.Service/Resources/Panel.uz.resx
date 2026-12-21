@@ -818,4 +818,116 @@
     <value>Qadoq</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="set.op.title.inventory" xml:space="preserve">
+    <value>Inventarizatsiya: tahrirlash va farqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.hint" xml:space="preserve">
+    <value>Barcha TSDlarga taʼsir qiladi va sinxronlashda yetib boradi (30 soniyagacha). TSDdagi «Qatorni nollash» hammaga ochiq; kim va qachon nollagani — topshiriq tarixida.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.bad" xml:space="preserve">
+    <value>Sozlama qiymati notoʻgʻri — saqlanmadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.manual_qty" xml:space="preserve">
+    <value>Miqdorni qoʻlda tahrirlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.manual_qty.forbid" xml:space="preserve">
+    <value>Taqiqlangan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.manual_qty.senior" xml:space="preserve">
+    <value>Katta va administrator</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.manual_qty.all" xml:space="preserve">
+    <value>Hamma</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.manual_qty.hint" xml:space="preserve">
+    <value>TSD qatorida «Miqdorni kiritish» (faqat raqamlar). Huquqi yoʻq foydalanuvchiga bu amal koʻrsatilmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage" xml:space="preserve">
+    <value>Kamomad (fakt rejadan kam)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage.allow" xml:space="preserve">
+    <value>Ruxsat berish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage.forbid" xml:space="preserve">
+    <value>Yakunlashni taqiqlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage.hint" xml:space="preserve">
+    <value>«Yakunlash»da TSD har doim farqlar xulosasini koʻrsatadi, omborchi uni tasdiqlaydi. «Taqiqlash» — kamomad boʻlsa, topshiriqni yakunlab boʻlmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.foreign" xml:space="preserve">
+    <value>Topshiriqda yoʻq tovar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.foreign.forbid" xml:space="preserve">
+    <value>Taqiqlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.foreign.warn" xml:space="preserve">
+    <value>Ogohlantirish bilan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.foreign.hint" xml:space="preserve">
+    <value>«Ogohlantirish bilan» — skan hisoblanadi, qator qoʻshiladi, TSD ogohlantiradi. «Taqiqlash» — skan hisoblanmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history" xml:space="preserve">
+    <value>Tahrirlar tarixi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.time" xml:space="preserve">
+    <value>Vaqt</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.action" xml:space="preserve">
+    <value>Amal</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.qty" xml:space="preserve">
+    <value>Miqdor</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.user" xml:space="preserve">
+    <value>Kim</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.device" xml:space="preserve">
+    <value>TSD</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.set_qty" xml:space="preserve">
+    <value>Miqdor kiritildi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.reset_line" xml:space="preserve">
+    <value>Qator nollandi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.finish" xml:space="preserve">
+    <value>Yakunlandi, tasdiqlangan farq qatorlari: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.rejected" xml:space="preserve">
+    <value>(rad etildi: {0})</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.undone" xml:space="preserve">
+    <value>(bekor qilindi)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.history.summary" xml:space="preserve">
+    <value>Reja bilan farqlar xulosasi koʻrsatildi</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

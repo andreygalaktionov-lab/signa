@@ -615,4 +615,88 @@
   <data name="tasks.col.package" xml:space="preserve">
     <value>Package</value>
   </data>
+  <data name="set.op.title.inventory" xml:space="preserve">
+    <value>Inventory: editing and discrepancies</value>
+  </data>
+  <data name="set.op.hint" xml:space="preserve">
+    <value>Apply to all handhelds and reach them on sync (up to 30 s). "Reset line" on the handheld is available to everyone; who and when is shown in the task history.</value>
+  </data>
+  <data name="set.op.bad" xml:space="preserve">
+    <value>Invalid setting value — not saved.</value>
+  </data>
+  <data name="set.op.manual_qty" xml:space="preserve">
+    <value>Manual quantity edit</value>
+  </data>
+  <data name="set.op.manual_qty.forbid" xml:space="preserve">
+    <value>Forbidden</value>
+  </data>
+  <data name="set.op.manual_qty.senior" xml:space="preserve">
+    <value>Senior and administrator</value>
+  </data>
+  <data name="set.op.manual_qty.all" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="set.op.manual_qty.hint" xml:space="preserve">
+    <value>"Set quantity" on a handheld line (digits only). Users without the right do not see the action.</value>
+  </data>
+  <data name="set.op.shortage" xml:space="preserve">
+    <value>Shortage (count below plan)</value>
+  </data>
+  <data name="set.op.shortage.allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="set.op.shortage.forbid" xml:space="preserve">
+    <value>Block finishing</value>
+  </data>
+  <data name="set.op.shortage.hint" xml:space="preserve">
+    <value>On "Finish" the handheld always shows the discrepancy summary for the storekeeper to confirm. "Block" — a task with a shortage cannot be finished.</value>
+  </data>
+  <data name="set.op.foreign" xml:space="preserve">
+    <value>Item not in the task</value>
+  </data>
+  <data name="set.op.foreign.forbid" xml:space="preserve">
+    <value>Forbid</value>
+  </data>
+  <data name="set.op.foreign.warn" xml:space="preserve">
+    <value>With a warning</value>
+  </data>
+  <data name="set.op.foreign.hint" xml:space="preserve">
+    <value>"With a warning" — the scan counts, a line is added and the handheld warns. "Forbid" — the scan does not count.</value>
+  </data>
+  <data name="tasks.history" xml:space="preserve">
+    <value>Edit history</value>
+  </data>
+  <data name="tasks.history.time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="tasks.history.action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="tasks.history.qty" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="tasks.history.user" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="tasks.history.device" xml:space="preserve">
+    <value>Handheld</value>
+  </data>
+  <data name="tasks.history.set_qty" xml:space="preserve">
+    <value>Quantity set</value>
+  </data>
+  <data name="tasks.history.reset_line" xml:space="preserve">
+    <value>Line reset</value>
+  </data>
+  <data name="tasks.history.finish" xml:space="preserve">
+    <value>Finished, discrepancy lines confirmed: {0}</value>
+  </data>
+  <data name="tasks.history.rejected" xml:space="preserve">
+    <value>(rejected: {0})</value>
+  </data>
+  <data name="tasks.history.undone" xml:space="preserve">
+    <value>(undone)</value>
+  </data>
+  <data name="tasks.history.summary" xml:space="preserve">
+    <value>Discrepancy summary with plan shown</value>
+  </data>
 </root>

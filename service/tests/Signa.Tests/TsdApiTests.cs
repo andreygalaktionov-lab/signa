@@ -385,6 +385,7 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Set_qty_and_reset_line_by_role()
     {
+        // Настройки по умолчанию (этап 4b): «Ручная правка количества» — старший; «Обнулить строку» — любой.
         var s = await f.SeedAsync();
         var picker = await f.UserAsync("picker");
         var senior = await f.UserAsync("senior");
@@ -392,22 +393,25 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         await emu.SyncAsync();
         emu.Scan(s.Task, s.EanA, user: picker);
         emu.Scan(s.Task, s.EanA, user: picker);
-        var set = emu.SetQty(s.Task, s.LineA, 7, picker);
+        emu.SetQty(s.Task, s.LineA, 7, picker); // кладовщику нельзя
+        var set = emu.SetQty(s.Task, s.LineA, 7, senior);
         emu.Scan(s.Task, s.EanA, user: picker);
-        emu.ResetLine(s.Task, s.LineA, picker); // кладовщику нельзя
+        emu.Scan(s.Task, s.EanB, user: picker);
+        emu.ResetLine(s.Task, s.LineB, picker); // обнулить может и кладовщик
         var r = (await emu.FlushAsync()).Single().Json;
         Assert.Equal(["forbidden"], r.RejectedCodes());
         Assert.Equal(8m, r.FactOf(s.LineA)); // правка 7 + скан после неё
+        Assert.Equal(0m, r.FactOf(s.LineB));
 
         emu.Undo(set, s.Task); // отмена правки — снова сумма сканов
         Assert.Equal(3m, (await emu.FlushAsync()).Single().Json.FactOf(s.LineA));
-        emu.ResetLine(s.Task, s.LineA, senior);
+        emu.ResetLine(s.Task, s.LineA, picker);
         emu.Scan(s.Task, s.EanA);
         Assert.Equal(1m, (await emu.FlushAsync()).Single().Json.FactOf(s.LineA));
-        emu.SetQty(s.Task, s.LineB + 100_000, 1);
+        emu.SetQty(s.Task, s.LineB + 100_000, 1, senior);
         Assert.Equal(["not_found"], (await emu.FlushAsync()).Single().Json.RejectedCodes());
-        Assert.Equal(picker, await f.ScalarAsync<Guid>(
-            "select u.uuid from scan_event e join app_user u on u.id = e.user_id where e.kind = 'set_qty' and e.line_id = @l", new { l = s.LineA }));
+        Assert.Equal(senior, await f.ScalarAsync<Guid>(
+            "select u.uuid from scan_event e join app_user u on u.id = e.user_id where e.kind = 'set_qty' and e.line_id = @l and e.reject is null", new { l = s.LineA }));
     }
 
     [Fact]

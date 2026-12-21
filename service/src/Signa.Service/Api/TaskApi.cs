@@ -13,7 +13,8 @@ public sealed record TaskListItem(
     Guid Uuid, string Kind, string Number, DateOnly? Date, string? Warehouse, string? Counterparty, string Status, int Version,
     bool MultiExecutor, int Lines, decimal Fact, decimal? Plan, List<string> Executors);
 
-public sealed record TaskLineOut(long Id, long Item, long? Variant, long? Package, decimal? Plan, decimal Fact, bool Removed);
+/// <param name="Added">true — строка добавлена сканом («товар не из задания»); у строк документа поля нет.</param>
+public sealed record TaskLineOut(long Id, long Item, long? Variant, long? Package, decimal? Plan, decimal Fact, bool Removed, bool? Added = null);
 public sealed record ItemOut(long Id, string Code, string? Article, string Name, string? Unit, bool UsesMarking);
 public sealed record PackageOut(long Id, long Item, string Name, decimal Factor);
 public sealed record BarcodeOut(long Id, string Value, long Item, long? Package);
@@ -43,16 +44,21 @@ public static class TaskApi
         "coalesce((select s.value::boolean from setting s where s.key = 'tsd.show_plan_default' and s.scope = 'global'), false)";
 
     /// <summary>
-    /// Значения по умолчанию к task.settings: инвентаризация — план по настройке панели (по умолчанию слепой пересчёт),
-    /// товар не из задания разрешён. Ключ show_plan в task.settings (панель, колонка Excel) — поверх.
+    /// Значения по умолчанию к task.settings: план — по настройке панели (у инвентаризации по умолчанию слепой пересчёт);
+    /// manual_qty / shortage / foreign — настройки операции (<see cref="OpSettings"/>, панель «Настройки»). Ключи в
+    /// task.settings (панель, колонка Excel) — поверх.
     /// </summary>
-    private static string DefaultSettings(string kind, bool showPlanDefault) => kind switch
+    private static string DefaultSettings(string kind, bool showPlanDefault, OpSettings op) => kind switch
     {
-        "inventory" => showPlanDefault
-            ? """{"show_plan":true,"foreign":"allow","qty_input":"scan_plus_one"}"""
-            : """{"show_plan":false,"foreign":"allow","qty_input":"scan_plus_one"}""",
         "collect" => """{"qty_input":"scan_plus_one"}""",
-        _ => """{"show_plan":true,"foreign":"forbid","qty_input":"scan_plus_one"}""",
+        _ => JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["show_plan"] = kind != "inventory" || showPlanDefault,
+            ["foreign"] = op.Foreign,
+            ["manual_qty"] = op.ManualQty,
+            ["shortage"] = op.Shortage,
+            ["qty_input"] = "scan_plus_one",
+        }),
     };
 
     public static async Task<List<TaskListItem>> ListAsync(NpgsqlDataSource ds, string? kind, CancellationToken ct)
@@ -152,18 +158,26 @@ public static class TaskApi
         await using var c = await ds.OpenConnectionAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
         long id;
-        string status;
+        string status, kind;
         Guid? finishUuid;
-        await using (var q = new NpgsqlCommand("select id, status, finish_uuid from task where uuid = $1 for update", c, tx))
+        await using (var q = new NpgsqlCommand("select id, status, finish_uuid, kind from task where uuid = $1 for update", c, tx))
         {
             q.Parameters.Add(new NpgsqlParameter { Value = uuid });
             await using var r = await q.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) throw ApiException.NotFound("task");
-            (id, status, finishUuid) = (r.GetInt64(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2));
+            (id, status, finishUuid, kind) = (r.GetInt64(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2), r.GetString(3));
         }
         if (finishUuid != req.Uuid)
         {
             if (Closed.Contains(status)) throw ClosedError(status);
+            // Настройки операции (панель «Настройки»): «Недобор: запретить завершение» — отказ, пока есть недостача.
+            // Подтверждённый на ТСД список сохраняется (task_line.confirmed_*), но не требуется: сводку и явное
+            // подтверждение показывает ТСД; при нескольких исполнителях факт мог измениться после сводки.
+            var settings = await OpSettings.LoadAsync(c, tx, kind, ct);
+            var (disc, _) = await Discrepancies.LoadAsync(c, tx, id, ct);
+            if (Discrepancies.Blocked(settings, disc) is { } blocked)
+                throw new ApiException(409, "shortage_forbidden", blocked,
+                    new Dictionary<string, string> { ["lines"] = disc.Count(d => d.Kind == "shortage").ToString(System.Globalization.CultureInfo.InvariantCulture) });
             await using var f = new NpgsqlCommand("""
                 with t as (
                     update task set status = 'finished', finished_at = now(), finish_uuid = $2, finished_device_id = $3 where id = $1
@@ -181,6 +195,20 @@ public static class TaskApi
             f.Parameters.Add(new NpgsqlParameter { Value = (object?)req.User ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid });
             f.Parameters.Add(new NpgsqlParameter { Value = (req.ConfirmedDiscrepancies ?? []).ToArray() });
             await f.ExecuteNonQueryAsync(ct);
+            await using var audit = new NpgsqlCommand("""
+                insert into audit_log (user_id, actor, action, details)
+                select (select id from app_user where uuid = $2), 'device', 'task.finish',
+                       jsonb_build_object('task', $1::bigint, 'device', $3::bigint, 'confirmed', to_jsonb($4::bigint[]),
+                                          'shortage', $5::int, 'surplus', $6::int, 'foreign', $7::int)
+                """, c, tx);
+            audit.Parameters.Add(new NpgsqlParameter { Value = id });
+            audit.Parameters.Add(new NpgsqlParameter { Value = (object?)req.User ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid });
+            audit.Parameters.Add(new NpgsqlParameter { Value = dev.Id });
+            audit.Parameters.Add(new NpgsqlParameter { Value = (req.ConfirmedDiscrepancies ?? []).ToArray() });
+            audit.Parameters.Add(new NpgsqlParameter { Value = disc.Count(d => d.Kind == "shortage") });
+            audit.Parameters.Add(new NpgsqlParameter { Value = disc.Count(d => d.Kind == "surplus") });
+            audit.Parameters.Add(new NpgsqlParameter { Value = disc.Count(d => d.Kind == "foreign") });
+            await audit.ExecuteNonQueryAsync(ct);
         }
         await using var res = new NpgsqlCommand("""
             select t.status, t.finished_at, l.id, l.plan, l.fact
@@ -266,7 +294,7 @@ public static class TaskApi
             from task t left join warehouse w on w.id = t.warehouse_id where t.uuid = $1
             """);
         Add("""
-            select l.id, l.item_id, l.variant_id, l.package_id, l.plan, l.fact, l.removed
+            select l.id, l.item_id, l.variant_id, l.package_id, l.plan, l.fact, l.removed, l.ext_line_id is null and l.plan is null
             from task t join task_line l on l.task_id = t.id where t.uuid = $1 order by l.line_no
             """);
         Add("""
@@ -287,17 +315,18 @@ public static class TaskApi
             select d.name, u.name from task t join task_executor e on e.task_id = t.id and e.released_at is null
             join device d on d.id = e.device_id left join app_user u on u.id = e.user_id where t.uuid = $1 order by e.id
             """);
+        b.BatchCommands.Add(new NpgsqlBatchCommand("select key, scope, value::text from setting where scope like 'op:%'"));
         await using var r = await b.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
         var kind = r.GetString(2);
-        var settings = Merge(DefaultSettings(kind, r.GetBoolean(10)), r.GetString(9));
-        var showPlan = settings.TryGetProperty("show_plan", out var sp) && sp.ValueKind == JsonValueKind.True;
+        var showPlanDefault = r.GetBoolean(10);
+        var ownSettings = r.GetString(9);
         var head = (Uuid: r.GetGuid(0), Version: r.GetInt32(1), Number: r.GetString(3), Date: r.IsDBNull(4) ? (DateOnly?)null : r.GetFieldValue<DateOnly>(4),
             Warehouse: Str(r, 5), Counterparty: Str(r, 6), Status: r.GetString(7), Multi: r.GetBoolean(8));
-        var lines = new List<TaskLineOut>();
+        var rawLines = new List<(long Id, long Item, long? Variant, long? Package, decimal? Plan, decimal Fact, bool Removed, bool Added)>();
         await r.NextResultAsync(ct);
         while (await r.ReadAsync(ct))
-            lines.Add(new TaskLineOut(r.GetInt64(0), r.GetInt64(1), N(r, 2), N(r, 3), showPlan && !r.IsDBNull(4) ? r.GetDecimal(4) : null, r.GetDecimal(5), r.GetBoolean(6)));
+            rawLines.Add((r.GetInt64(0), r.GetInt64(1), N(r, 2), N(r, 3), r.IsDBNull(4) ? null : r.GetDecimal(4), r.GetDecimal(5), r.GetBoolean(6), r.GetBoolean(7)));
         var items = new List<ItemOut>();
         await r.NextResultAsync(ct);
         while (await r.ReadAsync(ct)) items.Add(new ItemOut(r.GetInt64(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetBoolean(5)));
@@ -310,6 +339,14 @@ public static class TaskApi
         var executors = new List<ExecutorOut>();
         await r.NextResultAsync(ct);
         while (await r.ReadAsync(ct)) executors.Add(new ExecutorOut(r.GetString(0), Str(r, 1)));
+        var opRows = new List<(string, string, string)>();
+        await r.NextResultAsync(ct);
+        while (await r.ReadAsync(ct)) opRows.Add((r.GetString(0), r.GetString(1), r.GetString(2)));
+        var ops = OpSettings.FromRows(opRows);
+        var settings = Merge(DefaultSettings(kind, showPlanDefault, ops.TryGetValue(kind, out var op) ? op : OpSettings.Defaults(kind)), ownSettings);
+        var showPlan = settings.TryGetProperty("show_plan", out var sp) && sp.ValueKind == JsonValueKind.True;
+        var lines = rawLines.Select(l => new TaskLineOut(l.Id, l.Item, l.Variant, l.Package, showPlan ? l.Plan : null, l.Fact, l.Removed,
+            l.Added ? true : null)).ToList();
         return new FullTask(head.Uuid, head.Version, kind, head.Number, head.Date, head.Warehouse, head.Counterparty, head.Status, head.Multi,
             settings, lines, items, packages, barcodes, executors);
     }

@@ -193,10 +193,11 @@ public sealed class TsdEmulator : IDisposable
 
     public Task<ApiReply> ReleaseAsync(Guid task, CancellationToken ct = default) => PostAsync($"/api/v1/tasks/{task}/release", new JsonObject(), ct);
 
-    public Task<ApiReply> FinishAsync(Guid task, Guid finishUuid, IEnumerable<long>? confirmed = null, CancellationToken ct = default) =>
+    public Task<ApiReply> FinishAsync(Guid task, Guid finishUuid, IEnumerable<long>? confirmed = null, CancellationToken ct = default, Guid? user = null) =>
         PostAsync($"/api/v1/tasks/{task}/finish", new JsonObject
         {
             ["uuid"] = finishUuid.ToString(),
+            ["user"] = user?.ToString(),
             ["confirmed_discrepancies"] = new JsonArray((confirmed ?? []).Select(x => (JsonNode)x).ToArray()),
         }, ct);
 
@@ -218,6 +219,16 @@ public sealed class TsdEmulator : IDisposable
 
     public Guid ResetLine(Guid task, long line, Guid? user) =>
         Enqueue(new JsonObject { ["kind"] = "reset_line", ["task"] = task.ToString(), ["line"] = line, ["user"] = user?.ToString() });
+
+    /// <summary>Правка строки по товару — у строки, добавленной на ТСД, id службы ещё нет.</summary>
+    public Guid SetQtyByItem(Guid task, long item, decimal qty, Guid? user = null) =>
+        Enqueue(new JsonObject { ["kind"] = "set_qty", ["task"] = task.ToString(), ["item"] = item, ["qty"] = qty.ToString(CultureInfo.InvariantCulture), ["user"] = user?.ToString() });
+
+    public Guid ResetItem(Guid task, long item, Guid? user) =>
+        Enqueue(new JsonObject { ["kind"] = "reset_line", ["task"] = task.ToString(), ["item"] = item, ["user"] = user?.ToString() });
+
+    public Task<ApiReply> DiscrepanciesAsync(Guid task, Guid? user = null, CancellationToken ct = default) =>
+        GetAsync($"/api/v1/tasks/{task}/discrepancies" + (user is { } u ? $"?user={u}" : ""), ct);
 
     private Guid Enqueue(JsonObject e)
     {
