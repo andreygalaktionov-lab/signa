@@ -36,14 +36,22 @@ dotnet run --project src\Signa.Service -- --Signa:DataRoot=C:\Projects\_tools\si
 
 Остановка — Ctrl+C: служба останавливает PostgreSQL (`pg_ctl stop -m fast`). Если процесс убит, PostgreSQL остаётся работать, и следующий запуск его перезапускает.
 
-## Установка службой Windows (вручную, до установщика)
+## Установка службой Windows
+
+Установщик: `tools/installer` (`Signa-Setup-<версия>.exe`, ADR-0008). Он кладёт службу и `pgsql` в `C:\Program Files\Signa`,
+регистрирует службу `Signa` (автозапуск, `NT SERVICE\Signa`, перезапуск при сбое), открывает 7080/7443 в брандмауэре.
+Вручную (разработка, без установщика) — от администратора:
 
 ```powershell
 dotnet publish src\Signa.Service -c Release -r win-x64 --self-contained -o C:\Signa-svc
-# скопировать папку pgsql из zip в C:\Signa-svc\pgsql
-sc.exe create Signa binPath= "C:\Signa-svc\Signa.Service.exe" start= auto
+# скопировать папку pgsql (bin, lib, share) в C:\Signa-svc\pgsql
+sc.exe create Signa binPath= "C:\Signa-svc\Signa.Service.exe" start= auto obj= "NT SERVICE\Signa"
+icacls C:\ProgramData\Signa /grant "NT SERVICE\Signa:(OI)(CI)M"   # папку создать заранее
 sc.exe start Signa
 ```
+
+Приложение ТСД: если рядом со службой лежит `app\signa-tsd.apk` (и `app\version.json` с версией — пишет сборка установщика),
+служба раздаёт его с порта панели — `http://<адрес>:7080/app/signa-tsd.apk`; «Устройства» показывают ссылку, QR и версию.
 
 ## Настройки (`appsettings.json` рядом со службой)
 
@@ -75,7 +83,7 @@ sc.exe start Signa
 ## Подключение ТСД и эмулятор
 
 Панель → «Устройства» → «Подключить ТСД»: QR живёт 10 минут и подходит одному устройству. В QR — адреса службы
-(`h=`, сначала адрес, по которому открыта панель, поэтому откройте панель по сетевому адресу компьютера, а не `localhost`),
+(`h=`: адрес, по которому открыта панель, и сетевые адреса компьютера; если панель открыта через `localhost` — только сетевые адреса),
 код и отпечаток сертификата. Порт `ApiPort` (7443) должен быть открыт в брандмауэре Windows.
 
 Проверка без ТСД — эмулятор (текст QR — в панели под картинкой, «Текст QR»):
