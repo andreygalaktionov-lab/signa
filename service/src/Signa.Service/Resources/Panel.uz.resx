@@ -614,4 +614,8 @@
     <value>Hozir omborda: {0} (UTC{1})</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="dev.pair.text" xml:space="preserve">
+    <value>QR matni (emulyator va tekshirish uchun)</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

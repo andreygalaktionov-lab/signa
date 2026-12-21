@@ -462,4 +462,7 @@
   <data name="set.tz.now" xml:space="preserve">
     <value>Сейчас на складе: {0} (UTC{1})</value>
   </data>
+  <data name="dev.pair.text" xml:space="preserve">
+    <value>Текст QR (для эмулятора и проверки)</value>
+  </data>
 </root>

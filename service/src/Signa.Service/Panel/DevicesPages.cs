@@ -154,6 +154,8 @@ public static class DevicesPages
           .Append(F("dev.pair.expires", PanelTime.Format(code.ExpiresAt))).Append("</p>");
         if (code.Hosts.Count == 0) sb.Append(ExchangePages.Notice(PanelText.Get("dev.pair.nohosts", lang), true));
         else sb.Append("<p class=\"small\">").Append(F("dev.pair.hosts", string.Join(", ", code.Hosts))).Append("</p>");
+        sb.Append("<details class=\"small\"><summary>").Append(T("dev.pair.text")).Append("</summary><code class=\"fp\">")
+          .Append(E(code.QrText)).Append("</code></details>");
         sb.Append("<p class=\"small\">").Append(T("status.cert")).Append(": <code class=\"fp\">").Append(E(CertificateStore.Pretty(certSha256)))
           .Append("</code></p><p><a class=\"btn ghost\" href=\"/devices\">").Append(T("dev.back")).Append("</a></p>");
         return sb.ToString();
