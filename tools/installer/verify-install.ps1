@@ -9,12 +9,15 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Setup = (Get-ChildItem (Join-Path $PSScriptRoot 'out') -Filter 'Signa-Setup-*.exe' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName,
+    # Пусто — самый свежий out\Signa-Setup-*.exe рядом со скриптом (в PowerShell 5.1 $PSScriptRoot внутри param() пуст).
+    [string]$Setup = '',
     # Не удалять Signa в конце (оставить установленной).
     [switch]$Keep
 )
 
 $ErrorActionPreference = 'Stop'
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $Setup) { $Setup = (Get-ChildItem (Join-Path $here 'out') -Filter 'Signa-Setup-*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { throw 'Run as administrator (elevated PowerShell).' }
 if (-not $Setup -or -not (Test-Path $Setup)) { throw 'Setup exe not found: build it with build-installer.ps1' }
@@ -22,7 +25,7 @@ if (Get-Service Signa -ErrorAction SilentlyContinue) { throw 'Signa service alre
 if (Test-Path "$env:ProgramData\Signa") { throw "$env:ProgramData\Signa exists: move it away first (this check deletes test data at the end)." }
 
 $app = "$env:ProgramFiles\Signa"
-$logDir = Join-Path $PSScriptRoot 'out'
+$logDir = Join-Path $here 'out'
 $results = [System.Collections.Generic.List[object]]::new()
 function Check($name, [bool]$ok, $detail = '') {
     $results.Add([pscustomobject]@{ Check = $name; Result = $(if ($ok) { 'PASS' } else { 'FAIL' }); Detail = $detail })
@@ -86,7 +89,7 @@ Check 'pairing QR via localhost has LAN hosts' (($qr -ne '') -and ($qr -notmatch
 
 # 3. Пользователь -> обновление поверх -> пользователь на месте.
 $name = 'Verify ' + (Get-Random -Maximum 99999)
-try { Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:7080/users/save -MaximumRedirection 0 `
+try { Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:7080/users/save -MaximumRedirection 0 -Headers @{ Origin = 'http://localhost:7080' } `
     -Body @{ name = $name; role = 'picker'; pin = "$(Get-Random -Minimum 100000 -Maximum 999999)"; badge = ''; lang = 'ru'; active = '1' } | Out-Null } catch { }  # 302 на /users?saved=1
 Check 'user created' ((Invoke-WebRequest -UseBasicParsing http://localhost:7080/users).Content -match [regex]::Escape($name)) $name
 $r = RunSetup @('/LANG=en', "/LOG=$logDir\verify-upgrade.log")
