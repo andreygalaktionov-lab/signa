@@ -470,4 +470,148 @@
     <value>Oxirgi {0} ta topshiriq koʻrsatilgan.</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="dev.pair" xml:space="preserve">
+    <value>TSDni ulash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.title" xml:space="preserve">
+    <value>TSDni ulash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.hint" xml:space="preserve">
+    <value>TSDda Signa ilovasini oching va ushbu QR-kodni skanerlang. Kod bir martalik va 10 daqiqa amal qiladi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.code" xml:space="preserve">
+    <value>Qoʻlda kiritish uchun kod: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.expires" xml:space="preserve">
+    <value>{0} gacha amal qiladi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.hosts" xml:space="preserve">
+    <value>QR-dagi xizmat manzillari: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.nohosts" xml:space="preserve">
+    <value>Mahalliy tarmoqda xizmat manzili topilmadi. Panelni localhost orqali emas, kompyuterning tarmoq manzili orqali oching.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.back" xml:space="preserve">
+    <value>Qurilmalar roʻyxatiga</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.empty" xml:space="preserve">
+    <value>TSDlar hali ulanmagan. «TSDni ulash» tugmasini bosing va QR-kodni TSDdagi ilova bilan skanerlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.name" xml:space="preserve">
+    <value>TSD</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.model" xml:space="preserve">
+    <value>Model</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.app" xml:space="preserve">
+    <value>Ilova versiyasi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.seen" xml:space="preserve">
+    <value>Aloqada</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.state" xml:space="preserve">
+    <value>Holati</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.col.info" xml:space="preserve">
+    <value>Tafsilotlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.state.active" xml:space="preserve">
+    <value>Ishlamoqda</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.state.disabled" xml:space="preserve">
+    <value>Oʻchirilgan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.state.replaced" xml:space="preserve">
+    <value>Almashtirilgan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.revoke" xml:space="preserve">
+    <value>Oʻchirish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.revoke.hint" xml:space="preserve">
+    <value>Oʻchirilgan TSD maʼlumot yubora va ola olmaydi; qaytarish uchun QR orqali qayta ulang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.seen.never" xml:space="preserve">
+    <value>hali aloqaga chiqmagan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.online" xml:space="preserve">
+    <value>aloqada</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.unsent" xml:space="preserve">
+    <value>Yuborilmagan skanlar: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.battery" xml:space="preserve">
+    <value>Batareya: {0} %</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.skew" xml:space="preserve">
+    <value>TSD soati xizmatdan {0} farq qiladi. TSDda sana va vaqtni tekshiring.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.tz" xml:space="preserve">
+    <value>TSD vaqt mintaqasi {0}, ombor {1}. Skan vaqti buzilmaydi (UTC da saqlanadi), lekin TSD ekranida vaqt boshqacha.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.error" xml:space="preserve">
+    <value>Oxirgi xato ({0}): {1}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.android" xml:space="preserve">
+    <value>Android {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.times" xml:space="preserve">
+    <value>Vaqt — ombor vaqt mintaqasi boʻyicha: {0}.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.title" xml:space="preserve">
+    <value>Ombor vaqt mintaqasi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.hint" xml:space="preserve">
+    <value>Panel va Excel fayllari skan vaqtini shu mintaqada koʻrsatadi. TSDdagi mintaqa boshqacha boʻlishi mumkin (masalan, TSD boshqa davlatdan keltirilgan) — xizmat vaqtni UTC da saqlaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.field" xml:space="preserve">
+    <value>Vaqt mintaqasi (masalan, Asia/Tashkent)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.save" xml:space="preserve">
+    <value>Saqlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.bad" xml:space="preserve">
+    <value>Nomaʼlum vaqt mintaqasi: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.saved" xml:space="preserve">
+    <value>Saqlandi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.tz.now" xml:space="preserve">
+    <value>Hozir omborda: {0} (UTC{1})</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

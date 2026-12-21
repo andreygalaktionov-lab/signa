@@ -354,4 +354,112 @@
   <data name="tasks.shown" xml:space="preserve">
     <value>The last {0} tasks are shown.</value>
   </data>
+  <data name="dev.pair" xml:space="preserve">
+    <value>Pair a terminal</value>
+  </data>
+  <data name="dev.pair.title" xml:space="preserve">
+    <value>Pairing a terminal</value>
+  </data>
+  <data name="dev.pair.hint" xml:space="preserve">
+    <value>Open the Signa app on the terminal and scan this QR code. The code is single-use and valid for 10 minutes.</value>
+  </data>
+  <data name="dev.pair.code" xml:space="preserve">
+    <value>Code for manual entry: {0}</value>
+  </data>
+  <data name="dev.pair.expires" xml:space="preserve">
+    <value>Valid until {0}</value>
+  </data>
+  <data name="dev.pair.hosts" xml:space="preserve">
+    <value>Service addresses in the QR: {0}</value>
+  </data>
+  <data name="dev.pair.nohosts" xml:space="preserve">
+    <value>No LAN address of the service found. Open the panel by the computer's network address, not localhost.</value>
+  </data>
+  <data name="dev.back" xml:space="preserve">
+    <value>Back to devices</value>
+  </data>
+  <data name="dev.empty" xml:space="preserve">
+    <value>No terminals yet. Click “Pair a terminal” and scan the QR code with the app on the terminal.</value>
+  </data>
+  <data name="dev.col.name" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="dev.col.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="dev.col.app" xml:space="preserve">
+    <value>App version</value>
+  </data>
+  <data name="dev.col.seen" xml:space="preserve">
+    <value>Last seen</value>
+  </data>
+  <data name="dev.col.state" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="dev.col.info" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="dev.state.active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="dev.state.disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="dev.state.replaced" xml:space="preserve">
+    <value>Replaced</value>
+  </data>
+  <data name="dev.revoke" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="dev.revoke.hint" xml:space="preserve">
+    <value>A disabled terminal can no longer send or receive data; to bring it back, pair it again by QR.</value>
+  </data>
+  <data name="dev.seen.never" xml:space="preserve">
+    <value>never</value>
+  </data>
+  <data name="dev.online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="dev.unsent" xml:space="preserve">
+    <value>Unsent scans: {0}</value>
+  </data>
+  <data name="dev.battery" xml:space="preserve">
+    <value>Battery: {0} %</value>
+  </data>
+  <data name="dev.skew" xml:space="preserve">
+    <value>The terminal clock differs from the service by {0}. Check the date and time on the terminal.</value>
+  </data>
+  <data name="dev.tz" xml:space="preserve">
+    <value>Terminal time zone {0}, warehouse {1}. Scan times stay correct (stored in UTC), but the terminal screen shows a different time.</value>
+  </data>
+  <data name="dev.error" xml:space="preserve">
+    <value>Last error ({0}): {1}</value>
+  </data>
+  <data name="dev.android" xml:space="preserve">
+    <value>Android {0}</value>
+  </data>
+  <data name="dev.times" xml:space="preserve">
+    <value>Times are in the warehouse time zone: {0}.</value>
+  </data>
+  <data name="set.tz.title" xml:space="preserve">
+    <value>Warehouse time zone</value>
+  </data>
+  <data name="set.tz.hint" xml:space="preserve">
+    <value>The panel and Excel files show scan times in this zone. The terminal may use another zone (e.g. brought from another country) — the service stores times in UTC.</value>
+  </data>
+  <data name="set.tz.field" xml:space="preserve">
+    <value>Time zone (e.g. Asia/Tashkent)</value>
+  </data>
+  <data name="set.tz.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="set.tz.bad" xml:space="preserve">
+    <value>Unknown time zone: {0}</value>
+  </data>
+  <data name="set.tz.saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="set.tz.now" xml:space="preserve">
+    <value>Now at the warehouse: {0} (UTC{1})</value>
+  </data>
 </root>

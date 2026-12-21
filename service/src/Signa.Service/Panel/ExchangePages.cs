@@ -169,10 +169,16 @@ public static class ExchangePages
         return Html(PanelEndpoints.Layout(lang, section, "/" + section, Notice(text, error) + BackLink(lang)));
     }
 
-    private static async Task<IResult> PageAsync(HttpContext http, SignaOptions o, string section, Database db, Func<NpgsqlDataSource, Task<string>> body)
+    internal static async Task<IResult> PageAsync(HttpContext http, SignaOptions o, string section, Database db, Func<NpgsqlDataSource, Task<string>> body)
     {
         var lang = PanelEndpoints.ResolveLanguage(http, o);
-        var content = db.DataSource is { } ds ? await body(ds) : Notice(PanelText.Get("db.wait", lang), false);
+        string content;
+        if (db.DataSource is { } ds)
+        {
+            await PanelTime.RefreshAsync(ds, http.RequestAborted);
+            content = await body(ds);
+        }
+        else content = Notice(PanelText.Get("db.wait", lang), false);
         return Html(PanelEndpoints.Layout(lang, section, PanelEndpoints.PathWithoutLang(http), content));
     }
 
@@ -180,11 +186,11 @@ public static class ExchangePages
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    private static string Notice(string text, bool error) => $"<p class=\"note{(error ? " bad" : "")}\">{E(text)}</p>";
+    internal static string Notice(string text, bool error) => $"<p class=\"note{(error ? " bad" : "")}\">{E(text)}</p>";
 
     private static string BackLink(string lang) => $"<p><a class=\"btn ghost\" href=\"/exchange\">{E(PanelText.Get("xl.preview.cancel", lang))}</a></p>";
 
-    private static string Local(DateTimeOffset t) => t.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+    private static string Local(DateTimeOffset t) => PanelTime.Format(t);
 
     // ------------------------------------------------------------------ страницы
 

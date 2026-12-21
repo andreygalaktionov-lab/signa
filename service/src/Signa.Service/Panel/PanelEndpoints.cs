@@ -63,7 +63,8 @@ public static class PanelEndpoints
             return Results.Bytes(bytes, "font/woff2");
         });
         ExchangePages.Map(g);
-        foreach (var (slug, key) in Sections.Where(s => s.Key is not ("exchange" or "tasks")))
+        DevicesPages.Map(g);
+        foreach (var (slug, key) in Sections.Where(s => s.Key is not ("exchange" or "tasks" or "devices" or "settings")))
         {
             g.MapGet("/" + slug, async (HttpContext http, HealthService health, SignaOptions options) =>
             {
