@@ -930,4 +930,24 @@
     <value>Reja bilan farqlar xulosasi koʻrsatildi</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="dev.app.title" xml:space="preserve">
+    <value>TSD uchun ilova</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.app.hint" xml:space="preserve">
+    <value>QR kodni shu tarmoqqa ulangan TSD yoki telefon kamerasi bilan skanerlang: ilova toʻgʻridan-toʻgʻri shu kompyuterdan yuklanadi, internet kerak emas. Nomaʼlum manbalardan oʻrnatishga ruxsat bering, soʻng Signa ilovasini oching va yuqoridagi «TSDni ulash» tugmasi bilan TSDni ulang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.app.download" xml:space="preserve">
+    <value>Ilovani yuklab olish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.app.version" xml:space="preserve">
+    <value>Versiya {0}, {1} MB</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.app.missing" xml:space="preserve">
+    <value>TSD ilovasi fayli xizmat papkasida topilmadi (app\signa-tsd.apk). Signa oʻrnatuvchisini qayta ishga tushiring — u faylni tiklaydi, maʼlumotlar saqlanadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

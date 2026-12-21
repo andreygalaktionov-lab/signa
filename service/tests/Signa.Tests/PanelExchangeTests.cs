@@ -101,7 +101,7 @@ public sealed class PanelExchangeTests : IDisposable
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             Assert.StartsWith("Результат_ИНВ-1_", result.Content.Headers.ContentDisposition!.FileNameStar);
             Assert.Equal("Итог", Xlsx.Read(await result.Content.ReadAsByteArrayAsync()).Keys.First());
-            Assert.Contains(DateTime.Now.ToString("dd.MM.yyyy"), await http.GetStringAsync(Url("/tasks"))); // отметка «выгружено»
+            Assert.Contains(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Signa.Data.WarehouseTime.Default).ToString("dd.MM.yyyy"), await http.GetStringAsync(Url("/tasks"))); // отметка «выгружено» — дата в поясе склада, не машины
 
             var barcodes = await http.GetAsync(Url("/exchange/barcodes?lang=uz"));
             Assert.Equal(["Shtrixkodlar", "Tovarsiz"], Xlsx.Read(await barcodes.Content.ReadAsByteArrayAsync()).Keys);

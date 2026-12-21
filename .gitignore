@@ -25,3 +25,6 @@ secrets/
 screen/
 .local/
 .kotlin/
+
+# сборка установщика
+tools/installer/out/

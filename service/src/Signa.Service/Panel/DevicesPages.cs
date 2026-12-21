@@ -24,7 +24,11 @@ public static class DevicesPages
     public static void Map(RouteGroupBuilder g)
     {
         g.MapGet("/devices", (HttpContext http, Database db, SignaOptions o) =>
-            ExchangePages.PageAsync(http, o, "devices", db, ds => ListAsync(ds, PanelEndpoints.ResolveLanguage(http, o), http.RequestAborted)));
+            ExchangePages.PageAsync(http, o, "devices", db, async ds =>
+            {
+                var lang = PanelEndpoints.ResolveLanguage(http, o);
+                return await ListAsync(ds, lang, http.RequestAborted) + AppDownload.Render(http.Request.Host.Host, o.PanelPort, lang);
+            }));
 
         g.MapPost("/devices/pair", async (HttpContext http, Database db, SignaOptions o, CertificateStore cert) =>
         {
