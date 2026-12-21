@@ -86,15 +86,15 @@
     <string name="r_prev_exit">Previous launch (crash)</string>
 
     <!-- Report server (0.4.0) -->
-    <string name="rep_title">Report server</string>
-    <string name="rep_hint">Scan the “SIGNA-REPORT|…” QR with the terminal scanner or the camera (“Camera”), or paste the address into the field and tap “Save”.</string>
-    <string name="rep_url_hint">http://…/up</string>
+    <string name="rep_title">Development server</string>
+    <string name="rep_hint">Scan the “SIGNA-DEV|…” QR from the download page (or the older “SIGNA-REPORT|…”) with the terminal scanner or the camera (“Camera”), or paste the QR text or an address into the field and tap “Save”.</string>
+    <string name="rep_url_hint">http://…/up or http://…/</string>
     <string name="rep_check">Test</string>
     <string name="rep_forget">Remove</string>
     <string name="rep_state_none">Not configured</string>
     <string name="rep_state_set">Configured: %1$s\n%2$s</string>
     <string name="rep_saved">Address saved</string>
-    <string name="rep_bad_qr">Not a report server QR or a bad address (http(s)://…/up expected): %1$s</string>
+    <string name="rep_bad_qr">Not a development server QR or a bad address (http(s)://…/up or http(s)://…/ expected): %1$s</string>
     <string name="rep_sending">Sending…</string>
     <string name="rep_sent">Sent: %1$s</string>
     <string name="rep_not_configured">Report server is not configured</string>
@@ -111,4 +111,36 @@
     <string name="rep_err_other">Network error</string>
     <string name="btn_send_server">Send to server</string>
     <string name="btn_send_log">Send log</string>
+    <!-- In-app update (0.5.0) -->
+    <string name="dev_state">Reports — %1$s\nUpdates — %2$s</string>
+    <string name="upd_state_none">not configured</string>
+    <string name="upd_state_set">download %1$s</string>
+    <string name="upd_button">Update</string>
+    <string name="upd_title">Update</string>
+    <string name="upd_installed">Installed: %1$s (%2$d)</string>
+    <string name="upd_not_configured">Download address is not configured: in “Development server” scan the “SIGNA-DEV|…” QR from the download page.</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_available">%1$s available</string>
+    <string name="upd_size_mb">%1$s MB</string>
+    <string name="upd_up_to_date">The latest version is installed (server has %1$s, %2$d)</string>
+    <string name="upd_install">Download and install</string>
+    <string name="upd_cancel">Cancel</string>
+    <string name="upd_recheck">Check again</string>
+    <string name="upd_downloading">Downloading %1$s / %2$s MB (%3$d%%)</string>
+    <string name="upd_installing">File verified (size and SHA-256 match). Installing…</string>
+    <string name="upd_confirm">Confirm the installation in the system dialog</string>
+    <string name="upd_installed_ok">Installed</string>
+    <string name="upd_install_cancelled">Installation cancelled</string>
+    <string name="upd_install_failed">Installation failed: %1$s %2$s</string>
+    <string name="upd_need_permission">Permission needed: in the settings that open, turn on “Allow from this source” and go back — installation will continue.</string>
+    <string name="upd_permission_denied">Install permission not granted — cannot update without it.</string>
+    <string name="upd_no_settings">Could not open settings: allow installing unknown apps for “Signa” manually.</string>
+    <string name="upd_err_404">No version.json on the server (404): wrong download address or token</string>
+    <string name="upd_err_http">Download server replied HTTP %1$d</string>
+    <string name="upd_err_json">version.json on the server is damaged or incomplete</string>
+    <string name="upd_err_size">Downloaded file size does not match version.json — file deleted, installation cancelled</string>
+    <string name="upd_err_sha">SHA-256 checksum mismatch — file deleted, installation cancelled</string>
+    <string name="upd_err_storage">Could not save the file: low storage?</string>
+    <string name="upd_err_cancelled">Download cancelled</string>
+    <string name="upd_banner">New version %1$s available — Update</string>
 </resources>

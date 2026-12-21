@@ -160,3 +160,46 @@ class LogTailTest {
         assertEquals(emptyList<String>(), LogTail.tail(sequenceOf("1"), 0))
     }
 }
+
+class DevServerConfigTest {
+    private val rep = "http://46.8.195.109/signa-rep/0f2f331a40a069f42f6d7305a6e2678a/up"
+    private val dl = "http://46.8.195.109/signa/0123456789abcdef0123456789abcdef/"
+
+    @Test fun newFormatWithPipe() = assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromQr("SIGNA-DEV|$rep|$dl"))
+
+    @Test fun newFormatWithGsAndMixed() {
+        assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromQr("SIGNA-DEV\u001D$rep\u001D$dl"))
+        assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromQr("SIGNA-DEV|$rep\u001D$dl"))
+        assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromQr("]Q1SIGNA-DEV|$rep|$dl\r\n"))
+    }
+
+    /** Путь аппаратного сканера: «|» → GS. */
+    @Test fun newFormatAfterScannerNormalize() =
+        assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromQr(Gs.normalize("SIGNA-DEV|$rep|$dl")))
+
+    @Test fun oldFormatReportOnly() {
+        assertEquals(DevServerConfig(rep, null), DevServerConfig.fromQr("SIGNA-REPORT|$rep"))
+        assertEquals(DevServerConfig(rep, null), DevServerConfig.fromQr(Gs.normalize("SIGNA-REPORT|$rep")))
+    }
+
+    @Test fun newFormatRejectsBad() {
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep|"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep|$dl|x"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$dl|$rep")) // порядок важен
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep|${dl.dropLast(1)}")) // раздача без «/» на конце
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep|$dl?x=1"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV|$rep|ftp://h/x/"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEVX|$rep|$dl"))
+        assertNull(DevServerConfig.fromQr("signa-dev|$rep|$dl"))
+        assertNull(DevServerConfig.fromQr("SIGNA-DEV"))
+        assertNull(DevServerConfig.fromQr(rep))
+    }
+
+    @Test fun manualInput() {
+        assertEquals(DevServerConfig(rep, dl), DevServerConfig.fromInput("SIGNA-DEV|$rep|$dl"))
+        assertEquals(DevServerConfig(rep, null), DevServerConfig.fromInput(" $rep "))
+        assertEquals(DevServerConfig(null, dl), DevServerConfig.fromInput(dl))
+        assertNull(DevServerConfig.fromInput("hello"))
+    }
+}

@@ -20,6 +20,9 @@ import uz.signa.spike.R
 import uz.signa.spike.camera.CameraActivity
 import uz.signa.spike.metrics.Metrics
 import uz.signa.spike.report.CrashOutbox
+import uz.signa.spike.report.ReportServer
+import uz.signa.spike.update.CheckResult
+import uz.signa.spike.update.Updater
 
 /** Стартовый экран: язык, переход к экранам замера, холодный старт. */
 class MainActivity : AppCompatActivity() {
@@ -47,6 +50,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.diagnostics).setOnClickListener { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
         findViewById<View>(R.id.results).setOnClickListener { startActivity(Intent(this, ResultsActivity::class.java)) }
         findViewById<View>(R.id.report_server).setOnClickListener { startActivity(Intent(this, ReportServerActivity::class.java)) }
+        findViewById<View>(R.id.update).setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
+        findViewById<View>(R.id.update_banner).setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
         findViewById<View>(R.id.reset_fact).setOnClickListener {
             App.instance.repo.executor.execute {
                 App.instance.repo.resetFacts()
@@ -59,6 +64,38 @@ class MainActivity : AppCompatActivity() {
         if (App.coldStartPending) {
             App.coldStartPending = false
             measureColdStart()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showUpdateBanner()
+    }
+
+    /**
+     * Баннер «Доступна новая версия»: сразу — по запомненному итогу прошлой проверки, затем фоновая проверка
+     * version.json (не чаще раза в 10 минут). Экран не ждёт; нет раздачи в настройках — ничего не делает.
+     */
+    private fun showUpdateBanner() {
+        val banner = findViewById<TextView>(R.id.update_banner)
+        val base = ReportServer.downloadBase(this)
+        if (base == null) {
+            banner.visibility = View.GONE
+            return
+        }
+        val cached = Updater.cachedAvailable(this, base)
+        if (cached == null) banner.visibility = View.GONE
+        else { banner.text = getString(R.string.upd_banner, cached.second); banner.visibility = View.VISIBLE }
+        Updater.checkInBackgroundIfDue(this, base) { r ->
+            if (isDestroyed) return@checkInBackgroundIfDue
+            when (r) {
+                is CheckResult.Available -> {
+                    banner.text = getString(R.string.upd_banner, r.info.versionName)
+                    banner.visibility = View.VISIBLE
+                }
+                is CheckResult.UpToDate -> banner.visibility = View.GONE
+                is CheckResult.Failed -> {} // нет сети — баннер как был
+            }
         }
     }
 

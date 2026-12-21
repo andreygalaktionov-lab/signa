@@ -33,6 +33,22 @@
             android:textColor="#FF212121"
             android:textSize="15sp" />
 
+        <!-- Доступна новая версия (фоновая проверка раздачи) — нажатие открывает обновление -->
+        <TextView
+            android:id="@+id/update_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="#FFE3F2FD"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:padding="8dp"
+            android:textColor="#FF0D47A1"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/prev_crash"
             android:layout_width="match_parent"
@@ -114,6 +130,11 @@
             android:id="@+id/report_server"
             style="@style/SpikeButton"
             android:text="@string/rep_title" />
+
+        <Button
+            android:id="@+id/update"
+            style="@style/SpikeButton"
+            android:text="@string/upd_button" />
 
         <Button
             android:id="@+id/reset_fact"

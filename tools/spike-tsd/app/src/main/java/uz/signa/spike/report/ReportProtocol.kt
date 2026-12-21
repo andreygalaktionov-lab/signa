@@ -1,5 +1,6 @@
 package uz.signa.spike.report
 
+import uz.signa.spike.update.UpdateUrls
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.text.SimpleDateFormat
@@ -65,6 +66,44 @@ object ReportUrl {
     }
 
     internal fun maskToken(t: String): String = if (t.length >= 8) t.take(2) + "…" + t.takeLast(2) else "***"
+}
+
+/**
+ * QR «Сервер разработки» (0.5.0): «SIGNA-DEV|<адрес отчётов …/up>|<адрес раздачи …/>» — оба адреса; прежний
+ * «SIGNA-REPORT|<адрес>» — только отчёты ([downloadBase] = null). Разделители «|» или GS (путь сканера заменяет
+ * «|» на GS и схлопывает повторные GS).
+ */
+data class DevServerConfig(val reportUrl: String?, val downloadBase: String?) {
+    companion object {
+        const val QR_TAG = "SIGNA-DEV"
+        /** Признак нашего QR в тексте поля (оба формата). */
+        const val QR_MARK = "SIGNA-"
+
+        fun fromQr(text: String): DevServerConfig? {
+            ReportUrl.fromQr(text)?.let { return DevServerConfig(it, null) }
+            var t = text.trim()
+            if (t.length >= 3 && t[0] == ']' && t[1].isLetter() && t[2].isDigit()) t = t.substring(3)
+            if (!t.startsWith(QR_TAG) || t.length <= QR_TAG.length) return null
+            val sep = t[QR_TAG.length]
+            if (sep != '|' && sep != '\u001D') return null
+            val parts = t.substring(QR_TAG.length + 1).split('|', '\u001D')
+            if (parts.size != 2) return null
+            val report = ReportUrl.normalize(parts[0]) ?: return null
+            val base = UpdateUrls.normalizeBase(parts[1]) ?: return null
+            return DevServerConfig(report, base)
+        }
+
+        /**
+         * Ввод вручную: текст QR (любой формат), адрес отчётов (…/up) — только он, адрес раздачи (…/) — только он
+         * (null — «не менять»).
+         */
+        fun fromInput(text: String): DevServerConfig? {
+            fromQr(text)?.let { return it }
+            ReportUrl.normalize(text)?.let { return DevServerConfig(it, null) }
+            UpdateUrls.normalizeBase(text)?.let { return DevServerConfig(null, it) }
+            return null
+        }
+    }
 }
 
 /** Виды отчётов (X-Signa-Kind). */

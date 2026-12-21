@@ -11,6 +11,7 @@ import android.util.Log
 import uz.signa.spike.BuildConfig
 import uz.signa.spike.R
 import uz.signa.spike.scan.Presets
+import uz.signa.spike.update.UpdateUrls
 import java.io.File
 import java.io.IOException
 import java.net.ConnectException
@@ -30,6 +31,7 @@ object ReportServer {
     private const val TAG = "signa-report"
     private const val PREFS = "spike"
     private const val KEY_URL = "report_url"
+    private const val KEY_DOWNLOAD = "download_base"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val REPLY_MAX = 4096
@@ -43,6 +45,16 @@ object ReportServer {
     fun setUrl(ctx: Context, url: String?) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (url == null) remove(KEY_URL) else putString(KEY_URL, url)
+        }.apply()
+    }
+
+    /** Адрес раздачи обновлений (из QR «SIGNA-DEV|…») или null. */
+    fun downloadBase(ctx: Context): String? =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DOWNLOAD, null)?.let { UpdateUrls.normalizeBase(it) }
+
+    fun setDownloadBase(ctx: Context, base: String?) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (base == null) remove(KEY_DOWNLOAD) else putString(KEY_DOWNLOAD, base)
         }.apply()
     }
 

@@ -82,6 +82,11 @@
                 android:text="@string/rep_forget" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/update"
+            style="@style/SpikeButton"
+            android:text="@string/upd_button" />
+
         <TextView
             android:id="@+id/reply"
             android:layout_width="match_parent"

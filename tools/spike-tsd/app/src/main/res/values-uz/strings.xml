@@ -89,15 +89,15 @@
     <string name="r_prev_exit">Oldingi ishga tushirish (xato)</string>
 
     <!-- TODO uz-review: 0.4.0 -->
-    <string name="rep_title">Hisobotlar serveri</string>
-    <string name="rep_hint">«SIGNA-REPORT|…» QR kodini TSD skaneri yoki kamera («Kamera») bilan skanerlang yoxud manzilni maydonga qoʻyib «Saqlash» ni bosing.</string>
-    <string name="rep_url_hint">http://…/up</string>
+    <string name="rep_title">Ishlab chiqish serveri</string>
+    <string name="rep_hint">Tarqatish sahifasidagi «SIGNA-DEV|…» QR kodini (yoki avvalgi «SIGNA-REPORT|…») TSD skaneri yoki kamera («Kamera») bilan skanerlang yoxud QR matnini yoki manzilni maydonga qoʻyib «Saqlash» ni bosing.</string>
+    <string name="rep_url_hint">http://…/up yoki http://…/</string>
     <string name="rep_check">Tekshirish</string>
     <string name="rep_forget">Oʻchirish</string>
     <string name="rep_state_none">Sozlanmagan</string>
     <string name="rep_state_set">Sozlangan: %1$s\n%2$s</string>
     <string name="rep_saved">Manzil saqlandi</string>
-    <string name="rep_bad_qr">Bu hisobotlar serverining QR kodi emas yoki manzil notoʻgʻri (http(s)://…/up kerak): %1$s</string>
+    <string name="rep_bad_qr">Bu ishlab chiqish serverining QR kodi emas yoki manzil notoʻgʻri (http(s)://…/up yoki http(s)://…/ kerak): %1$s</string>
     <string name="rep_sending">Yuborilmoqda…</string>
     <string name="rep_sent">Yuborildi: %1$s</string>
     <string name="rep_not_configured">Hisobotlar serveri sozlanmagan</string>
@@ -114,4 +114,36 @@
     <string name="rep_err_other">Tarmoq xatosi</string>
     <string name="btn_send_server">Serverga yuborish</string>
     <string name="btn_send_log">Jurnalni yuborish</string>
+    <!-- TODO uz-review: 0.5.0 -->
+    <string name="dev_state">Hisobotlar — %1$s\nYangilanishlar — %2$s</string>
+    <string name="upd_state_none">sozlanmagan</string>
+    <string name="upd_state_set">tarqatish %1$s</string>
+    <string name="upd_button">Yangilash</string>
+    <string name="upd_title">Yangilash</string>
+    <string name="upd_installed">Oʻrnatilgan: %1$s (%2$d)</string>
+    <string name="upd_not_configured">Tarqatish manzili sozlanmagan: «Ishlab chiqish serveri» da tarqatish sahifasidagi «SIGNA-DEV|…» QR kodini skanerlang.</string>
+    <string name="upd_checking">Tekshirilmoqda…</string>
+    <string name="upd_available">%1$s mavjud</string>
+    <string name="upd_size_mb">%1$s MB</string>
+    <string name="upd_up_to_date">Eng soʻnggi versiya oʻrnatilgan (serverda %1$s, %2$d)</string>
+    <string name="upd_install">Yuklab olish va oʻrnatish</string>
+    <string name="upd_cancel">Bekor qilish</string>
+    <string name="upd_recheck">Qayta tekshirish</string>
+    <string name="upd_downloading">Yuklanmoqda %1$s / %2$s MB (%3$d%%)</string>
+    <string name="upd_installing">Fayl tekshirildi (hajmi va SHA-256 mos). Oʻrnatilmoqda…</string>
+    <string name="upd_confirm">Tizim oynasida oʻrnatishni tasdiqlang</string>
+    <string name="upd_installed_ok">Oʻrnatildi</string>
+    <string name="upd_install_cancelled">Oʻrnatish bekor qilindi</string>
+    <string name="upd_install_failed">Oʻrnatib boʻlmadi: %1$s %2$s</string>
+    <string name="upd_need_permission">Ruxsat kerak: ochilgan sozlamalarda «Ushbu manbadan oʻrnatishga ruxsat berish» ni yoqing va orqaga qayting — oʻrnatish davom etadi.</string>
+    <string name="upd_permission_denied">Oʻrnatishga ruxsat berilmadi — busiz yangilab boʻlmaydi.</string>
+    <string name="upd_no_settings">Sozlamalarni ochib boʻlmadi: «Signa» uchun nomaʼlum ilovalarni oʻrnatishga qoʻlda ruxsat bering.</string>
+    <string name="upd_err_404">Serverda version.json yoʻq (404): tarqatish manzili yoki token notoʻgʻri</string>
+    <string name="upd_err_http">Tarqatish serveri HTTP %1$d javobini berdi</string>
+    <string name="upd_err_json">Serverdagi version.json buzilgan yoki toʻliq emas</string>
+    <string name="upd_err_size">Yuklangan fayl hajmi version.json bilan mos emas — fayl oʻchirildi, oʻrnatish bekor qilindi</string>
+    <string name="upd_err_sha">SHA-256 nazorat summasi mos emas — fayl oʻchirildi, oʻrnatish bekor qilindi</string>
+    <string name="upd_err_storage">Faylni saqlab boʻlmadi: joy yetarli emasmi?</string>
+    <string name="upd_err_cancelled">Yuklash bekor qilindi</string>
+    <string name="upd_banner">Yangi versiya %1$s mavjud — Yangilash</string>
 </resources>

@@ -95,15 +95,15 @@
     <string name="r_prev_exit">Прошлый запуск (падение)</string>
 
     <!-- Сервер отчётов (0.4.0) -->
-    <string name="rep_title">Сервер отчётов</string>
-    <string name="rep_hint">Отсканируйте QR «SIGNA-REPORT|…» сканером ТСД или камерой («Камера»), либо вставьте адрес в поле и нажмите «Сохранить».</string>
-    <string name="rep_url_hint">http://…/up</string>
+    <string name="rep_title">Сервер разработки</string>
+    <string name="rep_hint">Отсканируйте QR «SIGNA-DEV|…» со страницы раздачи (или прежний «SIGNA-REPORT|…») сканером ТСД или камерой («Камера»), либо вставьте текст QR или адрес в поле и нажмите «Сохранить».</string>
+    <string name="rep_url_hint">http://…/up или http://…/</string>
     <string name="rep_check">Проверить</string>
     <string name="rep_forget">Удалить</string>
     <string name="rep_state_none">Не настроен</string>
     <string name="rep_state_set">Настроен: %1$s\n%2$s</string>
     <string name="rep_saved">Адрес сохранён</string>
-    <string name="rep_bad_qr">Это не QR сервера отчётов или адрес неверный (нужен http(s)://…/up): %1$s</string>
+    <string name="rep_bad_qr">Это не QR сервера разработки или адрес неверный (нужен http(s)://…/up или http(s)://…/): %1$s</string>
     <string name="rep_sending">Отправка…</string>
     <string name="rep_sent">Отправлено: %1$s</string>
     <string name="rep_not_configured">Сервер отчётов не настроен</string>
@@ -120,4 +120,36 @@
     <string name="rep_err_other">Ошибка сети</string>
     <string name="btn_send_server">Отправить на сервер</string>
     <string name="btn_send_log">Отправить журнал</string>
+    <!-- Обновление из раздачи (0.5.0) -->
+    <string name="dev_state">Отчёты — %1$s\nОбновления — %2$s</string>
+    <string name="upd_state_none">не настроены</string>
+    <string name="upd_state_set">раздача %1$s</string>
+    <string name="upd_button">Обновить</string>
+    <string name="upd_title">Обновление</string>
+    <string name="upd_installed">Установлена: %1$s (%2$d)</string>
+    <string name="upd_not_configured">Адрес раздачи не настроен: в «Сервер разработки» отсканируйте QR «SIGNA-DEV|…» со страницы раздачи.</string>
+    <string name="upd_checking">Проверка…</string>
+    <string name="upd_available">Доступна %1$s</string>
+    <string name="upd_size_mb">%1$s МБ</string>
+    <string name="upd_up_to_date">Установлена последняя версия (на сервере %1$s, %2$d)</string>
+    <string name="upd_install">Скачать и установить</string>
+    <string name="upd_cancel">Отмена</string>
+    <string name="upd_recheck">Проверить снова</string>
+    <string name="upd_downloading">Загрузка %1$s / %2$s МБ (%3$d%%)</string>
+    <string name="upd_installing">Файл проверен (размер и SHA-256 совпали). Установка…</string>
+    <string name="upd_confirm">Подтвердите установку в окне системы</string>
+    <string name="upd_installed_ok">Установлено</string>
+    <string name="upd_install_cancelled">Установка отменена</string>
+    <string name="upd_install_failed">Установка не удалась: %1$s %2$s</string>
+    <string name="upd_need_permission">Нужно разрешение: в открывшихся настройках включите «Разрешить установку из этого источника» и вернитесь назад — установка продолжится.</string>
+    <string name="upd_permission_denied">Разрешение на установку не дано — без него обновить нельзя.</string>
+    <string name="upd_no_settings">Не удалось открыть настройки: разрешите установку неизвестных приложений для «Signa» вручную.</string>
+    <string name="upd_err_404">На сервере нет version.json (404): неверный адрес раздачи или токен</string>
+    <string name="upd_err_http">Сервер раздачи ответил HTTP %1$d</string>
+    <string name="upd_err_json">version.json на сервере повреждён или неполный</string>
+    <string name="upd_err_size">Размер скачанного файла не совпал с version.json — файл удалён, установка отменена</string>
+    <string name="upd_err_sha">Контрольная сумма SHA-256 не совпала — файл удалён, установка отменена</string>
+    <string name="upd_err_storage">Не удалось сохранить файл: мало места?</string>
+    <string name="upd_err_cancelled">Загрузка отменена</string>
+    <string name="upd_banner">Доступна новая версия %1$s — Обновить</string>
 </resources>

@@ -6,6 +6,8 @@
     <!-- Отправка отчётов на сервер разработчика (0.4.0) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Обновление из раздачи разработчика (0.5.0): установка APK сессией PackageInstaller -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Камера не обязательна: ТСД без камеры тоже ставят пробник (сканер — аппаратный) -->
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -54,6 +56,15 @@
             android:name=".ui.ReportServerActivity"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+
+        <activity
+            android:name=".ui.UpdateActivity"
+            android:screenOrientation="portrait" />
+
+        <!-- Итог сессии PackageInstaller: только явный PendingIntent своего процесса (exported=false) -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
 
         <!-- Выбор языка приложения на API < 33: AppCompat хранит его сам -->
         <service
