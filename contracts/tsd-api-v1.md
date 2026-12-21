@@ -34,13 +34,15 @@ X-Signa-Sig:    base64(ECDSA_P256_SHA256( METHOD \n PATH?QUERY \n SEQ \n hex(sha
 | `replay` | 401 | seq уже был или старше окна 64 |
 | `device_unknown` | 401 | устройства нет в базе |
 | `device_disabled` | 403 | устройство отключено в панели |
-| `forbidden` | 403 | действие не по роли (в отказах сканов) |
+| `forbidden` | 403 | действие не по роли или запрещено настройкой (в отказах сканов; `message_key` — `err.forbidden` или `err.manual_qty_forbidden`) |
 | `not_found` | 404 | задание, строка, товар, штрихкод (`args.what`) |
 | `pairing_expired` | 410 | код подключения неверный, истёк или уже использован другим ключом |
 | `task_taken` | 409 | задание с одним исполнителем занято другим ТСД |
 | `task_closed` | 409 | задание завершено (`args.status`) |
 | `task_cancelled` | 409 | задание отменено |
 | `task_changed` | 409 | (зарезервирован: изменение задания в источнике) |
+| `shortage_forbidden` | 409 | `finish`: есть недостача, а настройка операции «Недобор» — запретить завершение (`args.lines` — товаров с недостачей); задание остаётся открытым |
+| `foreign_forbidden` | — | в `rejected`: товар не из задания, а настройка «Товар не из задания» — запретить |
 | `barcode_taken` | 409 | штрихкод принадлежит другому товару (`args.item`) |
 | `validation` | 400 | неверный запрос (`args.what`, `args.field`) или код не прошёл фильтр |
 | `too_many` | 429 | больше 10 неудачных `pair` за минуту с адреса |
@@ -49,7 +51,7 @@ X-Signa-Sig:    base64(ECDSA_P256_SHA256( METHOD \n PATH?QUERY \n SEQ \n hex(sha
 | `internal` | 500 | ошибка службы (подробности — в журнале службы) |
 | `license_exceeded` | — | (лицензии — позже) |
 
-Коды, которые встречаются только в `rejected` ответа на сканы: `duplicate`, `marking_duplicate`, `undo_not_found`, `undo_foreign`, `undo_invalid`, `undo_already`, плюс `validation`, `not_found`, `forbidden`, `task_closed`, `task_cancelled`.
+Коды, которые встречаются только в `rejected` ответа на сканы: `duplicate`, `marking_duplicate`, `undo_not_found`, `undo_foreign`, `undo_invalid`, `undo_already`, `foreign_forbidden`, плюс `validation`, `not_found`, `forbidden`, `task_closed`, `task_cancelled`.
 
 ## Методы
 
@@ -88,6 +90,15 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 ```
 - Строка, изменённая позже, приходит снова в последнем состоянии; удаление — `deleted: true`.
 - Настройка без строки в `settings` — значение по умолчанию. `warehouse.timezone` по умолчанию `Asia/Tashkent`; `tsd.show_plan_default` (true/false) по умолчанию `false`.
+- Настройки операции (этап 4b, панель «Настройки»): `scope = "op:<вид задания>"`, значение — строка JSON. Сейчас в панели только `op:inventory`:
+
+| `key` | Значения | По умолчанию (инвентаризация) | Что делает |
+|---|---|---|---|
+| `manual_qty` | `forbid` / `senior` / `all` | `senior` | кто может `set_qty`: никто / `senior` и `admin` / все |
+| `shortage` | `allow` / `forbid` | `allow` | `forbid` — `finish` при недостаче отклоняется (`shortage_forbidden`) |
+| `foreign` | `forbid` / `warn` | `warn` | `forbid` — скан или правка товара не из задания отклоняются (`foreign_forbidden`); `warn` — принимаются, новая строка |
+
+  Незнакомое значение — по умолчанию. Те же значения — в `task.settings` полного задания (`manual_qty`, `shortage`, `foreign`); `task.settings` в `take` — снимок, ТСД берёт настройки из sync.
 - Пользователи (панель «Пользователи»): `role` — `picker` (кладовщик), `senior`, `admin`; `pin_hash` — PBKDF2-HMAC-SHA256 `pbkdf2$<итераций>$<соль base64>$<хеш base64>` (PIN 4–6 цифр, ТСД проверяет без сети); `badge_hash` — SHA-256 hex кода бейджа (без пробелов по краям). Отключённый в панели пользователь приходит с `deleted: true`.
 - Задание в sync — только заголовок; строки — в `take`. Факты в sync не приходят.
 
@@ -98,7 +109,8 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 | `POST /api/v1/tasks/{uuid}/take` | `{ user? }` → полное задание (ниже). Повтор тем же ТСД — можно. `task_taken`, если исполнитель один и задание занято; `task_closed` / `task_cancelled` |
 | `POST /api/v1/tasks/{uuid}/release` | выйти не завершив → `{ uuid, status }`; если исполнителей не осталось — `paused` |
 | `GET /api/v1/tasks/{uuid}?version=<n>` | полное задание; если версия та же — `{ uuid, version, status, unchanged: true }` |
-| `POST /api/v1/tasks/{uuid}/finish` | `{ uuid, user?, confirmed_discrepancies: [line id] }` → `{ uuid, status, finished_at, lines: [{ line, plan, fact }] }`; результат ложится в `outbox`; повтор с тем же uuid — тот же ответ; другим uuid — `task_closed` |
+| `GET /api/v1/tasks/{uuid}/discrepancies?user=` | сводка расхождений (этап 4b) — ниже |
+| `POST /api/v1/tasks/{uuid}/finish` | `{ uuid, user?, confirmed_discrepancies: [line id] }` → `{ uuid, status, finished_at, lines: [{ line, plan, fact }] }`; результат ложится в `outbox`; повтор с тем же uuid — тот же ответ; другим uuid — `task_closed`. Настройка «Недобор: запретить» и есть недостача — `shortage_forbidden` (409). `confirmed_discrepancies` — строки, которые кладовщик подтвердил на сводке; служба их сохраняет (`task_line.confirmed_*`, `audit_log task.finish`), но не требует: при нескольких исполнителях факт мог измениться после сводки |
 | `POST /api/v1/collections` | документ «Сбор ШК», созданный на ТСД: `{ uuid, number? }` → полное задание вида `collect`; идемпотентно по uuid |
 
 Полное задание:
@@ -115,6 +127,19 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 }
 ```
 - `plan` в строке есть, только если `settings.show_plan = true` (у инвентаризации по умолчанию — слепой пересчёт). Строка с `package: null` — в базовых единицах.
+- `lines[].added: true` — строка добавлена сканом («товар не из задания»: нет плана и строки документа); у строк документа поля нет.
+
+Сводка расхождений (`GET /tasks/{uuid}/discrepancies`) — ТСД запрашивает её после «Завершить», поэтому план в ней есть **и при `show_plan = false`**; запрос пишется в `audit_log` (`task.summary`, ТСД и `user`) и виден в истории задания в панели:
+```json
+{ "uuid": "…", "status": "in_progress", "version": 3, "shortage": "forbid", "foreign": "warn", "blocked": "err.shortage_forbidden",
+  "total": 24, "matched": 21,
+  "lines": [{ "item": 501, "kind": "shortage", "plan": "5", "fact": "1", "lines": [991] },
+            { "item": 502, "kind": "surplus",  "plan": "10", "fact": "12", "lines": [992, 993] },
+            { "item": 503, "kind": "foreign",  "fact": "2", "lines": [994] }] }
+```
+- По товару в базовых единицах (строки товара по упаковкам сложены с коэффициентом); `lines` — id строк товара, их ТСД присылает в `confirmed_discrepancies`.
+- `kind`: `shortage` (факт < плана), `surplus` (факт > плана), `foreign` (все строки товара добавлены сканом и факт > 0). Строка документа без плана расхождением не считается.
+- `total` — товаров из документа, `matched` — из них без расхождения; `blocked` — `message_key`, если завершение запрещено настройкой (иначе поля нет).
 - Настройки задания: `task.settings` поверх значений по умолчанию вида задания.
 
 ### Сканы
@@ -124,8 +149,8 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
   { "uuid": "…", "seq": 1041, "kind": "scan", "task": "…", "user": "…",
     "raw": "0104780000005019215Fh3kQ\u001d93EE07", "code_type": "datamatrix", "qty": "1", "t": "2026-12-21T12:15:02.120+03:00" },
   { "uuid": "…", "seq": 1042, "kind": "undo", "undo_of": "<uuid события 1041>", "task": "…", "t": "…" },
-  { "uuid": "…", "seq": 1043, "kind": "set_qty", "task": "…", "line": 991, "qty": "7", "user": "…", "t": "…" },
-  { "uuid": "…", "seq": 1044, "kind": "reset_line", "task": "…", "line": 991, "user": "<старший>", "t": "…" }
+  { "uuid": "…", "seq": 1043, "kind": "set_qty", "task": "…", "line": 991, "item": 501, "qty": "7", "user": "…", "t": "…" },
+  { "uuid": "…", "seq": 1044, "kind": "reset_line", "task": "…", "item": 503, "user": "…", "t": "…" }
 ]}
 ```
 Ответ:
@@ -143,7 +168,8 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 - Код не из справочника — скан принят, uuid в `without_item`, код — в «Штрихкодах без товара». Код не прошёл фильтр — `validation` с причиной в `message_key`.
 - Строка для скана: та же упаковка → строка в штуках (`qty × коэффициент`) → новая строка без плана (инвентаризация, товар не из задания).
 - `t` — время ТСД со смещением; хранится момент UTC и отдельно смещение ТСД; без смещения — UTC.
-- Виды событий: `scan`, `set_qty` (абсолютное значение строки), `reset_line` (= 0, только `senior`/`admin`), `undo` (`undo_of`: своё событие `scan`/`set_qty`/`reset_line`, один раз). Факт строки = последняя действующая правка + действующие сканы после неё по порядку прихода. Правила — ADR-0007 §3–4.
+- Виды событий: `scan`, `set_qty` (абсолютное значение строки; кто может — настройка `manual_qty`, по умолчанию `senior`/`admin`), `reset_line` (= 0, **любой пользователь**, этап 4b), `undo` (`undo_of`: своё событие `scan`/`set_qty`/`reset_line`, один раз). Факт строки = последняя действующая правка + действующие сканы после неё по порядку прихода. Правила — ADR-0007 §3–4.
+- `set_qty` / `reset_line`: строка — по `line`; если `line` нет (строка добавлена на ТСД, id службы ТСД ещё не знает) — по `item`: строка товара в базовых единицах, а если её нет — новая строка «не из задания» (по настройке `foreign`). Кто и с какого ТСД правил — `scan_event` (`user_id`, `device_id`, время) и «История правок» на странице задания в панели.
 - Задание `finished` и т. п. — `task_closed`; сканы в `new` / `in_progress` / `paused` принимаются.
 
 ### Справочные
@@ -162,6 +188,10 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 
 ## Бюджеты
 p95 ≤ 100 мс на любой метод при 100 ТСД; пачка 500 сканов ≤ 1 с; `take` задания на 300 строк ≤ 300 мс. Замеры — `docs/reports/stage-3.md`.
+
+## Изменения на этапе 4b
+Добавлено: настройки операции `op:inventory` (`manual_qty`, `shortage`, `foreign`) в sync base и в `task.settings`; `lines[].added`; `GET /tasks/{uuid}/discrepancies`; у `set_qty`/`reset_line` — поле `item` (строка по товару, если нет `line`); коды `shortage_forbidden`, `foreign_forbidden`, ключ `err.manual_qty_forbidden`.
+Смысл изменён (ТСД этих событий ещё не отправляли): `reset_line` — любой пользователь (было: только `senior`/`admin`); `set_qty` — по настройке `manual_qty` (было: любой); значение `task.settings.foreign` — `warn`/`forbid` (было `allow`/`forbid`; ТСД 0.2.0 его не читал). Подтверждения старшего при завершении нет (решение владельца): ни поля, ни кода.
 
 ## Изменения на этапе 4
 Поля добавлены: `users[].badge_hash`; настройка `tsd.show_plan_default` в `settings` (панель «Настройки»). `settings.show_plan` задания = своё значение задания (панель, колонка Excel «Показывать план») или эта настройка; при её изменении версия открытых инвентаризаций без своего значения растёт.
