@@ -133,8 +133,13 @@ public sealed class Pairing
     /// <summary>
     /// Адреса службы для QR: адрес, по которому открыта панель (если это не localhost), затем IPv4 адреса сетевых
     /// интерфейсов — сначала локальная сеть, потом VPN (100.64/10). ТСД пробует их по порядку. Не больше четырёх.
+    /// Панель, открытая через localhost (ярлык «Signa» в меню «Пуск»), получает только адреса интерфейсов.
     /// </summary>
-    public static IReadOnlyList<string> ServiceHosts(string? panelHost, int apiPort)
+    public static IReadOnlyList<string> ServiceHosts(string? panelHost, int apiPort) =>
+        LanHosts(panelHost).Select(h => h + ":" + apiPort).ToList();
+
+    /// <summary>То же без порта: для QR скачивания приложения с порта панели.</summary>
+    public static IReadOnlyList<string> LanHosts(string? panelHost)
     {
         var list = new List<string>();
         if (!string.IsNullOrEmpty(panelHost) && !panelHost.Equals("localhost", StringComparison.OrdinalIgnoreCase)
@@ -159,7 +164,7 @@ public sealed class Pairing
             var s = ip.ToString();
             if (!list.Contains(s)) list.Add(s);
         }
-        return list.Take(4).Select(h => h + ":" + apiPort).ToList();
+        return list.Take(4).ToList();
     }
 
     private static int Rank(IPAddress ip)

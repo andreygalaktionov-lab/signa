@@ -615,4 +615,19 @@
   <data name="tasks.col.package" xml:space="preserve">
     <value>Package</value>
   </data>
+  <data name="dev.app.title" xml:space="preserve">
+    <value>TSD app</value>
+  </data>
+  <data name="dev.app.hint" xml:space="preserve">
+    <value>Scan the QR with the camera of a TSD or phone on the same network: the app downloads straight from this computer, no internet needed. Allow installing from unknown sources, then open Signa and pair the TSD with the "Pair a terminal" button above.</value>
+  </data>
+  <data name="dev.app.download" xml:space="preserve">
+    <value>Download the app</value>
+  </data>
+  <data name="dev.app.version" xml:space="preserve">
+    <value>Version {0}, {1} MB</value>
+  </data>
+  <data name="dev.app.missing" xml:space="preserve">
+    <value>The TSD app file was not found in the service folder (app\signa-tsd.apk). Run the Signa setup again: it restores the file, data is kept.</value>
+  </data>
 </root>

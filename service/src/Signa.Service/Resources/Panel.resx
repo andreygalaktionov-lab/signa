@@ -615,4 +615,19 @@
   <data name="tasks.col.package" xml:space="preserve">
     <value>Упаковка</value>
   </data>
+  <data name="dev.app.title" xml:space="preserve">
+    <value>Приложение для ТСД</value>
+  </data>
+  <data name="dev.app.hint" xml:space="preserve">
+    <value>Отсканируйте QR камерой ТСД или телефона, подключённого к той же сети: приложение скачается прямо с этого компьютера, интернет не нужен. При установке разрешите установку из неизвестных источников, затем откройте Signa и подключите ТСД кнопкой «Подключить ТСД» выше.</value>
+  </data>
+  <data name="dev.app.download" xml:space="preserve">
+    <value>Скачать приложение</value>
+  </data>
+  <data name="dev.app.version" xml:space="preserve">
+    <value>Версия {0}, {1} МБ</value>
+  </data>
+  <data name="dev.app.missing" xml:space="preserve">
+    <value>Файл приложения для ТСД не найден в папке службы (app\signa-tsd.apk). Запустите установщик Signa ещё раз — он вернёт файл, данные не пострадают.</value>
+  </data>
 </root>

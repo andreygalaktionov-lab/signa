@@ -65,6 +65,7 @@ public static class PanelEndpoints
         ExchangePages.Map(g);
         DevicesPages.Map(g);
         UsersPages.Map(g);
+        AppDownload.Map(g);
         foreach (var (slug, key) in Sections.Where(s => s.Key is not ("exchange" or "tasks" or "devices" or "settings" or "users")))
         {
             g.MapGet("/" + slug, async (HttpContext http, HealthService health, SignaOptions options) =>
