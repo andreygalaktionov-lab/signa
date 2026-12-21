@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Signa.Data/Signa.Data.csproj" />
+    <Project Path="src/Signa.Service/Signa.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Signa.Tests/Signa.Tests.csproj" />
+  </Folder>
+</Solution>
