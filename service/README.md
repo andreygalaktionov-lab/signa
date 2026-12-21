@@ -6,6 +6,7 @@
 |---|---|
 | `src/Signa.Service` | ASP.NET Core: служба Windows / консоль, Kestrel, `/health`, панель (`Panel/`, тексты — `Resources/Panel*.resx`) |
 | `src/Signa.Data` | Npgsql + Dapper: встроенный PostgreSQL (`Postgres/`), миграции (`Migrations/`, SQL — `Migrations/Sql/NNNN_имя.sql`) |
+| `src/Signa.Exchange` | Обмен через Excel (`contracts/excel-v1.md`): проверка штрихкодов (`Codes/`), чтение xlsx/csv (`Excel/`), загрузка (`Import/`), выгрузки и шаблоны (`Export/`), тексты файлов — `Resources/Excel*.resx` |
 | `tests/Signa.Tests` | xUnit на нативном PostgreSQL (initdb во временную папку, ADR-0002) |
 
 ## Бинарники PostgreSQL
@@ -46,7 +47,7 @@ sc.exe start Signa
 
 | Ключ | По умолчанию | Зачем |
 |---|---|---|
-| `Signa:DataRoot` | пусто = `%ProgramData%\Signa` | кластер (`pgdata`), `logs`, `backups`, `secrets` (пароль PostgreSQL, сертификат) |
+| `Signa:DataRoot` | пусто = `%ProgramData%\Signa` | кластер (`pgdata`), `logs`, `backups`, `secrets` (пароль PostgreSQL, сертификат), `inbox` (загруженные файлы Excel по хешу, хранятся 30 дней) |
 | `Signa:PanelPort` | 7080 | панель, HTTP, только локальная сеть: с публичных адресов — 403 (ADR-0005 п. 4) |
 | `Signa:ApiPort` | 7443 | API ТСД, HTTPS с самоподписанным сертификатом; только этот порт можно открывать наружу |
 | `Signa:DefaultLanguage` | `ru` | язык панели по умолчанию (выбирается в установщике, ADR-0003) |
