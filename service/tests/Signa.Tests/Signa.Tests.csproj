@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\Signa.Service\Signa.Service.csproj" />
     <ProjectReference Include="..\..\src\Signa.Data\Signa.Data.csproj" />
     <ProjectReference Include="..\..\src\Signa.Exchange\Signa.Exchange.csproj" />
+    <ProjectReference Include="..\..\src\Signa.Emulator\Signa.Emulator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

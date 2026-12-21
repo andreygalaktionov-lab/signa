@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Эмулятор ТСД: реализует contracts/tsd-api-v1.md независимо от службы (свои подпись, очередь, курсоры). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+</Project>
