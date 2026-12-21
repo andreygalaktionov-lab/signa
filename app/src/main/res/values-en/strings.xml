@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+
+    <string name="login_title">Enter PIN</string>
+    <string name="login_subtitle">or scan your badge</string>
+    <string name="key_erase">Erase</string>
+    <string name="key_enter">Sign in</string>
+    <string name="login_wrong_pin">Wrong PIN</string>
+    <string name="login_unknown_badge">Badge not found</string>
+    <string name="login_checking">Checking…</string>
+    <string name="server_demo">Demo mode, no server · PIN 1234</string>
+    <string name="version_fmt">v%1$s</string>
+
+    <string name="ops_title">Operations</string>
+    <string name="op_inventory">Inventory</string>
+    <string name="op_inventory_desc">Count stock in the warehouse</string>
+    <string name="op_collect">Barcode collection</string>
+    <string name="op_collect_desc">Item barcodes into the catalog</string>
+    <string name="ops_hint">Press 1 or 2 on the keypad. Scanning an item opens the selected operation.</string>
+    <string name="sync_pending_fmt">Unsent: %1$d · demo, no server</string>
+    <string name="logout">Sign out</string>
+    <string name="menu_text_size">Text size</string>
+    <string name="menu_debug">Measurements</string>
+    <string name="menu_undo">Undo last scan</string>
+    <string name="menu_reset_demo">Reset demo data</string>
+    <string name="text_size_s">Small</string>
+    <string name="text_size_m">Normal</string>
+    <string name="text_size_l">Large</string>
+    <string name="text_size_xl">Extra large</string>
+
+    <string name="last_accepted_fmt">+%1$d accepted</string>
+    <string name="last_counted_fmt">Counted %1$d of %2$d</string>
+    <string name="last_counted_noplan_fmt">Counted %1$d</string>
+    <string name="last_foreign">Item not in the task — added</string>
+    <string name="last_dup">Repeated marking code — not counted</string>
+    <string name="last_dup_hint">One mark is one pack. Scan the next one.</string>
+    <string name="last_not_found">Barcode not found</string>
+    <string name="last_not_found_hint">Saved to “No item”</string>
+    <string name="last_rejected_fmt">Rejected: %1$s</string>
+    <string name="last_undone">Scan undone</string>
+    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="nothing_to_undo">Nothing to undo</string>
+    <string name="last_empty">Scan an item</string>
+    <string name="last_empty_hint">Scanner trigger or camera</string>
+    <string name="persist_error_fmt">Scan not saved: %1$s. Scan again.</string>
+
+    <string name="reason_empty">empty code</string>
+    <string name="reason_empty_hint">The scanner sent no data. Scan again.</string>
+    <string name="reason_qr">QR code</string>
+    <string name="reason_qr_hint">A QR on a package is almost always a link to a site or promo. Find the item barcode next to it.</string>
+    <string name="reason_url">QR with a link</string>
+    <string name="reason_url_hint">This is a website link, not an item code. Find the barcode below it on the package.</string>
+    <string name="reason_text">text, not a code</string>
+    <string name="reason_text_hint">The code has spaces or letters — it is not an item barcode.</string>
+    <string name="reason_check_digit">wrong check digit</string>
+    <string name="reason_check_digit_hint">The barcode was misread. Scan again.</string>
+    <string name="reason_length">wrong length</string>
+    <string name="reason_length_hint">The code is cut off or not an item barcode. Scan again.</string>
+    <string name="reason_not_gs1">not a marking code</string>
+    <string name="reason_not_gs1_hint">A DataMatrix without GTIN is not a marking code. Find the item barcode.</string>
+    <string name="reason_sscc">box code (SSCC)</string>
+    <string name="reason_sscc_hint">This is a logistics code of a box or pallet. Scan the item itself.</string>
+    <string name="reason_type">code type not allowed</string>
+    <string name="reason_type_hint">Scan an item barcode: EAN, Code128 or DataMatrix.</string>
+    <string name="warn_internal_store">Store-internal code: not unique across stores.</string>
+
+    <string name="stat_positions">Lines</string>
+    <string name="stat_pieces">Pieces</string>
+    <string name="stat_no_item">No item</string>
+    <string name="list_item_fmt">Item · %1$s ▾</string>
+    <string name="sort_plan">by plan</string>
+    <string name="sort_name">by name</string>
+    <string name="sort_todo">uncounted first</string>
+    <string name="list_fact_plan">Count / plan</string>
+    <string name="list_fact">Count</string>
+    <string name="btn_find">Find item</string>
+    <string name="btn_finish">Finish</string>
+    <string name="find_hint">Name, SKU or barcode</string>
+    <string name="find_none">Nothing found</string>
+    <string name="find_title">Find item</string>
+    <string name="finish_title">Finish the inventory?</string>
+    <string name="finish_summary_fmt">Lines counted: %1$d of %2$d\nPieces: %3$d\nLines with discrepancy: %4$d\nNo item: %5$d</string>
+    <string name="task_finished_title">Inventory finished</string>
+    <string name="task_finished_msg">The result is waiting to be sent to the server. Start the demo inventory again?</string>
+    <string name="btn_restart_demo">Start again</string>
+
+    <string name="stat_codes">Codes</string>
+    <string name="stat_with_item">With item</string>
+    <string name="collect_section_items">Items</string>
+    <string name="collect_section_unbound">No item — go to the file as is</string>
+    <string name="collect_known_fmt">Already linked: %1$s</string>
+    <string name="collect_unbound_added">New code — added to “No item”</string>
+    <string name="collect_empty">Scan item barcodes</string>
+    <string name="btn_finish_send">Finish and send</string>
+    <string name="collect_finish_title">Finish collection?</string>
+    <string name="collect_finish_msg_fmt">Codes: %1$d, without item: %2$d. The list goes to the server once connected.</string>
+
+    <string name="cam_title">Camera</string>
+    <string name="cam_single">Single</string>
+    <string name="cam_group">Group</string>
+    <string name="cam_torch">Torch</string>
+    <string name="cam_progress_fmt">%1$d of %2$d</string>
+    <string name="cam_hint_group">Move the camera over DataMatrix codes — codes add up across frames</string>
+    <string name="cam_hint_single">Point the frame at a barcode</string>
+    <string name="cam_reset">Reset</string>
+    <string name="cam_accept_fmt">Accept %1$d codes</string>
+    <string name="cam_no_permission">No camera access</string>
+    <string name="cam_grant">Allow</string>
+    <string name="cam_no_camera">No camera found</string>
+    <string name="cam_engine_failed_fmt">Recognition did not start: %1$s</string>
+    <string name="cam_rejected_fmt">Rejected: %1$s</string>
+
+    <string name="debug_title">Measurements</string>
+    <string name="debug_burst">Test: 2000 scans</string>
+    <string name="debug_reset_metrics">Reset measurements</string>
+    <string name="debug_share">Share</string>
+    <string name="debug_demo_reset_done">Demo data reset</string>
+    <string name="burst_running_fmt">Test: %1$d of %2$d</string>
+    <string name="burst_done">Test finished — see Measurements</string>
+</resources>

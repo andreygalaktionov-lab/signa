@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Цель касания не меньше 44dp (ТСД в перчатках — кнопки внизу 52dp). -->
+    <dimen name="touch">44dp</dimen>
+    <dimen name="button">52dp</dimen>
+    <dimen name="pad">16dp</dimen>
+    <dimen name="pad_s">8dp</dimen>
+    <dimen name="radius">10dp</dimen>
+</resources>

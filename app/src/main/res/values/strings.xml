@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Словарь интерфейса, русский (основной; нет ключа в другом языке — откат на ru, ADR-0003). -->
+<resources>
+    <string name="app_name" translatable="false">Signa</string>
+    <string name="wordmark" translatable="false">SIGNA</string>
+    <string name="lang_ru" translatable="false">RU</string>
+    <string name="lang_uz" translatable="false">UZ</string>
+    <string name="lang_en" translatable="false">EN</string>
+
+    <string name="back">Назад</string>
+    <string name="more">Ещё</string>
+    <string name="cancel">Отмена</string>
+    <string name="close">Закрыть</string>
+
+    <!-- Вход -->
+    <string name="login_title">Введите PIN</string>
+    <string name="login_subtitle">или отсканируйте свой бейдж</string>
+    <string name="key_erase">Стереть</string>
+    <string name="key_enter">Войти</string>
+    <string name="login_wrong_pin">Неверный PIN</string>
+    <string name="login_unknown_badge">Бейдж не найден</string>
+    <string name="login_checking">Проверка…</string>
+    <string name="server_demo">Демо-режим без сервера · PIN 1234</string>
+    <string name="version_fmt">v%1$s</string>
+
+    <!-- Операции -->
+    <string name="ops_title">Операции</string>
+    <string name="op_inventory">Инвентаризация</string>
+    <string name="op_inventory_desc">Пересчёт товаров на складе</string>
+    <string name="op_collect">Сбор штрихкодов</string>
+    <string name="op_collect_desc">Штрихкоды товаров в справочник</string>
+    <string name="ops_hint">Нажмите 1 или 2 на клавиатуре. Скан товара откроет выделенную операцию.</string>
+    <string name="sync_pending_fmt">Не отправлено: %1$d · демо, без сервера</string>
+    <string name="logout">Выйти</string>
+    <string name="menu_text_size">Размер текста</string>
+    <string name="menu_debug">Замеры</string>
+    <string name="menu_undo">Отменить последний скан</string>
+    <string name="menu_reset_demo">Сбросить демо-данные</string>
+    <string name="text_size_s">Мелкий</string>
+    <string name="text_size_m">Обычный</string>
+    <string name="text_size_l">Крупный</string>
+    <string name="text_size_xl">Очень крупный</string>
+
+    <!-- Последний скан -->
+    <string name="last_accepted_fmt">+%1$d принято</string>
+    <string name="last_counted_fmt">Посчитано %1$d из %2$d</string>
+    <string name="last_counted_noplan_fmt">Посчитано %1$d</string>
+    <string name="last_foreign">Товар не из задания — добавлен</string>
+    <string name="last_dup">Повтор кода маркировки — не засчитан</string>
+    <string name="last_dup_hint">Одна марка — одна пачка. Отсканируйте следующую.</string>
+    <string name="last_not_found">Штрихкод не найден</string>
+    <string name="last_not_found_hint">Код записан в «Без товара»</string>
+    <string name="last_rejected_fmt">Не принят: %1$s</string>
+    <string name="last_undone">Скан отменён</string>
+    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="nothing_to_undo">Нечего отменять</string>
+    <string name="last_empty">Отсканируйте товар</string>
+    <string name="last_empty_hint">Курок сканера или камера</string>
+    <string name="persist_error_fmt">Скан не записан: %1$s. Повторите скан.</string>
+
+    <!-- Причины отказа фильтра (ключи службы code.*) -->
+    <string name="reason_empty">пустой код</string>
+    <string name="reason_empty_hint">Сканер не прислал данных. Отсканируйте ещё раз.</string>
+    <string name="reason_qr">QR-код</string>
+    <string name="reason_qr_hint">На упаковке QR почти всегда ссылка на сайт или акцию. Найдите штрихкод товара рядом.</string>
+    <string name="reason_url">QR со ссылкой</string>
+    <string name="reason_url_hint">Это ссылка на сайт, а не код товара. Найдите на упаковке штрихкод под ним.</string>
+    <string name="reason_text">текст, а не код</string>
+    <string name="reason_text_hint">В коде пробелы или буквы — это не штрихкод товара.</string>
+    <string name="reason_check_digit">неверная контрольная цифра</string>
+    <string name="reason_check_digit_hint">Штрихкод прочитан с ошибкой. Отсканируйте ещё раз.</string>
+    <string name="reason_length">неверная длина</string>
+    <string name="reason_length_hint">Код обрезан или это не штрихкод товара. Отсканируйте ещё раз.</string>
+    <string name="reason_not_gs1">не код маркировки</string>
+    <string name="reason_not_gs1_hint">DataMatrix без GTIN — не код маркировки. Найдите штрихкод товара.</string>
+    <string name="reason_sscc">код коробки (SSCC)</string>
+    <string name="reason_sscc_hint">Это логистический код коробки или паллеты. Отсканируйте сам товар.</string>
+    <string name="reason_type">тип кода не разрешён</string>
+    <string name="reason_type_hint">Отсканируйте штрихкод товара: EAN, Code128 или DataMatrix.</string>
+    <string name="warn_internal_store">Внутренний код магазина: не уникален между магазинами.</string>
+
+    <!-- Инвентаризация -->
+    <string name="stat_positions">Позиций</string>
+    <string name="stat_pieces">Штук</string>
+    <string name="stat_no_item">Без товара</string>
+    <string name="list_item_fmt">Товар · %1$s ▾</string>
+    <string name="sort_plan">по плану</string>
+    <string name="sort_name">по названию</string>
+    <string name="sort_todo">сначала несчитанные</string>
+    <string name="list_fact_plan">Факт / план</string>
+    <string name="list_fact">Факт</string>
+    <string name="btn_find">Найти товар</string>
+    <string name="btn_finish">Завершить</string>
+    <string name="find_hint">Название, артикул или штрихкод</string>
+    <string name="find_none">Ничего не найдено</string>
+    <string name="find_title">Найти товар</string>
+    <string name="finish_title">Завершить инвентаризацию?</string>
+    <string name="finish_summary_fmt">Позиций посчитано: %1$d из %2$d\nШтук: %3$d\nСтрок с расхождением: %4$d\nБез товара: %5$d</string>
+    <string name="task_finished_title">Инвентаризация завершена</string>
+    <string name="task_finished_msg">Результат ждёт отправки на сервер. Начать демо-инвентаризацию заново?</string>
+    <string name="btn_restart_demo">Начать заново</string>
+
+    <!-- Сбор штрихкодов -->
+    <string name="stat_codes">Кодов</string>
+    <string name="stat_with_item">С товаром</string>
+    <string name="collect_section_items">Товары</string>
+    <string name="collect_section_unbound">Без товара — уйдут в файл как есть</string>
+    <string name="collect_known_fmt">Уже привязан: %1$s</string>
+    <string name="collect_unbound_added">Новый код — в список «Без товара»</string>
+    <string name="collect_empty">Отсканируйте штрихкоды товаров</string>
+    <string name="btn_finish_send">Завершить и отправить</string>
+    <string name="collect_finish_title">Завершить сбор?</string>
+    <string name="collect_finish_msg_fmt">Кодов: %1$d, из них без товара: %2$d. Список уйдёт на сервер при подключении.</string>
+
+    <!-- Камера -->
+    <string name="cam_title">Камера</string>
+    <string name="cam_single">Один</string>
+    <string name="cam_group">Группа</string>
+    <string name="cam_torch">Фонарь</string>
+    <string name="cam_progress_fmt">%1$d из %2$d</string>
+    <string name="cam_hint_group">Ведите камерой над кодами DataMatrix — коды копятся по кадрам</string>
+    <string name="cam_hint_single">Наведите рамку на штрихкод</string>
+    <string name="cam_reset">Сброс</string>
+    <string name="cam_accept_fmt">Принять %1$d кодов</string>
+    <string name="cam_no_permission">Нет доступа к камере</string>
+    <string name="cam_grant">Разрешить</string>
+    <string name="cam_no_camera">Камера не найдена</string>
+    <string name="cam_engine_failed_fmt">Распознавание не запустилось: %1$s</string>
+    <string name="cam_rejected_fmt">Не принят: %1$s</string>
+
+    <!-- Замеры -->
+    <string name="debug_title">Замеры</string>
+    <string name="debug_burst">Тест: 2000 сканов</string>
+    <string name="debug_reset_metrics">Сбросить замеры</string>
+    <string name="debug_share">Поделиться</string>
+    <string name="debug_demo_reset_done">Демо-данные сброшены</string>
+    <string name="burst_running_fmt">Тест: %1$d из %2$d</string>
+    <string name="burst_done">Тест закончен — результаты в «Замерах»</string>
+</resources>

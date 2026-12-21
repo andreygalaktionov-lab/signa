@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Палитра макетов (утверждены владельцем). Красный — только линия скана камеры и знак. -->
+<resources>
+    <color name="ink">#12161C</color>
+    <color name="ink_2">#5B6470</color>
+    <color name="grey">#9AA1AC</color>
+    <color name="line">#E3E6EB</color>
+    <color name="surface">#F5F6F8</color>
+    <color name="white">#FFFFFF</color>
+    <color name="navy">#0D0158</color>
+    <color name="navy_sub">#B9B5DA</color>
+    <color name="blue">#3493E1</color>
+    <color name="blue_bg">#EEF6FD</color>
+    <color name="green">#1F7A45</color>
+    <color name="green_bg">#EFF8F2</color>
+    <color name="amber">#9A5B00</color>
+    <color name="amber_bg">#FFF3DC</color>
+    <color name="amber_line">#F0C987</color>
+    <color name="red">#E5242B</color>
+    <color name="cam_bg">#07022E</color>
+    <color name="cam_panel">#140B4A</color>
+    <color name="cam_text_2">#A9A6C9</color>
+</resources>

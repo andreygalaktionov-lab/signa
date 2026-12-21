@@ -1,0 +1,1102 @@
+{
+ "_": "Разбор кодов (ARCH-APP §2.2, rules-scenarios/parse): сырая строка → вид в сборке (kind: sscc / kigu / unknown), вид кода (type: sscc / km / ean / upc / itf / weight / unknown — PLAT-1), SSCC, GTIN, серийный, криптохвост, штрихкод товара, партия (AI 10), годен до (AI 17), вес (AI 310x или весовой EAN-13 по правилу weight_rules), ошибка, показ с ⟨GS⟩. pytest — gs1.parse_code, vitest — lib/gs1.ts parseGs1. Подстановки — как в сценариях правил. weight_rules — правила весового EAN-13 из данных (префикс, позиция кода, длина, позиция веса, длина, делитель), как weight_rules схемы Б.",
+ "weight_rules": [
+  [
+   "20",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "21",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "22",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "23",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "24",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "25",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "26",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "27",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "28",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ],
+  [
+   "29",
+   3,
+   5,
+   8,
+   5,
+   1000
+  ]
+ ],
+ "cases": [
+  {
+   "raw": "{S1}",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "046087650000000011",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": true,
+    "error": null,
+    "display": "00046087650000000011",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{S1x}",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "046087650000000010",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": false,
+    "error": "bad_check",
+    "display": "00046087650000000010",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{SSCC1}",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "bad_format",
+    "display": "046087650000000011",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "(00){SSCC2}",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "046087650000000028",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": true,
+    "error": null,
+    "display": "(00)046087650000000028",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "]C1{S3}",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "046087650000000035",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": true,
+    "error": null,
+    "display": "00046087650000000035",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "00123",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "123",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": false,
+    "error": "bad_sscc_length",
+    "display": "00123",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{K:04601234567890:SER0000000001}",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "SER0000000001",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "010460123456789021SER0000000001⟨GS⟩91ABCD⟨GS⟩92ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{k:04601234567890:ABC}",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "ABC",
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "010460123456789021ABC",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "]d2{K:04607770000031:5ABC}",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04607770000031",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104607770000031215ABC⟨GS⟩91ABCD⟨GS⟩92ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890215ABC~91EE10~92abcd",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩91EE10⟨GS⟩92abcd",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890215ABC|93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890215ABC<GS>93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890215ABC⟨GS⟩93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890215ABC\\x1d93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{GS}0104601234567890215ABC{GS}{GS}93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "⟨GS⟩0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "è0104601234567890215ABC{GS}93Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "0104601234567890215ABC⟨GS⟩93Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "(01)04601234567890(21)5ABC(93)Ab12",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "(01)04601234567890(21)5ABC(93)Ab12",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "010460123456789021",
+   "expect": {
+    "kind": "kigu",
+    "sscc": null,
+    "gtin": "04601234567890",
+    "serial": "",
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": null,
+    "display": "010460123456789021",
+    "type": "km",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "0104601234567890",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "bad_format",
+    "display": "0104601234567890",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "HELLO_WORLD",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "bad_format",
+    "display": "HELLO_WORLD",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "empty",
+    "display": "",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "   ",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "empty",
+    "display": "   ",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "{GS}",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "empty",
+    "display": "⟨GS⟩",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "9912345",
+   "expect": {
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "error": "bad_format",
+    "display": "9912345",
+    "type": "unknown",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "raw": "00ABCDEFGHIJKLMNOPQR",
+   "expect": {
+    "kind": "sscc",
+    "sscc": "ABCDEFGHIJKLMNOPQR",
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": false,
+    "error": "bad_sscc_length",
+    "display": "00ABCDEFGHIJKLMNOPQR",
+    "type": "sscc",
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null
+   }
+  },
+  {
+   "_": "PLAT-1: КМ ЧЗ с GS и криптохвостом 91/92",
+   "raw": "0104601234567893215ABCDEFGHIJKL{GS}91EE10{GS}92abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR",
+   "expect": {
+    "kind": "kigu",
+    "type": "km",
+    "gtin": "04601234567893",
+    "serial": "5ABCDEFGHIJKL",
+    "has_crypto": true,
+    "error": null,
+    "sscc": null,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "0104601234567893215ABCDEFGHIJKL⟨GS⟩91EE10⟨GS⟩92abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR"
+   }
+  },
+  {
+   "_": "PLAT-1: КМ ЧЗ без GS с криптохвостом — серийный до GS (как сервер); GS по шаблонам возвращает слой ввода (lib/input.ts resolveGs) до разбора",
+   "raw": "0104601234567893215ABCDEFGHIJKL91EE1092abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR",
+   "expect": {
+    "kind": "kigu",
+    "type": "km",
+    "gtin": "04601234567893",
+    "serial": "5ABCDEFGHIJKL91EE1092abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR",
+    "has_crypto": false,
+    "error": null,
+    "sscc": null,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "0104601234567893215ABCDEFGHIJKL91EE1092abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR"
+   }
+  },
+  {
+   "_": "PLAT-1: КМ с партией и сроком после GS",
+   "raw": "0104601234567893215ABC{GS}93Ab12{GS}17261231{GS}10LOT42",
+   "expect": {
+    "kind": "kigu",
+    "type": "km",
+    "gtin": "04601234567893",
+    "serial": "5ABC",
+    "has_crypto": true,
+    "batch": "LOT42",
+    "expiry": "261231",
+    "error": null,
+    "sscc": null,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "weight": null,
+    "plu": null,
+    "display": "0104601234567893215ABC⟨GS⟩93Ab12⟨GS⟩17261231⟨GS⟩10LOT42"
+   }
+  },
+  {
+   "_": "PLAT-1: «(00) …» с пробелом",
+   "raw": "(00) 046087650000000028",
+   "expect": {
+    "kind": "sscc",
+    "type": "sscc",
+    "sscc": "046087650000000028",
+    "sscc_check_ok": true,
+    "error": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "(00) 046087650000000028"
+   }
+  },
+  {
+   "_": "PLAT-1: SSCC 20 знаков (00 + 18)",
+   "raw": "00046087650000000028",
+   "expect": {
+    "kind": "sscc",
+    "type": "sscc",
+    "sscc": "046087650000000028",
+    "sscc_check_ok": true,
+    "error": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "00046087650000000028"
+   }
+  },
+  {
+   "_": "PLAT-1: SSCC 18 знаков без AI — не скан этикетки (сканер отдаёт AI 00), как {SSCC1}",
+   "raw": "046087650000000028",
+   "expect": {
+    "kind": "unknown",
+    "type": "unknown",
+    "error": "bad_format",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "046087650000000028"
+   }
+  },
+  {
+   "_": "PLAT-1: EAN-13",
+   "raw": "4601234567893",
+   "expect": {
+    "type": "ean",
+    "barcode": "4601234567893",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "4601234567893"
+   }
+  },
+  {
+   "_": "PLAT-1: 13 цифр с неверной контрольной — не штрихкод и не SSCC",
+   "raw": "4601234567890",
+   "expect": {
+    "type": "unknown",
+    "barcode": null,
+    "error": "bad_check",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "4601234567890"
+   }
+  },
+  {
+   "_": "PLAT-1 (дефект п. 2.4): EAN-13 с ведущими «00» — штрихкод товара, не «AI 00 + SSCC»",
+   "raw": "0012345678905",
+   "expect": {
+    "type": "ean",
+    "barcode": "0012345678905",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "0012345678905"
+   }
+  },
+  {
+   "_": "PLAT-1 (дефект п. 2.4): «00…» из 13 цифр с неверной контрольной — неизвестный, не «код короба повреждён»",
+   "raw": "0012345678900",
+   "expect": {
+    "type": "unknown",
+    "error": "bad_check",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "0012345678900"
+   }
+  },
+  {
+   "_": "PLAT-1: EAN-8",
+   "raw": "46012340",
+   "expect": {
+    "type": "ean",
+    "barcode": "46012340",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "46012340"
+   }
+  },
+  {
+   "_": "PLAT-1: UPC-A (12)",
+   "raw": "036000291452",
+   "expect": {
+    "type": "upc",
+    "barcode": "036000291452",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "036000291452"
+   }
+  },
+  {
+   "_": "PLAT-1: UPC-E (8): не EAN-8, контрольная по развёрнутому UPC-A",
+   "raw": "04252614",
+   "expect": {
+    "type": "upc",
+    "barcode": "04252614",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "04252614"
+   }
+  },
+  {
+   "_": "PLAT-1: ITF-14",
+   "raw": "14601234567890",
+   "expect": {
+    "type": "itf",
+    "barcode": "14601234567890",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "14601234567890"
+   }
+  },
+  {
+   "_": "PLAT-1: весовой EAN-13, префикс 22: код 12345, 1,234 кг",
+   "raw": "2212345012343",
+   "expect": {
+    "type": "weight",
+    "barcode": "2212345012343",
+    "plu": 12345,
+    "weight": 1.234,
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "display": "2212345012343"
+   }
+  },
+  {
+   "_": "PLAT-1: весовой EAN-13, префикс 20",
+   "raw": "2012345012349",
+   "expect": {
+    "type": "weight",
+    "barcode": "2012345012349",
+    "plu": 12345,
+    "weight": 1.234,
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "display": "2012345012349"
+   }
+  },
+  {
+   "_": "PLAT-1: весовой EAN-13, префикс 29: 0,75 кг",
+   "raw": "2912345007508",
+   "expect": {
+    "type": "weight",
+    "barcode": "2912345007508",
+    "plu": 12345,
+    "weight": 0.75,
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "display": "2912345007508"
+   }
+  },
+  {
+   "_": "PLAT-1: GS1-128 AI 01 + 10",
+   "raw": "]C1010460123456789310LOT42",
+   "expect": {
+    "type": "ean",
+    "barcode": "04601234567893",
+    "batch": "LOT42",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "010460123456789310LOT42"
+   }
+  },
+  {
+   "_": "PLAT-1: GS1-128 AI 01 + 17 (+ 10)",
+   "raw": "01046012345678931726123110LOT7",
+   "expect": {
+    "type": "ean",
+    "barcode": "04601234567893",
+    "expiry": "261231",
+    "batch": "LOT7",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "weight": null,
+    "plu": null,
+    "display": "01046012345678931726123110LOT7"
+   }
+  },
+  {
+   "_": "PLAT-1: GS1-128 AI 01 + 3103 — вес 1,25 кг",
+   "raw": "]C101046012345678933103001250",
+   "expect": {
+    "type": "weight",
+    "barcode": "04601234567893",
+    "weight": 1.25,
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "plu": null,
+    "display": "01046012345678933103001250"
+   }
+  },
+  {
+   "_": "PLAT-1: GS1-128 скобками AI 01 + 3102 — 7,5 кг",
+   "raw": "(01)04601234567893(3102)000750",
+   "expect": {
+    "type": "weight",
+    "barcode": "04601234567893",
+    "weight": 7.5,
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "plu": null,
+    "display": "(01)04601234567893(3102)000750"
+   }
+  },
+  {
+   "_": "PLAT-1: мусор — 9 цифр",
+   "raw": "123456789",
+   "expect": {
+    "type": "unknown",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "123456789"
+   }
+  },
+  {
+   "_": "PLAT-1: мусор — EAN-13 с буквой",
+   "raw": "4601234567893X",
+   "expect": {
+    "type": "unknown",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "4601234567893X"
+   }
+  },
+  {
+   "_": "PLAT-1: мусор — буквы и знаки",
+   "raw": "ABC-123 !",
+   "expect": {
+    "type": "unknown",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "barcode": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "ABC-123 !"
+   }
+  },
+  {
+   "_": "PLAT-1: GS1 только AI 01 (верная контрольная GTIN) — штрихкод товара",
+   "raw": "0104601234567893",
+   "expect": {
+    "type": "ean",
+    "barcode": "04601234567893",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "0104601234567893"
+   }
+  },
+  {
+   "_": "PLAT-1: EAN-13 с ведущим GS/FNC1",
+   "raw": "{GS}4601234567893",
+   "expect": {
+    "type": "ean",
+    "barcode": "4601234567893",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "⟨GS⟩4601234567893"
+   }
+  },
+  {
+   "_": "PLAT-1: EAN-13 с префиксом AIM ]E0 (камера / сканер)",
+   "raw": "]E04601234567893",
+   "expect": {
+    "type": "ean",
+    "barcode": "4601234567893",
+    "error": "bad_format",
+    "kind": "unknown",
+    "sscc": null,
+    "gtin": null,
+    "serial": null,
+    "has_crypto": false,
+    "sscc_check_ok": null,
+    "batch": null,
+    "expiry": null,
+    "weight": null,
+    "plu": null,
+    "display": "4601234567893"
+   }
+  }
+ ]
+}

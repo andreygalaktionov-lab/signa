@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_header" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/report" style="@style/Text" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="monospace" android:padding="12dp" android:textIsSelectable="true" android:textSize="11sp" />
+    </ScrollView>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+        <Button android:id="@+id/burst" style="@style/Button.Primary" android:layout_width="match_parent" android:text="@string/debug_burst" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+            <Button android:id="@+id/reset_metrics" style="@style/Button.Outline" android:layout_width="0dp" android:layout_weight="1" android:text="@string/debug_reset_metrics" android:textSize="14sp" />
+            <Button android:id="@+id/share" style="@style/Button.Outline" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/debug_share" android:textSize="14sp" />
+        </LinearLayout>
+        <Button android:id="@+id/reset_demo" style="@style/Button.Outline" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="@string/menu_reset_demo" android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

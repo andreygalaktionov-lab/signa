@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/green_bg" /></shape></item>
+    <item android:gravity="start" android:width="4dp"><shape><solid android:color="@color/green" /></shape></item>
+</layer-list>

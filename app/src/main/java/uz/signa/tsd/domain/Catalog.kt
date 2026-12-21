@@ -1,0 +1,83 @@
+package uz.signa.tsd.domain
+
+import uz.signa.tsd.codes.BarcodeValidator
+import uz.signa.tsd.codes.CodeCheck
+import uz.signa.tsd.codes.CodeKind
+import uz.signa.tsd.codes.Symbology
+import uz.signa.tsd.scan.ScanCode
+
+/** Товар справочника (данные из Excel/1С — названия не переводятся). */
+data class CatalogItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val barcode: String)
+
+/**
+ * Справочник в памяти: штрихкод (barcode.value, канонический вид — как CodeCheck.value) → товар. Поиск скана — одно
+ * обращение к HashMap на главном потоке, без базы.
+ */
+class Catalog(items: Collection<CatalogItem>, barcodes: Map<String, Long>) {
+    private val byId = HashMap<Long, CatalogItem>(items.size * 2).apply { for (i in items) put(i.id, i) }
+    private val byValue = HashMap(barcodes)
+
+    fun item(id: Long): CatalogItem? = byId[id]
+    fun find(value: String): CatalogItem? = byValue[value]?.let { byId[it] }
+    val size: Int get() = byId.size
+
+    /** Поиск по названию, артикулу, коду или штрихкоду (без учёта регистра; для «Найти товар»). */
+    fun search(query: String, limit: Int = 50): List<CatalogItem> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        find(query.trim())?.let { return listOf(it) }
+        return byId.values.asSequence()
+            .filter { it.name.lowercase().contains(q) || it.article.lowercase().contains(q) || it.code.lowercase().contains(q) || it.barcode.contains(q) }
+            .sortedBy { it.name }
+            .take(limit)
+            .toList()
+    }
+}
+
+/** Код со сканера/камеры → проверка фильтром (тот же, что на службе). Символика — из AIM или формата камеры. */
+object CodeInput {
+    fun check(code: ScanCode): CodeCheck {
+        var sym = symbology(code.format)
+        var gs1 = code.gs1
+        val aim = code.aim
+        if (aim != null && aim.length == 2) {
+            val r = BarcodeValidator.fromAim(aim[0], aim[1], sym, gs1)
+            sym = r.first; gs1 = r.second
+        }
+        return BarcodeValidator.check(code.text, sym, gs1)
+    }
+
+    /** Формат ML Kit (имена — как в CameraActivity) → символика фильтра. */
+    fun symbology(format: String?): Symbology = when (format) {
+        null -> Symbology.Unknown
+        "DATA_MATRIX" -> Symbology.DataMatrix
+        "EAN_13" -> Symbology.Ean13
+        "EAN_8" -> Symbology.Ean8
+        "UPC_A" -> Symbology.UpcA
+        "UPC_E" -> Symbology.UpcE
+        "ITF" -> Symbology.Itf
+        "CODE_128" -> Symbology.Code128
+        "QR_CODE" -> Symbology.Qr
+        else -> Symbology.Other
+    }
+
+    /**
+     * Ключ уникальности кода маркировки: GTIN + серийный номер. Один и тот же код с GS и без (разные сканеры) даёт
+     * один ключ — повтор пачки не проскочит. null — не код маркировки.
+     */
+    fun markKey(c: CodeCheck): String? =
+        if (c.ok && c.kind == CodeKind.Marking && c.gtin != null && c.serial != null) c.gtin + '\u001D' + c.serial else null
+
+    /** Подпись вида кода для списка («чип»). */
+    fun typeLabel(type: String?): String = when (type) {
+        "ean13" -> "EAN-13"
+        "ean8" -> "EAN-8"
+        "upca" -> "UPC-A"
+        "upce" -> "UPC-E"
+        "gtin14" -> "ITF-14"
+        "gs1" -> "GS1"
+        "marking" -> "DataMatrix"
+        "internal" -> "Code128"
+        else -> "?"
+    }
+}

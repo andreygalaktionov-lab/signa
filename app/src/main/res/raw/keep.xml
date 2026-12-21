@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Текст лицензии OFL шрифта Manrope едет в APK вместе со шрифтом (условие OFL), хотя из кода не используется. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/ofl_manrope" />

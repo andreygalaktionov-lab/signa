@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oʻzbekcha (lotin), oʻ/gʻ — U+02BB. TODO uz-review: butun fayl ona tili egasi tomonidan tekshirilsin. -->
+<resources>
+    <string name="back">Orqaga</string>
+    <string name="more">Yana</string>
+    <string name="cancel">Bekor qilish</string>
+    <string name="close">Yopish</string>
+
+    <string name="login_title">PIN kodni kiriting</string>
+    <string name="login_subtitle">yoki beyjingizni skanerlang</string>
+    <string name="key_erase">Oʻchirish</string>
+    <string name="key_enter">Kirish</string>
+    <string name="login_wrong_pin">PIN notoʻgʻri</string>
+    <string name="login_unknown_badge">Beyj topilmadi</string>
+    <string name="login_checking">Tekshirilmoqda…</string>
+    <string name="server_demo">Serversiz demo rejim · PIN 1234</string>
+    <string name="version_fmt">v%1$s</string>
+
+    <string name="ops_title">Operatsiyalar</string>
+    <string name="op_inventory">Inventarizatsiya</string>
+    <string name="op_inventory_desc">Ombordagi tovarlarni qayta sanash</string>
+    <string name="op_collect">Shtrix-kodlarni yigʻish</string>
+    <string name="op_collect_desc">Tovar shtrix-kodlari maʼlumotnomaga</string>
+    <string name="ops_hint">Klaviaturada 1 yoki 2 ni bosing. Tovarni skanerlash belgilangan operatsiyani ochadi.</string>
+    <string name="sync_pending_fmt">Yuborilmagan: %1$d · demo, serversiz</string>
+    <string name="logout">Chiqish</string>
+    <string name="menu_text_size">Matn oʻlchami</string>
+    <string name="menu_debug">Oʻlchovlar</string>
+    <string name="menu_undo">Oxirgi skanni bekor qilish</string>
+    <string name="menu_reset_demo">Demo maʼlumotlarni tiklash</string>
+    <string name="text_size_s">Kichik</string>
+    <string name="text_size_m">Oddiy</string>
+    <string name="text_size_l">Katta</string>
+    <string name="text_size_xl">Juda katta</string>
+
+    <string name="last_accepted_fmt">+%1$d qabul qilindi</string>
+    <string name="last_counted_fmt">Sanaldi: %1$d / %2$d</string>
+    <string name="last_counted_noplan_fmt">Sanaldi: %1$d</string>
+    <string name="last_foreign">Topshiriqda yoʻq tovar — qoʻshildi</string>
+    <string name="last_dup">Markirovka kodi takrorlandi — hisoblanmadi</string>
+    <string name="last_dup_hint">Bitta marka — bitta quti. Keyingisini skanerlang.</string>
+    <string name="last_not_found">Shtrix-kod topilmadi</string>
+    <string name="last_not_found_hint">Kod «Tovarsiz» roʻyxatiga yozildi</string>
+    <string name="last_rejected_fmt">Qabul qilinmadi: %1$s</string>
+    <string name="last_undone">Skan bekor qilindi</string>
+    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="nothing_to_undo">Bekor qilinadigan narsa yoʻq</string>
+    <string name="last_empty">Tovarni skanerlang</string>
+    <string name="last_empty_hint">Skaner tugmasi yoki kamera</string>
+    <string name="persist_error_fmt">Skan yozilmadi: %1$s. Qayta skanerlang.</string>
+
+    <string name="reason_empty">boʻsh kod</string>
+    <string name="reason_empty_hint">Skaner maʼlumot yubormadi. Qayta skanerlang.</string>
+    <string name="reason_qr">QR-kod</string>
+    <string name="reason_qr_hint">Qadoqdagi QR deyarli har doim sayt yoki aksiyaga havola. Yonidagi tovar shtrix-kodini toping.</string>
+    <string name="reason_url">havolali QR</string>
+    <string name="reason_url_hint">Bu sayt havolasi, tovar kodi emas. Qadoqda uning ostidagi shtrix-kodni toping.</string>
+    <string name="reason_text">matn, kod emas</string>
+    <string name="reason_text_hint">Kodda boʻsh joy yoki harflar bor — bu tovar shtrix-kodi emas.</string>
+    <string name="reason_check_digit">nazorat raqami notoʻgʻri</string>
+    <string name="reason_check_digit_hint">Shtrix-kod xato oʻqildi. Qayta skanerlang.</string>
+    <string name="reason_length">uzunligi notoʻgʻri</string>
+    <string name="reason_length_hint">Kod kesilgan yoki bu tovar shtrix-kodi emas. Qayta skanerlang.</string>
+    <string name="reason_not_gs1">markirovka kodi emas</string>
+    <string name="reason_not_gs1_hint">GTIN siz DataMatrix — markirovka kodi emas. Tovar shtrix-kodini toping.</string>
+    <string name="reason_sscc">quti kodi (SSCC)</string>
+    <string name="reason_sscc_hint">Bu quti yoki paletning logistika kodi. Tovarning oʻzini skanerlang.</string>
+    <string name="reason_type">kod turiga ruxsat yoʻq</string>
+    <string name="reason_type_hint">Tovar shtrix-kodini skanerlang: EAN, Code128 yoki DataMatrix.</string>
+    <string name="warn_internal_store">Doʻkonning ichki kodi: doʻkonlar orasida takrorlanishi mumkin.</string>
+
+    <string name="stat_positions">Pozitsiyalar</string>
+    <string name="stat_pieces">Dona</string>
+    <string name="stat_no_item">Tovarsiz</string>
+    <string name="list_item_fmt">Tovar · %1$s ▾</string>
+    <string name="sort_plan">reja boʻyicha</string>
+    <string name="sort_name">nomi boʻyicha</string>
+    <string name="sort_todo">avval sanalmaganlar</string>
+    <string name="list_fact_plan">Fakt / reja</string>
+    <string name="list_fact">Fakt</string>
+    <string name="btn_find">Tovarni topish</string>
+    <string name="btn_finish">Yakunlash</string>
+    <string name="find_hint">Nomi, artikul yoki shtrix-kod</string>
+    <string name="find_none">Hech narsa topilmadi</string>
+    <string name="find_title">Tovarni topish</string>
+    <string name="finish_title">Inventarizatsiya yakunlansinmi?</string>
+    <string name="finish_summary_fmt">Sanalgan pozitsiyalar: %1$d / %2$d\nDona: %3$d\nFarqli qatorlar: %4$d\nTovarsiz: %5$d</string>
+    <string name="task_finished_title">Inventarizatsiya yakunlandi</string>
+    <string name="task_finished_msg">Natija serverga yuborilishini kutmoqda. Demo inventarizatsiyani qaytadan boshlaysizmi?</string>
+    <string name="btn_restart_demo">Qaytadan boshlash</string>
+
+    <string name="stat_codes">Kodlar</string>
+    <string name="stat_with_item">Tovarli</string>
+    <string name="collect_section_items">Tovarlar</string>
+    <string name="collect_section_unbound">Tovarsiz — faylga oʻz holicha ketadi</string>
+    <string name="collect_known_fmt">Allaqachon bogʻlangan: %1$s</string>
+    <string name="collect_unbound_added">Yangi kod — «Tovarsiz» roʻyxatiga</string>
+    <string name="collect_empty">Tovar shtrix-kodlarini skanerlang</string>
+    <string name="btn_finish_send">Yakunlash va yuborish</string>
+    <string name="collect_finish_title">Yigʻish yakunlansinmi?</string>
+    <string name="collect_finish_msg_fmt">Kodlar: %1$d, shundan tovarsiz: %2$d. Roʻyxat ulanishda serverga yuboriladi.</string>
+
+    <string name="cam_title">Kamera</string>
+    <string name="cam_single">Bitta</string>
+    <string name="cam_group">Guruh</string>
+    <string name="cam_torch">Chiroq</string>
+    <string name="cam_progress_fmt">%1$d / %2$d</string>
+    <string name="cam_hint_group">Kamerani DataMatrix kodlari ustida yurgizing — kodlar kadrlar boʻyicha yigʻiladi</string>
+    <string name="cam_hint_single">Ramkani shtrix-kodga qarating</string>
+    <string name="cam_reset">Tozalash</string>
+    <string name="cam_accept_fmt">%1$d ta kodni qabul qilish</string>
+    <string name="cam_no_permission">Kameraga ruxsat yoʻq</string>
+    <string name="cam_grant">Ruxsat berish</string>
+    <string name="cam_no_camera">Kamera topilmadi</string>
+    <string name="cam_engine_failed_fmt">Aniqlash ishga tushmadi: %1$s</string>
+    <string name="cam_rejected_fmt">Qabul qilinmadi: %1$s</string>
+
+    <string name="debug_title">Oʻlchovlar</string>
+    <string name="debug_burst">Test: 2000 ta skan</string>
+    <string name="debug_reset_metrics">Oʻlchovlarni tozalash</string>
+    <string name="debug_share">Ulashish</string>
+    <string name="debug_demo_reset_done">Demo maʼlumotlar tiklandi</string>
+    <string name="burst_running_fmt">Test: %1$d / %2$d</string>
+    <string name="burst_done">Test tugadi — natijalar «Oʻlchovlar»da</string>
+</resources>
