@@ -34,6 +34,18 @@
             android:textSize="15sp" />
 
         <TextView
+            android:id="@+id/prev_crash"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="#FFB71C1C"
+            android:padding="8dp"
+            android:textColor="#FFFFFFFF"
+            android:textIsSelectable="true"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/debug_warning"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

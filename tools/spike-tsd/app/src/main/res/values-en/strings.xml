@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Signa · tests</string>
     <string name="start_title">TSD spike: measurements</string>
     <string name="lang_label">Language</string>
     <string name="device_format">%1$s %2$s · Android %3$s (API %4$d)</string>
@@ -65,11 +66,11 @@
     <string name="cam_next">Next code</string>
     <string name="cam_copy">Copy</string>
     <string name="cam_back">Back</string>
-    <string name="cam_res_max">Max (4:3)</string>
+    <string name="cam_res_max">Max + window</string>
     <string name="cam_no_flash">The camera has no flash</string>
     <string name="cam_no_camera">No camera found</string>
     <string name="cam_bind_failed">Camera failed to open: %1$s</string>
-    <string name="cam_stats_format">%1$s · %2$s · frame %3$d ms · in frame %4$d · %5$.1f fps</string>
+    <string name="cam_stats_format">%1$s · %2$s · window %3$s · frame %4$d ms · in frame %5$d · %6$.1f fps</string>
     <string name="cam_progress_target">found %1$d / %2$d</string>
     <string name="cam_progress">found %1$d</string>
     <string name="cam_hint_group">Point at the box and press Start</string>
@@ -78,4 +79,9 @@
     <string name="cam_result_title">Codes read</string>
     <string name="cam_result_summary">Codes: %1$d · time %2$s s · %3$s</string>
     <string name="cam_copied">Copied</string>
+    <string name="cam_reset">Reset</string>
+    <string name="cam_engine_failed">Engine %1$s failed: %2$s</string>
+    <string name="cam_mlkit_unsupported">ML Kit is not supported on this device (16 KB memory pages)</string>
+    <string name="prev_crash">The previous launch crashed: %1$s</string>
+    <string name="r_prev_exit">Previous launch (crash)</string>
 </resources>

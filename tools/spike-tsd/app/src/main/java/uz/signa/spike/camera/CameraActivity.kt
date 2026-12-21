@@ -79,6 +79,7 @@ class CameraActivity : AppCompatActivity() {
     private lateinit var zoomBar: SeekBar
     private lateinit var zoomLabel: TextView
     private lateinit var mainBtn: Button
+    private lateinit var resetBtn: Button
     private lateinit var modeGroup: RadioGroup
     private lateinit var engineGroup: RadioGroup
     private lateinit var feedback: Feedback
@@ -91,14 +92,18 @@ class CameraActivity : AppCompatActivity() {
 
     // Настройки: пишутся на главном потоке, в сессию попадают при её создании.
     private var group = true
-    private var engineId = MlKitEngine.ID
+    private var engineId = ZxingEngine.ID
     private var tryHarder = false
     private var resIndex = 1
     /** Идёт групповая сессия (главный поток). */
     private var groupRunning = false
 
+    /** Окно видоискателя [l, t, r, b] и размер вида — пишет главный поток, читает поток анализа. */
+    @Volatile private var roiView: FloatArray? = null
+
     // --- Только поток анализа ---
     private val engines = HashMap<String, DecodeEngine>()
+    private val roiRect = android.graphics.Rect()
     private var session: Session? = null
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -124,11 +129,13 @@ class CameraActivity : AppCompatActivity() {
         zoomBar = findViewById(R.id.zoom)
         zoomLabel = findViewById(R.id.zoom_label)
         mainBtn = findViewById(R.id.main_action)
+        resetBtn = findViewById(R.id.reset)
         modeGroup = findViewById(R.id.mode)
         engineGroup = findViewById(R.id.engine)
 
         // ImageAnalysis кадры видимой области сопоставляются с экраном через ViewPort — FILL_CENTER обязателен.
         previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
+        overlay.onWindowChanged = { r, w, h -> roiView = floatArrayOf(r.left, r.top, r.right, r.bottom, w.toFloat(), h.toFloat()) }
         loadSettings()
         setupControls()
         setupGestures()
@@ -171,13 +178,14 @@ class CameraActivity : AppCompatActivity() {
     private fun loadSettings() {
         val p = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         group = p.getBoolean(K_GROUP, true)
-        engineId = p.getString(K_ENGINE, MlKitEngine.ID) ?: MlKitEngine.ID
+        engineId = p.getString(K_ENGINE, ZxingEngine.ID) ?: ZxingEngine.ID
+        if (engineId == MlKitEngine.ID && MlKitEngine.unsupportedOnThisDevice()) engineId = ZxingEngine.ID
         tryHarder = p.getBoolean(K_TRY_HARDER, false)
         // Слабое устройство (low-RAM или мало памяти на приложение) — по умолчанию 1280×720.
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val weak = am.isLowRamDevice || am.memoryClass < 128
         resIndex = p.getInt(K_RES, if (weak) 0 else 1).coerceIn(0, RES.size - 1)
-        Metrics.camInfo["device"] = "lowRam=${am.isLowRamDevice} memoryClass=${am.memoryClass}MB → default ${RES[if (weak) 0 else 1].label}"
+        Metrics.camInfo["device"] = "lowRam=${am.isLowRamDevice} memoryClass=${am.memoryClass}MB pageSize=${uz.signa.spike.ui.DeviceInfo.pageSize()} → default ${RES[if (weak) 0 else 1].label}"
         val t = p.getInt(K_TARGET, 0)
         if (t > 0) targetEdit.setText(t.toString())
     }
@@ -192,6 +200,7 @@ class CameraActivity : AppCompatActivity() {
 
     private fun setupControls() {
         modeGroup.check(if (group) R.id.mode_group else R.id.mode_single)
+        overlay.group = group
         engineGroup.check(if (engineId == ZxingEngine.ID) R.id.engine_zxing else R.id.engine_mlkit)
         tryHarderBox.isChecked = tryHarder
 
@@ -200,6 +209,8 @@ class CameraActivity : AppCompatActivity() {
             if (g == group) return@setOnCheckedChangeListener
             endSession(openResults = false)
             group = g
+            overlay.group = g
+            overlay.clear()
             saveSettings()
             renderIdle()
             if (!group) startSingle(SystemClock.elapsedRealtimeNanos(), fromOpen = false)
@@ -207,6 +218,11 @@ class CameraActivity : AppCompatActivity() {
         engineGroup.setOnCheckedChangeListener { _, id ->
             val e = if (id == R.id.engine_zxing) ZxingEngine.ID else MlKitEngine.ID
             if (e == engineId) return@setOnCheckedChangeListener
+            if (e == MlKitEngine.ID && MlKitEngine.unsupportedOnThisDevice()) {
+                Toast.makeText(this, R.string.cam_mlkit_unsupported, Toast.LENGTH_LONG).show()
+                engineGroup.check(R.id.engine_zxing)
+                return@setOnCheckedChangeListener
+            }
             endSession(openResults = false)
             engineId = e
             saveSettings()
@@ -258,6 +274,7 @@ class CameraActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
 
+        resetBtn.setOnClickListener { resetGroup() }
         mainBtn.setOnClickListener {
             if (group) {
                 if (groupRunning) endSession(openResults = true) else startGroup()
@@ -408,7 +425,28 @@ class CameraActivity : AppCompatActivity() {
         val now = SystemClock.elapsedRealtimeNanos()
         val e = engineId
         val th = tryHarder
-        analysis.execute { session = Session(group = true, target = t, startNs = now, engine = engine(e), tryHarder = th, fromOpen = false) }
+        analysis.execute {
+            val eng = engine(e) ?: return@execute runOnUiThread { groupRunning = false; renderIdle() }
+            session = Session(group = true, target = t, startNs = now, engine = eng, tryHarder = th, fromOpen = false)
+        }
+    }
+
+    /** «Сброс»: текущая групповая сессия — в отчёт, тут же новая с теми же настройками (серия замеров подряд). */
+    private fun resetGroup() {
+        overlay.clear()
+        progress.setTextColor(0xFFFFFFFF.toInt())
+        if (!groupRunning) {
+            renderIdle()
+            return
+        }
+        val t = target()
+        progress.text = t?.let { getString(R.string.cam_progress_target, 0, it) } ?: getString(R.string.cam_progress, 0)
+        val now = SystemClock.elapsedRealtimeNanos()
+        analysis.execute {
+            val old = session ?: return@execute
+            finish(old)
+            session = Session(group = true, target = t, startNs = now, engine = old.engine, tryHarder = old.tryHarder, fromOpen = false)
+        }
     }
 
     private fun startSingle(startNs: Long, fromOpen: Boolean) {
@@ -417,7 +455,8 @@ class CameraActivity : AppCompatActivity() {
         val th = tryHarder
         analysis.execute {
             finish(session)
-            session = Session(group = false, target = null, startNs = startNs, engine = engine(e), tryHarder = th, fromOpen = fromOpen)
+            val eng = engine(e) ?: return@execute
+            session = Session(group = false, target = null, startNs = startNs, engine = eng, tryHarder = th, fromOpen = fromOpen)
         }
     }
 
@@ -452,12 +491,32 @@ class CameraActivity : AppCompatActivity() {
     }
 
     /** Поток анализа: движок создаётся при первом выборе и живёт до закрытия экрана. */
-    private fun engine(id: String): DecodeEngine = engines.getOrPut(id) {
+    private fun engine(id: String): DecodeEngine? {
+        engines[id]?.let { return it }
         val t0 = SystemClock.elapsedRealtimeNanos()
-        val e = if (id == ZxingEngine.ID) ZxingEngine() else MlKitEngine()
+        // Сбой создания движка (Java-уровень: нет класса, нет конструктора, не загрузилась .so) — сообщение, а не падение.
+        val e = try {
+            if (id == ZxingEngine.ID) ZxingEngine() else MlKitEngine()
+        } catch (t: Throwable) {
+            Log.e(TAG, "engine $id", t)
+            val msg = "${t.javaClass.simpleName}: ${t.message}"
+            runOnUiThread {
+                Metrics.camInfo["engine $id"] = "INIT FAILED $msg\n" + Log.getStackTraceString(t).take(4000)
+                showError(getString(R.string.cam_engine_failed, id, msg))
+            }
+            return null
+        }
         val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000
         runOnUiThread { Metrics.camInfo["engine ${e.label}"] = "init $ms ms" }
-        e
+        engines[id] = e
+        return e
+    }
+
+    private fun showError(text: String) {
+        stats.setTextColor(0xFFFF5252.toInt())
+        stats.maxLines = 6
+        stats.text = text
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     /** Состояние сессии — только поток анализа. Времена — elapsedRealtimeNanos. */
@@ -473,6 +532,8 @@ class CameraActivity : AppCompatActivity() {
         var dmGs1 = 0
         var unread = 0
         var resolution = "?"
+        var roi = "?"
+        var decodeErrors = 0
         // одиночный
         var armed = true
         var armedAtNs = startNs
@@ -492,8 +553,8 @@ class CameraActivity : AppCompatActivity() {
             return CamSession(
                 mode = if (group) "group" else "single",
                 engine = engine.label,
-                resolution = resolution,
-                options = "tryHarder=$tryHarder",
+                resolution = "$resolution roi=$roi",
+                options = "tryHarder=$tryHarder" + if (decodeErrors > 0) " decodeErrors=$decodeErrors" else "",
                 target = target,
                 unique = if (group) acc.size else singleCodes.size,
                 frames = frames,
@@ -527,28 +588,42 @@ class CameraActivity : AppCompatActivity() {
                 s.resolution = "${image.width}x${image.height}"
             }
             val rot = image.imageInfo.rotationDegrees
+            val w = image.width
+            val h = image.height
+            // Видимая область (ViewPort) — до распознавания: zxing-cpp временно меняет cropRect.
+            val cr = image.cropRect
+            val cropBuf = floatArrayOf(cr.left.toFloat(), cr.top.toFloat(), cr.right.toFloat(), cr.bottom.toFloat())
+            val crop = PreviewMapper.rotateRect(cropBuf, w, h, rot)
+            val rv = roiView
+            val roiBuf = if (rv != null) PreviewMapper.viewRoiToBuffer(rv, rv[4], rv[5], cropBuf, w, h, rot)
+            else intArrayOf(cr.left and 1.inv(), cr.top and 1.inv(), cr.right and 1.inv(), cr.bottom and 1.inv())
+            roiRect.set(roiBuf[0], roiBuf[1], roiBuf[2], roiBuf[3])
+            val roiUp = PreviewMapper.rotateRect(
+                floatArrayOf(roiBuf[0].toFloat(), roiBuf[1].toFloat(), roiBuf[2].toFloat(), roiBuf[3].toFloat()), w, h, rot,
+            )
+            s.roi = "${(roiUp[2] - roiUp[0]).toInt()}x${(roiUp[3] - roiUp[1]).toInt()}"
             val out = try {
-                s.engine.decode(image, s.group, s.tryHarder)
-            } catch (e: Exception) {
+                s.engine.decode(image, roiRect, roiUp, s.group, s.tryHarder)
+            } catch (e: Throwable) {
                 Log.e(TAG, "decode", e)
+                if (s.decodeErrors++ == 0) {
+                    val msg = "${e.javaClass.simpleName}: ${e.message}"
+                    runOnUiThread { showError(getString(R.string.cam_engine_failed, s.engine.label, msg)) }
+                }
                 return
             }
             val t1 = SystemClock.elapsedRealtimeNanos()
             val frameNs = t1 - t0
             s.decode.add(frameNs)
             s.frames++
-            for (h in out.hits) if (h.isDataMatrix) {
+            for (hit in out.hits) if (hit.isDataMatrix) {
                 s.dmTotal++
-                if (h.text.indexOf(Gs.GS) >= 0) s.dmWithGs++
-                if (h.gs1) s.dmGs1++
+                if (hit.text.indexOf(Gs.GS) >= 0) s.dmWithGs++
+                if (hit.gs1) s.dmGs1++
             }
-            val r = image.cropRect
-            val crop = PreviewMapper.rotateRect(
-                floatArrayOf(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()), image.width, image.height, rot,
-            )
             val fps = s.frames * 1e9 / (t1 - s.startNs).coerceAtLeast(1)
             val line = getString(
-                R.string.cam_stats_format, s.engine.label, s.resolution, frameNs / 1_000_000, out.hits.size, fps,
+                R.string.cam_stats_format, s.engine.label, s.resolution, s.roi, frameNs / 1_000_000, out.hits.size, fps,
             )
             if (s.group) {
                 val fr = s.acc.addFrame(out.hits.map { it.text }, t1 - s.startNs)
@@ -581,7 +656,10 @@ class CameraActivity : AppCompatActivity() {
                     }
                 }
             } else {
-                val hit = out.hits.firstOrNull()
+                // Несколько кодов в окне — берём ближайший к центру окна.
+                val cx = (roiUp[0] + roiUp[2]) / 2f
+                val cy = (roiUp[1] + roiUp[3]) / 2f
+                val hit = out.hits.minByOrNull { val dx = it.centerX() - cx; val dy = it.centerY() - cy; dx * dx + dy * dy }
                 if (hit == null) {
                     runOnUiThread { stats.text = line }
                     return
@@ -623,6 +701,9 @@ class CameraActivity : AppCompatActivity() {
         targetEdit.isEnabled = group
         targetEdit.visibility = if (group) View.VISIBLE else View.INVISIBLE
         progress.setTextColor(0xFFFFFFFF.toInt())
+        resetBtn.visibility = if (group) View.VISIBLE else View.GONE
+        stats.setTextColor(0xFFFFFFFF.toInt())
+        stats.maxLines = 2
         if (group) {
             mainBtn.setText(R.string.cam_start)
             progress.setText(R.string.cam_hint_group)

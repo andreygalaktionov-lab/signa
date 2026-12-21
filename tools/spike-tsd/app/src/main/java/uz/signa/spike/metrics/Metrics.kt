@@ -38,6 +38,9 @@ object Metrics {
 
     /** Сессии камеры (по одной на «Старт…Стоп» группового режима и на заход в одиночный режим). */
     val camSessions = mutableListOf<CamSession>()
+    /** Прошлый запуск упал (ApplicationExitInfo / свой файл стека): текст для отчёта. */
+    var previousExit: String? = null
+
     /** Камера и движки: возможности камеры, время создания движков. */
     val camInfo = linkedMapOf<String, String>()
 

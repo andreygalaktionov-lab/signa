@@ -20,8 +20,8 @@ android {
         applicationId = "uz.signa.spike"
         minSdk = 26 // Urovo DT40 — Android 9 (API 28); 26 — с запасом
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         buildConfigField("String", "COMPOSE_BOM", "\"$composeBom\"")
         buildConfigField("String", "AGP", "\"$agpVersion\"")
         buildConfigField("String", "KOTLIN", "\"$kotlinVersion\"")

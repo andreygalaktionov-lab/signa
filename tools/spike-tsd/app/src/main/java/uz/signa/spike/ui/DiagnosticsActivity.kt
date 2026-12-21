@@ -189,6 +189,12 @@ object DeviceInfo {
         return "${Build.MANUFACTURER} / ${Build.BRAND} / ${Build.MODEL} (device=${Build.DEVICE}, product=${Build.PRODUCT})\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), build ${Build.DISPLAY}\n" +
             "screen ${dm.widthPixels}x${dm.heightPixels} px, ${dm.densityDpi} dpi, density ${dm.density}\n" +
-            "preset by maker: ${preset?.id ?: "-"}; listening ${Presets.actions().size} actions"
+            "preset by maker: ${preset?.id ?: "-"}; listening ${Presets.actions().size} actions\n" +
+            "page size ${pageSize()} B, ${if (android.os.Process.is64Bit()) "64" else "32"}-bit process, ABIs ${Build.SUPPORTED_ABIS.joinToString(",")}"
     }
+
+    /** Размер страницы памяти: 4096 или 16384 (новые устройства с 16 КБ страницами). */
+    fun pageSize(): Long = try {
+        android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)
+    } catch (e: Exception) { -1 }
 }

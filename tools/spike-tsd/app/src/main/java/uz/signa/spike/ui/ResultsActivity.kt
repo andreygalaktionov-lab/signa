@@ -67,6 +67,11 @@ object Report {
         if (BuildConfig.DEBUG) b.append(ctx.getString(R.string.debug_warning)).append('\n')
         b.append(ctx.getString(R.string.r_db)).append(": ").append(Metrics.dbInfo ?: none).append('\n')
 
+        Metrics.previousExit?.let {
+            section(R.string.r_prev_exit)
+            b.append(it)
+        }
+
         section(R.string.r_cold_start)
         b.append(Metrics.coldStartMs?.let { "$it ms" } ?: none)
         Metrics.coldStartRequestedMs?.let { b.append(" (requested→frame: $it ms)") }

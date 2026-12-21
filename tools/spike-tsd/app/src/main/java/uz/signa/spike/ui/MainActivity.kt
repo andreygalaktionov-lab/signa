@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import uz.signa.spike.App
 import uz.signa.spike.BuildConfig
+import uz.signa.spike.CrashLog
 import uz.signa.spike.R
 import uz.signa.spike.camera.CameraActivity
 import uz.signa.spike.metrics.Metrics
@@ -51,6 +52,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        checkPreviousExit()
+
         if (App.coldStartPending) {
             App.coldStartPending = false
             measureColdStart()
@@ -78,6 +81,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         decor.viewTreeObserver.addOnDrawListener(listener)
+    }
+
+    /** Прошлый запуск упал — красная плашка (причина, описание) и запись в отчёт. Один раз за процесс, в фоне. */
+    private fun checkPreviousExit() {
+        val banner = findViewById<TextView>(R.id.prev_crash)
+        Metrics.previousExit?.let { banner.text = getString(R.string.prev_crash, it.lineSequence().first()); banner.visibility = View.VISIBLE }
+        if (App.previousExitChecked) return
+        App.previousExitChecked = true
+        val app = applicationContext
+        Thread({
+            val p = CrashLog.readPrevious(app) ?: return@Thread
+            runOnUiThread {
+                Metrics.previousExit = p.details
+                banner.text = getString(R.string.prev_crash, p.banner)
+                banner.visibility = View.VISIBLE
+            }
+        }, "prev-exit").start()
     }
 
     private fun showColdStart() {

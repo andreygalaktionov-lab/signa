@@ -10,6 +10,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        CrashLog.install(this)
     }
 
     companion object {
@@ -18,5 +19,8 @@ class App : Application() {
 
         /** Первый кадр стартового экрана в этом процессе ещё не нарисован — его и меряем как холодный старт. */
         var coldStartPending = true
+
+        /** Прошлый запуск уже прочитан в этом процессе. */
+        var previousExitChecked = false
     }
 }
