@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты веб-панели. Новый ключ добавляется сразу в Panel.resx (ru), Panel.uz.resx и Panel.en.resx.
+     Узбекский — латиница, oʻ/gʻ через U+02BB, знак tutuq belgisi (Maʼlumot) — U+02BC (ADR-0003). -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app.title" xml:space="preserve">
+    <value>Signa</value>
+  </data>
+  <data name="nav.home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="nav.setup" xml:space="preserve">
+    <value>First steps</value>
+  </data>
+  <data name="nav.devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="nav.app" xml:space="preserve">
+    <value>Terminal app</value>
+  </data>
+  <data name="nav.users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="nav.tasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="nav.exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="nav.catalog" xml:space="preserve">
+    <value>Catalogs</value>
+  </data>
+  <data name="nav.settings" xml:space="preserve">
+    <value>Terminal settings</value>
+  </data>
+  <data name="nav.maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="nav.license" xml:space="preserve">
+    <value>License</value>
+  </data>
+  <data name="nav.help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="desc.home" xml:space="preserve">
+    <value>Status of the service, database, exchange, disk and backup; what needs to be done.</value>
+  </data>
+  <data name="desc.setup" xml:space="preserve">
+    <value>Rollout checklist: license, catalogs, warehouse, user, first terminal, first task.</value>
+  </data>
+  <data name="desc.devices" xml:space="preserve">
+    <value>Connected terminals, license slots, QR pairing, replacing and disabling.</value>
+  </data>
+  <data name="desc.app" xml:space="preserve">
+    <value>Download the terminal app by QR code, versions, installation guide.</value>
+  </data>
+  <data name="desc.users" xml:space="preserve">
+    <value>Pickers, seniors and administrators: role, PIN, language, badges.</value>
+  </data>
+  <data name="desc.tasks" xml:space="preserve">
+    <value>Task list with filters, progress, discrepancies, history.</value>
+  </data>
+  <data name="desc.exchange" xml:space="preserve">
+    <value>Excel import and export, 1C exchange: queue, errors, log.</value>
+  </data>
+  <data name="desc.catalog" xml:space="preserve">
+    <value>Search items by name, article or barcode in the catalog copy.</value>
+  </data>
+  <data name="desc.settings" xml:space="preserve">
+    <value>Terminal settings by level and scanner models.</value>
+  </data>
+  <data name="desc.maintenance" xml:space="preserve">
+    <value>Backup, service update, network, log and support package.</value>
+  </data>
+  <data name="desc.license" xml:space="preserve">
+    <value>Customer, number of terminals, installation ID, license file upload.</value>
+  </data>
+  <data name="desc.help" xml:space="preserve">
+    <value>Guides, common errors, support contacts.</value>
+  </data>
+  <data name="lang.label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="lang.ru" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="lang.uz" xml:space="preserve">
+    <value>Oʻzbekcha</value>
+  </data>
+  <data name="lang.en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="placeholder" xml:space="preserve">
+    <value>This section is under construction.</value>
+  </data>
+  <data name="home.question" xml:space="preserve">
+    <value>Is everything working</value>
+  </data>
+  <data name="status.service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="status.database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="status.disk" xml:space="preserve">
+    <value>Free disk space</value>
+  </data>
+  <data name="status.cert" xml:space="preserve">
+    <value>Certificate fingerprint (SHA-256)</value>
+  </data>
+  <data name="status.cert.hint" xml:space="preserve">
+    <value>Compare it with the fingerprint in the terminal pairing QR code.</value>
+  </data>
+  <data name="status.version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="state.ok" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="state.starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="state.failed" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="db.schema" xml:space="preserve">
+    <value>Database schema: version {0} of {1}</value>
+  </data>
+  <data name="db.starting.hint" xml:space="preserve">
+    <value>The service is starting the database and updating the schema. Refresh the page in a few seconds.</value>
+  </data>
+  <data name="db.failed.hint" xml:space="preserve">
+    <value>The service could not start the database. The reason is below, details are in the log: {0}. Fix the cause and restart the Signa service.</value>
+  </data>
+  <data name="disk.low" xml:space="preserve">
+    <value>Low disk space: free up the disk, otherwise backups and scan intake will stop.</value>
+  </data>
+  <data name="unit.gb" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="forbidden.title" xml:space="preserve">
+    <value>The panel is available only from the local network</value>
+  </data>
+  <data name="forbidden.hint" xml:space="preserve">
+    <value>Connect to the warehouse network or via VPN.</value>
+  </data>
+</root>

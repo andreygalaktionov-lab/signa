@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты веб-панели. Новый ключ добавляется сразу в Panel.resx (ru), Panel.uz.resx и Panel.en.resx.
+     Узбекский — латиница, oʻ/gʻ через U+02BB, знак tutuq belgisi (Maʼlumot) — U+02BC (ADR-0003). -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app.title" xml:space="preserve">
+    <value>Signa</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.home" xml:space="preserve">
+    <value>Bosh sahifa</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.setup" xml:space="preserve">
+    <value>Birinchi qadamlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.devices" xml:space="preserve">
+    <value>Qurilmalar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.app" xml:space="preserve">
+    <value>TSD ilovasi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.users" xml:space="preserve">
+    <value>Foydalanuvchilar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.tasks" xml:space="preserve">
+    <value>Topshiriqlar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.exchange" xml:space="preserve">
+    <value>Almashinuv</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.catalog" xml:space="preserve">
+    <value>Maʼlumotnomalar</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.settings" xml:space="preserve">
+    <value>TSD sozlamalari</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.maintenance" xml:space="preserve">
+    <value>Texnik xizmat</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.license" xml:space="preserve">
+    <value>Litsenziya</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="nav.help" xml:space="preserve">
+    <value>Yordam</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.home" xml:space="preserve">
+    <value>Xizmat, baza, almashinuv, disk va zaxira nusxa holati; nima qilish kerak.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.setup" xml:space="preserve">
+    <value>Joriy etish roʻyxati: litsenziya, maʼlumotnomalar, ombor, foydalanuvchi, birinchi TSD, birinchi topshiriq.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.devices" xml:space="preserve">
+    <value>Ulangan TSDlar, band litsenziyalar, QR-kod orqali ulash, almashtirish va oʻchirish.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.app" xml:space="preserve">
+    <value>TSD ilovasini QR-kod orqali yuklab olish, versiyalar, oʻrnatish boʻyicha yoʻriqnoma.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.users" xml:space="preserve">
+    <value>Omborchilar, katta xodimlar va administratorlar: rol, PIN, til, beyjlar.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.tasks" xml:space="preserve">
+    <value>Filtrli topshiriqlar roʻyxati, bajarilish, farqlar, tarix.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.exchange" xml:space="preserve">
+    <value>Excel yuklash va eksport, 1C bilan almashinuv: navbat, xatolar, jurnal.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.catalog" xml:space="preserve">
+    <value>Maʼlumotnomalar nusxasida tovarni nomi, artikuli yoki shtrix-kodi boʻyicha qidirish.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.settings" xml:space="preserve">
+    <value>Darajalar boʻyicha TSD sozlamalari va skaner modellari.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.maintenance" xml:space="preserve">
+    <value>Zaxira nusxa, xizmatni yangilash, tarmoq, jurnal va qoʻllab-quvvatlash uchun paket.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.license" xml:space="preserve">
+    <value>Mijoz, TSDlar soni, oʻrnatish IDsi, litsenziya faylini yuklash.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="desc.help" xml:space="preserve">
+    <value>Yoʻriqnomalar, koʻp uchraydigan xatolar, qoʻllab-quvvatlash kontaktlari.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="lang.label" xml:space="preserve">
+    <value>Til</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="lang.ru" xml:space="preserve">
+    <value>Русский</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="lang.uz" xml:space="preserve">
+    <value>Oʻzbekcha</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="lang.en" xml:space="preserve">
+    <value>English</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="placeholder" xml:space="preserve">
+    <value>Boʻlim ishlab chiqilmoqda.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="home.question" xml:space="preserve">
+    <value>Hammasi ishlayaptimi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.service" xml:space="preserve">
+    <value>Xizmat</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.database" xml:space="preserve">
+    <value>Maʼlumotlar bazasi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.disk" xml:space="preserve">
+    <value>Diskda boʻsh joy</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.cert" xml:space="preserve">
+    <value>Sertifikat barmoq izi (SHA-256)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.cert.hint" xml:space="preserve">
+    <value>TSD ulanish QR-kodidagi barmoq izi bilan solishtiring.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="status.version" xml:space="preserve">
+    <value>Versiya {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="state.ok" xml:space="preserve">
+    <value>Ishlayapti</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="state.starting" xml:space="preserve">
+    <value>Ishga tushmoqda…</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="state.failed" xml:space="preserve">
+    <value>Xato</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="db.schema" xml:space="preserve">
+    <value>Baza sxemasi: versiya {0} / {1}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="db.starting.hint" xml:space="preserve">
+    <value>Xizmat bazani ishga tushirmoqda va sxemani yangilamoqda. Bir necha soniyadan keyin sahifani yangilang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="db.failed.hint" xml:space="preserve">
+    <value>Xizmat bazani ishga tushira olmadi. Sababi quyida, batafsil — jurnalda: {0}. Sababini bartaraf eting va Signa xizmatini qayta ishga tushiring.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="disk.low" xml:space="preserve">
+    <value>Joy kam: diskni boʻshating, aks holda zaxira nusxalar va skanlarni qabul qilish toʻxtaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="unit.gb" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="forbidden.title" xml:space="preserve">
+    <value>Panel faqat lokal tarmoqdan ochiladi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="forbidden.hint" xml:space="preserve">
+    <value>Ombor tarmogʻiga yoki VPN orqali ulaning.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+</root>
