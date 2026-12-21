@@ -1,7 +1,7 @@
 # Signa — складское приложение для ТСД (локальная версия): правила проекта
 
 Коробочный продукт для Узбекистана: приложение ТСД (Kotlin, Android) + служба Windows (C#, .NET LTS) со встроенным PostgreSQL + расширение 1С (база — ERP 2.5).
-Спецификация: `docs/spec/spec-operations.md`. План этапов: `docs/spec/plan.md`. Веб-панель: `docs/spec/web-panel.md`. Решения: `docs/adr/`.
+Спецификация: `docs/spec/spec-operations.md`. План этапов: `docs/spec/plan.md`, порядок изменён — `docs/adr/0004-lite-first.md` (сначала лайт без 1С: Excel-обмен). Веб-панель: `docs/spec/web-panel.md`. Решения: `docs/adr/`.
 Логика берётся из спецификации, а не из VTcloud. Из VTcloud (`C:\Projects\vtcloud`, только чтение) — идеи: пресеты сканеров, разбор GS/GS1, подключение по QR с ключом Keystore, UX-паттерны экранов.
 
 ## Постулаты (в порядке важности при конфликте)
