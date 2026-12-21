@@ -7,6 +7,9 @@ plugins {
 val composeBom = providers.gradleProperty("composeBom").get()
 val agpVersion = providers.gradleProperty("agpVersion").get()
 val kotlinVersion = providers.gradleProperty("kotlinVersion").get()
+val cameraxVersion = providers.gradleProperty("cameraxVersion").get()
+val mlkitVersion = providers.gradleProperty("mlkitBarcodeVersion").get()
+val zxingVersion = providers.gradleProperty("zxingCppVersion").get()
 
 android {
     namespace = "uz.signa.spike"
@@ -17,11 +20,18 @@ android {
         applicationId = "uz.signa.spike"
         minSdk = 26 // Urovo DT40 — Android 9 (API 28); 26 — с запасом
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         buildConfigField("String", "COMPOSE_BOM", "\"$composeBom\"")
         buildConfigField("String", "AGP", "\"$agpVersion\"")
         buildConfigField("String", "KOTLIN", "\"$kotlinVersion\"")
+        buildConfigField("String", "CAMERAX", "\"$cameraxVersion\"")
+        buildConfigField("String", "MLKIT_VERSION", "\"$mlkitVersion\"")
+        buildConfigField("String", "ZXING_VERSION", "\"$zxingVersion\"")
+        // Нативные библиотеки движков (ML Kit, zxing-cpp) — только ARM: ТСД и телефоны; x86 удвоил бы APK.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
@@ -60,6 +70,13 @@ dependencies {
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+    // ML Kit с моделью внутри APK — без Google Play Services (на многих ТСД их нет).
+    implementation("com.google.mlkit:barcode-scanning:$mlkitVersion")
+    implementation("io.github.zxing-cpp:android:$zxingVersion")
     ksp("androidx.room:room-compiler:2.8.5")
 
     testImplementation("junit:junit:4.13.2")

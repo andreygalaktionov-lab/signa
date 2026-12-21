@@ -48,4 +48,34 @@
     <string name="r_persist">Scan write to the database (transaction)</string>
     <string name="r_counts">Counters</string>
     <string name="r_none">no data</string>
+
+    <string name="btn_camera">Camera</string>
+    <string name="header_dup">Marking code repeated: %1$s</string>
+    <string name="r_camera">Camera</string>
+    <string name="cam_no_permission">No camera access</string>
+    <string name="cam_grant">Allow camera</string>
+    <string name="cam_mode_group">Group</string>
+    <string name="cam_mode_single">Single</string>
+    <string name="cam_target_hint">Expected, pcs</string>
+    <string name="cam_try_harder">Try harder</string>
+    <string name="cam_zoom_format">Zoom %1$.1f×</string>
+    <string name="cam_torch">Torch</string>
+    <string name="cam_start">Start</string>
+    <string name="cam_stop">Stop</string>
+    <string name="cam_next">Next code</string>
+    <string name="cam_copy">Copy</string>
+    <string name="cam_back">Back</string>
+    <string name="cam_res_max">Max (4:3)</string>
+    <string name="cam_no_flash">The camera has no flash</string>
+    <string name="cam_no_camera">No camera found</string>
+    <string name="cam_bind_failed">Camera failed to open: %1$s</string>
+    <string name="cam_stats_format">%1$s · %2$s · frame %3$d ms · in frame %4$d · %5$.1f fps</string>
+    <string name="cam_progress_target">found %1$d / %2$d</string>
+    <string name="cam_progress">found %1$d</string>
+    <string name="cam_hint_group">Point at the box and press Start</string>
+    <string name="cam_hint_single">Point the camera at a code</string>
+    <string name="cam_single_time">%1$d ms</string>
+    <string name="cam_result_title">Codes read</string>
+    <string name="cam_result_summary">Codes: %1$d · time %2$s s · %3$s</string>
+    <string name="cam_copied">Copied</string>
 </resources>

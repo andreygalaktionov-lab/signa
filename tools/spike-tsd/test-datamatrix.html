@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Signa spike — коды маркировки для камеры</title>
+<style>
+  body { font-family: sans-serif; margin: 12px; color: #000; background: #fff; }
+  .controls { margin-bottom: 10px; line-height: 2; }
+  .controls select, .controls input { font-size: 15px; }
+  .expected { font-size: 22px; font-weight: bold; margin: 6px 0 12px; }
+  .grid { display: grid; gap: 3mm; justify-content: start; }
+  .grid svg { display: block; background: #fff; }
+  .singles { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; margin-top: 24px; }
+  .singles div { text-align: center; font-size: 13px; }
+  details { margin-top: 16px; font-family: monospace; font-size: 12px; white-space: pre; }
+  .note { color: #444; font-size: 14px; max-width: 60em; }
+  @media print { .no-print { display: none; } body { margin: 0; } }
+</style>
+</head>
+<body>
+<div class="no-print">
+  <h2 style="margin:0 0 6px">Коды маркировки (GS1 DataMatrix) для проверки камеры</h2>
+  <p class="note">
+    Каждый код — как код маркировки ASL Belgisi: (01) GTIN-14 + (21) серийный номер 13 знаков + GS + (91) 4 знака +
+    GS + (92) 44 знака, FNC1 в начале. Содержимое детерминировано (сетка + номер набора), поэтому результаты можно
+    сравнивать между движками и устройствами. Монитор даёт муар и блики — настоящая проверка — печать на бумаге
+    (масштаб печати 100 %, без «подогнать под страницу»).
+  </p>
+  <div class="controls">
+    Кодов: <select id="count">
+      <option>10</option><option selected>20</option><option>50</option><option>100</option>
+    </select>
+    &nbsp; Модуль: <select id="module">
+      <option value="0.25">мелкий 0,25 мм</option>
+      <option value="0.4" selected>средний 0,4 мм</option>
+      <option value="0.6">крупный 0,6 мм</option>
+    </select>
+    &nbsp; Набор №: <input id="seed" type="number" value="1" min="1" max="999" style="width:4em">
+    &nbsp; GTIN: <input id="gtin" value="04780000000014" style="width:10em" title="14 цифр с контрольной; по умолчанию — строка 1 демо-отбора">
+    <button onclick="draw()">Показать</button>
+    <button onclick="window.print()">Печать</button>
+  </div>
+</div>
+<div id="expected" class="expected"></div>
+<div id="grid" class="grid"></div>
+
+<h3 class="no-print" style="margin-top:28px">Одиночный режим</h3>
+<div id="singles" class="singles"></div>
+
+<details class="no-print"><summary>Ожидаемые коды (GS показан как ␝)</summary><div id="list"></div></details>
+
+<script src="vendor/bwip-js-min.js"></script>
+<script id="gen">
+// Детерминированный генератор (mulberry32): одинаковые сетка и номер набора → одинаковые коды.
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const CRYPTO = ALNUM + "+/=";
+function pick(r, alphabet, n) { let s = ""; for (let i = 0; i < n; i++) s += alphabet[Math.floor(r() * alphabet.length)]; return s; }
+
+function gtinCheck(body13) {
+  let sum = 0;
+  for (let i = 0; i < 13; i++) sum += Number(body13[i]) * (i % 2 === 0 ? 3 : 1);
+  return body13 + ((10 - sum % 10) % 10);
+}
+
+/** Коды набора: {hri — для генератора, raw — как его вернёт сканер: GS = \x1D, без FNC1}. */
+function markingCodes(count, seed, gtin) {
+  const r = rng(count * 100003 + seed);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const serial = pick(r, ALNUM, 13), k91 = pick(r, ALNUM, 4), k92 = pick(r, CRYPTO, 44);
+    out.push({
+      hri: `(01)${gtin}(21)${serial}(91)${k91}(92)${k92}`,
+      raw: `01${gtin}21${serial}\x1D91${k91}\x1D92${k92}`,
+    });
+  }
+  return out;
+}
+
+/** SVG кода и число модулей по стороне (bwip-js при scale 1 рисует модуль 2 единицами). */
+function dmSvg(hri) {
+  const svg = bwipjs.toSVG({ bcid: "gs1datamatrix", text: hri, scale: 1, paddingwidth: 0, paddingheight: 0 });
+  const w = Number(/viewBox="0 0 (\d+)/.exec(svg)[1]);
+  return { svg, modules: w / 2 };
+}
+</script>
+<script>
+function sized(svg, mm) { return svg.replace("<svg ", `<svg style="width:${mm}mm;height:${mm}mm" `); }
+
+function draw() {
+  const count = Number(document.getElementById("count").value);
+  const moduleMm = Number(document.getElementById("module").value);
+  const seed = Math.max(1, Number(document.getElementById("seed").value) || 1);
+  let gtin = document.getElementById("gtin").value.replace(/\D/g, "");
+  if (gtin.length !== 14) gtin = "04780000000014";
+  gtin = gtinCheck(gtin.slice(0, 13));
+  document.getElementById("gtin").value = gtin;
+
+  const codes = markingCodes(count, seed, gtin);
+  const cols = count <= 10 ? 5 : count <= 20 ? 5 : 10;
+  let html = "", modules = 0;
+  for (const c of codes) {
+    const d = dmSvg(c.hri);
+    modules = d.modules;
+    html += sized(d.svg, d.modules * moduleMm);
+  }
+  const grid = document.getElementById("grid");
+  grid.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+  grid.innerHTML = html;
+  document.getElementById("expected").textContent =
+    `Ожидается: ${count} кодов · набор ${count}/${seed} · модуль ${String(moduleMm).replace(".", ",")} мм · ` +
+    `символ ${modules}×${modules} (${(modules * moduleMm).toFixed(1).replace(".", ",")} мм) · GTIN ${gtin}`;
+  document.getElementById("list").textContent = codes.map((c, i) => `${String(i + 1).padStart(3)}  ${c.raw.replace(/\x1D/g, "␝")}`).join("\n");
+}
+
+function drawSingles() {
+  const items = [
+    { bcid: "ean13", text: "4780000000014", label: "EAN-13 · строка 1" },
+    { bcid: "ean13", text: "4780000000021", label: "EAN-13 · строка 2" },
+    { bcid: "code128", text: "SG00000001", label: "Code128 · строка 1" },
+  ];
+  let html = "";
+  for (const it of items) {
+    const svg = bwipjs.toSVG({ bcid: it.bcid, text: it.text, scale: 3, height: 18, includetext: true, textxalign: "center" });
+    html += `<div>${svg.replace("<svg ", '<svg style="width:60mm" ')}<div>${it.label}</div></div>`;
+  }
+  const dm = markingCodes(1, 999, "04780000000014")[0];
+  const d = dmSvg(dm.hri);
+  html += `<div>${sized(d.svg, d.modules * 0.5)}<div>DataMatrix · строка 1</div></div>`;
+  document.getElementById("singles").innerHTML = html;
+}
+
+draw();
+drawSingles();
+</script>
+</body>
+</html>

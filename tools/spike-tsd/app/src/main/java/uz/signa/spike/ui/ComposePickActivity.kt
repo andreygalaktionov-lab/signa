@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.signa.spike.R
+import uz.signa.spike.scan.Gs
 import uz.signa.spike.metrics.Metrics
 
 /** Экран отбора на Jetpack Compose (LazyColumn). */
@@ -81,6 +82,8 @@ private val OkBg = Color(0xFFE8F5E9)
 private val OkFg = Color(0xFF1B5E20)
 private val ErrBg = Color(0xFFFFEBEE)
 private val ErrFg = Color(0xFFB71C1C)
+private val WarnBg = Color(0xFFFFF3E0)
+private val WarnFg = Color(0xFFE65100)
 private val DoneBg = Color(0xFFC8E6C9)
 private val SubFg = Color(0xFF424242)
 
@@ -110,17 +113,20 @@ private fun Header(state: PickState, burstText: String?, onHeaderDrawn: (Long, B
     val bg = when {
         last == null -> Color.White
         last.error -> ErrBg
+        last.dup -> WarnBg
         else -> OkBg
     }
     val fg = when {
         last == null -> Color.Black
         last.error -> ErrFg
+        last.dup -> WarnFg
         else -> OkFg
     }
     val title = when {
         !state.loaded -> stringResource(R.string.loading)
         last == null -> stringResource(R.string.header_ready)
-        last.line == null -> stringResource(R.string.header_unknown, last.code)
+        last.line == null -> stringResource(R.string.header_unknown, Gs.visible(last.code))
+        last.dup -> stringResource(R.string.header_dup, last.line.name)
         else -> last.line.name
     }
     val seq = state.seq

@@ -84,6 +84,11 @@
             android:text="@string/btn_pick_views" />
 
         <Button
+            android:id="@+id/camera"
+            style="@style/SpikeButton"
+            android:text="@string/btn_camera" />
+
+        <Button
             android:id="@+id/diagnostics"
             style="@style/SpikeButton"
             android:text="@string/btn_diagnostics" />

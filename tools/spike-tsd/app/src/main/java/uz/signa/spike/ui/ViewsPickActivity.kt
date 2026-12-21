@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import uz.signa.spike.R
+import uz.signa.spike.scan.Gs
 import uz.signa.spike.metrics.Metrics
 
 /** Экран отбора на классических View (RecyclerView). */
@@ -81,6 +82,7 @@ class ViewsPickActivity : PickActivityBase() {
         val (bg, fg) = when {
             last == null -> 0xFFFFFFFF.toInt() to 0xFF000000.toInt()
             last.error -> 0xFFFFEBEE.toInt() to 0xFFB71C1C.toInt()
+            last.dup -> 0xFFFFF3E0.toInt() to 0xFFE65100.toInt()
             else -> 0xFFE8F5E9.toInt() to 0xFF1B5E20.toInt()
         }
         header.setBackgroundColor(bg)
@@ -88,7 +90,8 @@ class ViewsPickActivity : PickActivityBase() {
         qty.setTextColor(fg)
         title.text = when {
             last == null -> getString(R.string.header_ready)
-            last.line == null -> getString(R.string.header_unknown, last.code)
+            last.line == null -> getString(R.string.header_unknown, Gs.visible(last.code))
+            last.dup -> getString(R.string.header_dup, last.line.name)
             else -> last.line.name
         }
         if (last?.line != null) {

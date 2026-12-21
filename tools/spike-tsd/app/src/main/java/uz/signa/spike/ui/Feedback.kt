@@ -33,6 +33,23 @@ class Feedback(context: Context) {
         vibrator?.vibrate(VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
+    /** Повтор (код маркировки уже учтён): средний сигнал и короткая вибрация. */
+    fun warn() {
+        tone?.startTone(ToneGenerator.TONE_PROP_PROMPT, 200)
+        vibrator?.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    /** Новый код в групповом режиме: очень короткий щелчок (частоту ограничивает вызывающий). */
+    fun tick() {
+        tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 35)
+    }
+
+    /** Цель группового считывания достигнута: длинный сигнал подтверждения и вибрация. */
+    fun done() {
+        tone?.startTone(ToneGenerator.TONE_CDMA_CONFIRM, 500)
+        vibrator?.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
     fun release() {
         tone?.release()
     }

@@ -16,6 +16,7 @@ import androidx.core.os.LocaleListCompat
 import uz.signa.spike.App
 import uz.signa.spike.BuildConfig
 import uz.signa.spike.R
+import uz.signa.spike.camera.CameraActivity
 import uz.signa.spike.metrics.Metrics
 
 /** Стартовый экран: язык, переход к экранам замера, холодный старт. */
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.lang_en).setOnClickListener { setLanguage("en") }
         findViewById<View>(R.id.pick_compose).setOnClickListener { openPick(ComposePickActivity::class.java) }
         findViewById<View>(R.id.pick_views).setOnClickListener { openPick(ViewsPickActivity::class.java) }
+        findViewById<View>(R.id.camera).setOnClickListener { startActivity(Intent(this, CameraActivity::class.java)) }
         findViewById<View>(R.id.diagnostics).setOnClickListener { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
         findViewById<View>(R.id.results).setOnClickListener { startActivity(Intent(this, ResultsActivity::class.java)) }
         findViewById<View>(R.id.reset_fact).setOnClickListener {

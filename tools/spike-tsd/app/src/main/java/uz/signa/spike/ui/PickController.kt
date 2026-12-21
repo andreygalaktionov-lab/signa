@@ -5,13 +5,15 @@ import android.os.Looper
 import android.os.SystemClock
 import uz.signa.spike.App
 import uz.signa.spike.metrics.Metrics
+import uz.signa.spike.scan.CodeType
+import uz.signa.spike.scan.LineIndex
 
-data class LineUi(val id: Int, val name: String, val article: String, val barcode: String, val plan: Int, val fact: Int) {
+data class LineUi(val id: Int, val name: String, val article: String, val barcode: String, val code128: String, val plan: Int, val fact: Int) {
     val done: Boolean get() = fact >= plan
 }
 
-/** Последний скан для шапки экрана. line == null — штрихкод не найден. */
-data class LastScan(val code: String, val line: LineUi?, val error: Boolean)
+/** Последний скан для шапки экрана. line == null — штрихкод не найден. dup — повтор кода маркировки (факт не прибавлен). */
+data class LastScan(val code: String, val line: LineUi?, val error: Boolean, val dup: Boolean = false)
 
 /** Состояние экрана отбора. seq — номер последнего применённого скана (из базы). */
 data class PickState(val lines: List<LineUi>, val seq: Long, val last: LastScan?, val done: Int) {
@@ -26,10 +28,11 @@ data class PickState(val lines: List<LineUi>, val seq: Long, val last: LastScan?
 data class Change(val oldIndex: Int, val newIndex: Int)
 
 /** Скан, ждущий кадра: по нему меряется «скан → экран». */
-data class PendingFrame(val seq: Long, val t0Nanos: Long, val mode: String)
+data class PendingFrame(val seq: Long, val t0Nanos: Long, val mode: String, val type: String)
 
 /**
- * Логика экрана отбора, общая для Compose и View. Скан: поиск строки по штрихкоду (в памяти) → запись события в
+ * Логика экрана отбора, общая для Compose и View. Скан: поиск строки (в памяти; EAN-13, Code128 или код маркировки
+ * по GTIN — [LineIndex]) → запись события в
  * базу (поток signa-db) → на главном потоке новое состояние → [Listener.onScanApplied] (экран, затем звук).
  * Порядок строк: незавершённые сверху по номеру, завершённые (факт ≥ план) — внизу по номеру.
  */
@@ -42,7 +45,9 @@ class PickController(private val ui: String, private val listener: Listener) {
 
     private val repo = App.instance.repo
     private val main = Handler(Looper.getMainLooper())
-    private var byBarcode: Map<String, Int> = emptyMap()
+    private var index = LineIndex(emptyList())
+    /** Коды маркировки, уже прибавившие факт: один код — одна пачка, повтор — дубль. Только главный поток. */
+    private val countedMarks = HashSet<String>()
     private var destroyed = false
 
     var state: PickState = PickState.EMPTY
@@ -50,12 +55,15 @@ class PickController(private val ui: String, private val listener: Listener) {
 
     fun load() {
         repo.executor.execute {
-            val lines = repo.load().map { LineUi(it.id, it.name, it.article, it.barcode, it.plan, it.fact) }
+            val lines = repo.load().map { LineUi(it.id, it.name, it.article, it.barcode, it.code128, it.plan, it.fact) }
+            val marks = repo.countedMarks()
             val info = if (Metrics.dbInfo == null) repo.pragmas() else null
             main.post {
                 if (info != null) Metrics.dbInfo = info
                 if (destroyed) return@post
-                byBarcode = lines.associate { it.barcode to it.id }
+                index = LineIndex(lines.map { LineIndex.Entry(it.id, it.barcode, it.code128) })
+                countedMarks.clear()
+                countedMarks.addAll(marks)
                 val sorted = lines.filter { !it.done } + lines.filter { it.done }
                 state = PickState(sorted, 0, null, sorted.count { it.done })
                 listener.onLoaded(state)
@@ -64,25 +72,33 @@ class PickController(private val ui: String, private val listener: Listener) {
     }
 
     fun onScan(code: String, source: String, t0Nanos: Long) {
-        val lineId = byBarcode[code]
+        val r = index.resolve(code)
+        val lineId = r.lineId
+        // Повтор кода маркировки решается здесь, на главном потоке, — до записи: быстрые повторы не проскочат.
+        val dup = r.type == CodeType.DATAMATRIX && lineId != null && !countedMarks.add(code)
+        if (dup) Metrics.markDuplicates++
+        val count = lineId != null && !dup
+        val type = r.type.name
         val mode = if (source == SOURCE_BURST) Metrics.MODE_BURST else Metrics.MODE_MANUAL
         val receivedMs = t0Nanos / 1_000_000
         repo.executor.execute {
-            val p = repo.persist(code, lineId, source, ui, receivedMs)
+            val p = repo.persist(code, lineId, source, ui, receivedMs, type, r.serial, count)
             main.post {
                 if (destroyed) return@post
                 if (p.error != null) {
+                    if (count && r.type == CodeType.DATAMATRIX) countedMarks.remove(code)
                     Metrics.persistErrors++
                     listener.onPersistError(p.error)
                     return@post
                 }
-                Metrics.persist(ui, mode).add(p.nanos)
-                apply(code, lineId, PendingFrame(p.seq, t0Nanos, mode))
+                Metrics.persist(ui, mode, type).add(p.nanos)
+                Metrics.persist(ui, mode, Metrics.TYPE_ALL).add(p.nanos)
+                apply(code, lineId, dup, PendingFrame(p.seq, t0Nanos, mode, type))
             }
         }
     }
 
-    private fun apply(code: String, lineId: Int?, pending: PendingFrame) {
+    private fun apply(code: String, lineId: Int?, dup: Boolean, pending: PendingFrame) {
         val old = state.lines
         val oldIndex = if (lineId == null) -1 else old.indexOfFirst { it.id == lineId }
         if (oldIndex < 0) {
@@ -92,6 +108,11 @@ class PickController(private val ui: String, private val listener: Listener) {
             return
         }
         val before = old[oldIndex]
+        if (dup) {
+            state = state.copy(seq = pending.seq, last = LastScan(code, before, false, dup = true))
+            listener.onScanApplied(state, null, pending)
+            return
+        }
         val after = before.copy(fact = before.fact + 1)
         val list = old.toMutableList()
         list.removeAt(oldIndex)
@@ -129,7 +150,8 @@ class DrawProbe(private val ui: String) {
         val now = SystemClock.elapsedRealtimeNanos()
         while (pending.isNotEmpty() && pending.first().seq <= seq) {
             val p = pending.removeFirst()
-            Metrics.latency(ui, p.mode).add(now - p.t0Nanos)
+            Metrics.latency(ui, p.mode, p.type).add(now - p.t0Nanos)
+            Metrics.latency(ui, p.mode, Metrics.TYPE_ALL).add(now - p.t0Nanos)
         }
     }
 }

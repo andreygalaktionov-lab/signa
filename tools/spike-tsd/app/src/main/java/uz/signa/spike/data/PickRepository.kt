@@ -30,9 +30,16 @@ class PickRepository(private val db: SpikeDb) {
         return lines
     }
 
-    /** Событие скана и прирост факта — одной транзакцией. */
+    /** Коды маркировки, уже прибавившие факт (повтор такого кода — дубль). */
     @WorkerThread
-    fun persist(code: String, lineId: Int?, source: String, ui: String, receivedElapsedMs: Long): Persisted {
+    fun countedMarks(): List<String> = dao.countedMarks()
+
+    /** Событие скана и прирост факта (если [count]) — одной транзакцией. */
+    @WorkerThread
+    fun persist(
+        code: String, lineId: Int?, source: String, ui: String, receivedElapsedMs: Long,
+        codeType: String, serial: String?, count: Boolean,
+    ): Persisted {
         val start = SystemClock.elapsedRealtimeNanos()
         val s = ++seq
         return try {
@@ -41,9 +48,10 @@ class PickRepository(private val db: SpikeDb) {
                     ScanEventEntity(
                         uuid = UUID.randomUUID().toString(), seq = s, elapsedRealtimeMs = receivedElapsedMs,
                         wallTimeMs = System.currentTimeMillis(), code = code, lineId = lineId, source = source, ui = ui,
+                        codeType = codeType, serial = serial, counted = count,
                     )
                 )
-                if (lineId != null) dao.incFact(lineId)
+                if (lineId != null && count) dao.incFact(lineId)
             }
             Persisted(s, SystemClock.elapsedRealtimeNanos() - start)
         } catch (e: Exception) {

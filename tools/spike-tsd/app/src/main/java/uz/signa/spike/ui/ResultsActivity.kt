@@ -62,7 +62,8 @@ object Report {
 
         section(R.string.r_build)
         b.append("${BuildConfig.VERSION_NAME} ${if (BuildConfig.DEBUG) "DEBUG" else "release"}; ")
-            .append("AGP ${BuildConfig.AGP}, Kotlin ${BuildConfig.KOTLIN}, Compose BOM ${BuildConfig.COMPOSE_BOM}\n")
+            .append("AGP ${BuildConfig.AGP}, Kotlin ${BuildConfig.KOTLIN}, Compose BOM ${BuildConfig.COMPOSE_BOM}, ")
+            .append("CameraX ${BuildConfig.CAMERAX}, ML Kit ${BuildConfig.MLKIT_VERSION}, zxing-cpp ${BuildConfig.ZXING_VERSION}\n")
         if (BuildConfig.DEBUG) b.append(ctx.getString(R.string.debug_warning)).append('\n')
         b.append(ctx.getString(R.string.r_db)).append(": ").append(Metrics.dbInfo ?: none).append('\n')
 
@@ -90,7 +91,12 @@ object Report {
         hist(b, Metrics.persist, none)
 
         section(R.string.r_counts)
-        b.append("unknown=${Metrics.unknown} duplicates=${Metrics.duplicates} persistErrors=${Metrics.persistErrors}\n")
+        b.append("unknown=${Metrics.unknown} duplicates=${Metrics.duplicates} markDuplicates=${Metrics.markDuplicates} persistErrors=${Metrics.persistErrors}\n")
+
+        section(R.string.r_camera)
+        if (Metrics.camInfo.isEmpty() && Metrics.camSessions.isEmpty()) b.append(none).append('\n')
+        for ((k, v) in Metrics.camInfo) b.append(k).append(": ").append(v).append('\n')
+        for ((i, s) in Metrics.camSessions.withIndex()) b.append('#').append(i + 1).append(' ').append(s.describe()).append('\n')
         return b.toString()
     }
 
@@ -98,7 +104,7 @@ object Report {
         val rows = map.mapNotNull { (k, h) -> h.summary()?.let { k to it } }
         if (rows.isEmpty()) b.append(none).append('\n')
         for ((k, s) in rows) {
-            b.append(String.format(Locale.ROOT, "%-15s n=%-5d p50=%6s p95=%6s max=%7s ms\n", k, s.count, s.ms(s.p50), s.ms(s.p95), s.ms(s.max)))
+            b.append(String.format(Locale.ROOT, "%-26s n=%-5d p50=%6s p95=%6s max=%7s ms\n", k, s.count, s.ms(s.p50), s.ms(s.p95), s.ms(s.max)))
         }
     }
 }

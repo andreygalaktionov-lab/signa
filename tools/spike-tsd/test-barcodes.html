@@ -2,29 +2,47 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Signa spike — тестовые штрихкоды</title>
+<title>Signa spike — тестовые штрихкоды отбора</title>
 <style>
-  body { font-family: sans-serif; margin: 16px; }
-  .grid { display: flex; flex-wrap: wrap; gap: 24px; }
-  .cell { text-align: center; font-size: 14px; }
-  svg { display: block; background: #fff; }
-  @media print { .no-print { display: none; } }
+  body { font-family: sans-serif; margin: 12px; }
+  table { border-collapse: collapse; }
+  td { padding: 8px 14px; border-bottom: 1px solid #ccc; vertical-align: middle; text-align: center; font-size: 12px; }
+  td.n { font-size: 16px; font-weight: bold; }
+  svg { display: block; background: #fff; margin: 0 auto; }
+  .dm { display: inline-block; margin: 0 6px; }
+  @media print { .no-print { display: none; } tr { break-inside: avoid; } }
 </style>
 </head>
 <body>
 <p class="no-print">
-  Штрихкоды строк демо-отбора пробника (EAN-13: 478 0000 + номер строки + контрольная цифра).
-  Сканируйте с экрана или распечатайте. Строки:
+  Штрихкоды строк демо-отбора пробника — три типа на строку, каждый находит ту же строку:
+  <b>EAN-13</b> (478 0000 + номер строки + контрольная цифра), <b>Code128</b> («SG» + номер строки, 8 цифр) и
+  <b>код маркировки GS1 DataMatrix</b> ((01) «0» + EAN-13, (21) серийный номер, (91), (92)).
+  Повторный скан того же кода маркировки — дубль (сигнал-предупреждение, факт не растёт): одна марка — одна пачка.
+  Сканируйте с экрана или распечатайте. Для группового чтения камерой — <a href="test-datamatrix.html">test-datamatrix.html</a>.
+  <br>Строки:
   <input id="from" type="number" value="1" min="1" max="300" style="width:5em"> —
-  <input id="to" type="number" value="40" min="1" max="300" style="width:5em">
+  <input id="to" type="number" value="30" min="1" max="300" style="width:5em">
+  &nbsp; Кодов маркировки на строку: <select id="marks"><option>1</option><option>3</option></select>
   <button onclick="draw()">Показать</button>
 </p>
-<div id="grid" class="grid"></div>
+<table id="table"></table>
+
+<script src="vendor/bwip-js-min.js"></script>
 <script>
-const L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
-const G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
-const R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
-const PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const CRYPTO = ALNUM + "+/=";
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pick(r, alphabet, n) { let s = ""; for (let i = 0; i < n; i++) s += alphabet[Math.floor(r() * alphabet.length)]; return s; }
 
 function ean13(lineNo) {
   const body = "4780000" + String(lineNo).padStart(5, "0");
@@ -32,32 +50,35 @@ function ean13(lineNo) {
   for (let i = 0; i < 12; i++) sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
   return body + ((10 - sum % 10) % 10);
 }
+function code128(lineNo) { return "SG" + String(lineNo).padStart(8, "0"); }
 
-function bits(code) {
-  const p = PARITY[Number(code[0])];
-  let s = "101";
-  for (let i = 1; i <= 6; i++) s += (p[i - 1] === "L" ? L : G)[Number(code[i])];
-  s += "01010";
-  for (let i = 7; i <= 12; i++) s += R[Number(code[i])];
-  return s + "101";
+/** Код маркировки строки, k-й экземпляр (детерминированно: та же строка и k → тот же код). */
+function marking(lineNo, k) {
+  const r = rng(700001 + lineNo * 31 + k);
+  return `(01)0${ean13(lineNo)}(21)${pick(r, ALNUM, 13)}(91)${pick(r, ALNUM, 4)}(92)${pick(r, CRYPTO, 44)}`;
 }
 
-function svg(code) {
-  const b = bits(code), m = 3, quiet = 11 * m, w = b.length * m + quiet * 2, h = 90;
-  let r = "";
-  for (let i = 0; i < b.length; i++) if (b[i] === "1") r += `<rect x="${quiet + i * m}" y="0" width="${m}" height="${h}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${r}</svg>`;
+function linear(bcid, text) {
+  const svg = bwipjs.toSVG({ bcid, text, scale: 2, height: 14, includetext: true, textxalign: "center" });
+  return svg.replace("<svg ", '<svg style="width:48mm" ');
+}
+function dm(text) {
+  const svg = bwipjs.toSVG({ bcid: "gs1datamatrix", text, scale: 1, paddingwidth: 0, paddingheight: 0 });
+  const modules = Number(/viewBox="0 0 (\d+)/.exec(svg)[1]) / 2;
+  return `<span class="dm">${svg.replace("<svg ", `<svg style="width:${modules * 0.5}mm;height:${modules * 0.5}mm" `)}</span>`;
 }
 
 function draw() {
   const from = Math.max(1, Number(document.getElementById("from").value));
   const to = Math.min(300, Number(document.getElementById("to").value));
-  let html = "";
+  const marks = Number(document.getElementById("marks").value);
+  let html = "<tr><th>Строка</th><th>EAN-13</th><th>Code128</th><th>DataMatrix (код маркировки)</th></tr>";
   for (let n = from; n <= to; n++) {
-    const c = ean13(n);
-    html += `<div class="cell">${svg(c)}<div>${c} · строка ${n}</div></div>`;
+    let m = "";
+    for (let k = 0; k < marks; k++) m += dm(marking(n, k));
+    html += `<tr><td class="n">${n}</td><td>${linear("ean13", ean13(n))}</td><td>${linear("code128", code128(n))}</td><td>${m}</td></tr>`;
   }
-  document.getElementById("grid").innerHTML = html;
+  document.getElementById("table").innerHTML = html;
 }
 draw();
 </script>

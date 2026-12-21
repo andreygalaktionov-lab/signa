@@ -49,4 +49,35 @@
     <string name="r_persist">Skanni bazaga yozish (tranzaksiya)</string>
     <string name="r_counts">Hisoblagichlar</string>
     <string name="r_none">maʼlumot yoʻq</string>
+
+    <!-- TODO uz-review: камера и повтор кода маркировки -->
+    <string name="btn_camera">Kamera</string>
+    <string name="header_dup">Markirovka kodi takrorlandi: %1$s</string>
+    <string name="r_camera">Kamera</string>
+    <string name="cam_no_permission">Kameraga ruxsat yoʻq</string>
+    <string name="cam_grant">Kameraga ruxsat berish</string>
+    <string name="cam_mode_group">Guruhli</string>
+    <string name="cam_mode_single">Yakka</string>
+    <string name="cam_target_hint">Kutilmoqda, dona</string>
+    <string name="cam_try_harder">Sinchkov</string>
+    <string name="cam_zoom_format">Zum %1$.1f×</string>
+    <string name="cam_torch">Chiroq</string>
+    <string name="cam_start">Boshlash</string>
+    <string name="cam_stop">Toʻxtatish</string>
+    <string name="cam_next">Yana kod</string>
+    <string name="cam_copy">Nusxalash</string>
+    <string name="cam_back">Orqaga</string>
+    <string name="cam_res_max">Maks. (4:3)</string>
+    <string name="cam_no_flash">Kamerada chiroq yoʻq</string>
+    <string name="cam_no_camera">Kamera topilmadi</string>
+    <string name="cam_bind_failed">Kamera ochilmadi: %1$s</string>
+    <string name="cam_stats_format">%1$s · %2$s · kadr %3$d ms · kadrda %4$d · %5$.1f k/s</string>
+    <string name="cam_progress_target">topildi %1$d / %2$d</string>
+    <string name="cam_progress">topildi %1$d</string>
+    <string name="cam_hint_group">Qutiga qarating va «Boshlash» ni bosing</string>
+    <string name="cam_hint_single">Kamerani kodga qarating</string>
+    <string name="cam_single_time">%1$d ms</string>
+    <string name="cam_result_title">Oʻqilgan kodlar</string>
+    <string name="cam_result_summary">Kodlar: %1$d · vaqt %2$s s · %3$s</string>
+    <string name="cam_copied">Nusxalandi</string>
 </resources>

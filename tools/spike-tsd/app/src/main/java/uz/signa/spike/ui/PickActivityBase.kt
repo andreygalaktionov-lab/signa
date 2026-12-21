@@ -24,6 +24,8 @@ abstract class PickActivityBase : ScanActivity(), PickController.Listener {
     protected var burstIndex = -1
         private set
     private var burstStart = 0L
+    /** Номер запуска пачки: серийные номера кодов маркировки разных запусков не совпадают (иначе — дубли). */
+    private var burstRun = 0L
 
     abstract fun render(state: PickState, change: Change?)
     abstract fun renderBurst(text: String?)
@@ -64,7 +66,12 @@ abstract class PickActivityBase : ScanActivity(), PickController.Listener {
     override fun onScanApplied(state: PickState, change: Change?, pending: PendingFrame) {
         probe.add(pending)
         render(state, change)
-        if (state.last?.error == true) feedback.error() else feedback.ok()
+        val last = state.last
+        when {
+            last?.error == true -> feedback.error()
+            last?.dup == true -> feedback.warn()
+            else -> feedback.ok()
+        }
     }
 
     override fun onPersistError(e: Throwable) {
@@ -95,6 +102,7 @@ abstract class PickActivityBase : ScanActivity(), PickController.Listener {
     private fun startBurst() {
         if (!controller.state.loaded) return
         burstIndex = 0
+        burstRun = System.currentTimeMillis() / 1000
         burstStart = SystemClock.uptimeMillis()
         mainHandler.post(burstStep)
     }
@@ -104,7 +112,7 @@ abstract class PickActivityBase : ScanActivity(), PickController.Listener {
         mainHandler.removeCallbacks(burstStep)
         val n = burstIndex
         burstIndex = -1
-        val s = Metrics.latency(uiName, Metrics.MODE_BURST).summary()
+        val s = Metrics.latency(uiName, Metrics.MODE_BURST, Metrics.TYPE_ALL).summary()
         renderBurst(getString(R.string.burst_done, n, s?.ms(s.p95) ?: "-"))
     }
 
@@ -113,8 +121,14 @@ abstract class PickActivityBase : ScanActivity(), PickController.Listener {
             if (burstIndex < 0) return
             if (burstIndex >= BURST_COUNT) { stopBurst(); return }
             // Строки по кругу в порядке номера: соседние коды разные, защита от повтора не срабатывает.
+            // Тип кода по кругу: EAN-13, Code128, код маркировки (с новым серийным номером — не дубль).
             val lineNo = burstIndex % DemoData.LINES + 1
-            deliver(DemoData.barcode(lineNo), PickController.SOURCE_BURST, SystemClock.elapsedRealtimeNanos())
+            val code = when (burstIndex % 3) {
+                0 -> DemoData.barcode(lineNo)
+                1 -> DemoData.code128(lineNo)
+                else -> DemoData.marking(lineNo, DemoData.serial(burstRun, burstIndex))
+            }
+            deliver(code, PickController.SOURCE_BURST, SystemClock.elapsedRealtimeNanos())
             burstIndex++
             if (burstIndex % 10 == 0) renderBurst(getString(R.string.burst_progress, burstIndex, BURST_COUNT))
             // Ровный темп по расписанию, без накопления опозданий.

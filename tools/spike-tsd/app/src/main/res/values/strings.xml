@@ -56,4 +56,36 @@
     <string name="r_persist">Запись скана в базу (транзакция)</string>
     <string name="r_counts">Счётчики</string>
     <string name="r_none">нет данных</string>
+
+    <string name="btn_camera">Камера</string>
+    <string name="header_dup">Повтор кода маркировки: %1$s</string>
+    <string name="r_camera">Камера</string>
+    <string name="cam_no_permission">Нет доступа к камере</string>
+    <string name="cam_grant">Разрешить камеру</string>
+    <string name="cam_mode_group">Групповой</string>
+    <string name="cam_mode_single">Одиночный</string>
+    <string name="cam_target_hint">Ожидаю, шт</string>
+    <string name="cam_try_harder">Тщательно</string>
+    <string name="cam_zoom_format">Зум %1$.1f×</string>
+    <string name="cam_torch">Фонарь</string>
+    <string name="cam_start">Старт</string>
+    <string name="cam_stop">Стоп</string>
+    <string name="cam_next">Ещё код</string>
+    <string name="cam_copy">Копировать</string>
+    <string name="cam_back">Назад</string>
+    <string name="cam_res_max">Макс. (4:3)</string>
+    <string name="cam_no_flash">У камеры нет вспышки</string>
+    <string name="cam_no_camera">Камера не найдена</string>
+    <string name="cam_bind_failed">Камера не открылась: %1$s</string>
+    <string name="cam_stats_format">%1$s · %2$s · кадр %3$d мс · в кадре %4$d · %5$.1f к/с</string>
+    <string name="cam_progress_target">найдено %1$d / %2$d</string>
+    <string name="cam_progress">найдено %1$d</string>
+    <string name="cam_hint_group">Наведите на коробку и нажмите «Старт»</string>
+    <string name="cam_hint_single">Наведите камеру на код</string>
+    <string name="cam_single_time">%1$d мс</string>
+    <string name="cam_result_title">Считанные коды</string>
+    <string name="cam_result_summary">Кодов: %1$d · время %2$s с · %3$s</string>
+    <string name="cam_copied">Скопировано</string>
+    <string name="cam_engine_mlkit" translatable="false">ML Kit</string>
+    <string name="cam_engine_zxing" translatable="false">zxing-cpp</string>
 </resources>

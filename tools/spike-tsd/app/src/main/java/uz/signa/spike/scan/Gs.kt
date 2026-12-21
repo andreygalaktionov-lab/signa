@@ -23,12 +23,15 @@ object Gs {
         return s
     }
 
+    /** Знак GS в списках кодов камеры: U+241D (␝). */
+    const val GS_MARK = "\u241D"
+
     /** Строка для показа человеку: управляющие символы видны (GS → ⟨GS⟩, \r, \n, прочие — \xNN). */
-    fun visible(s: String): String {
+    fun visible(s: String, gsMark: String = "⟨GS⟩"): String {
         val b = StringBuilder(s.length + 8)
         for (c in s) {
             when {
-                c == GS -> b.append("⟨GS⟩")
+                c == GS -> b.append(gsMark)
                 c == '\r' -> b.append("\\r")
                 c == '\n' -> b.append("\\n")
                 c == '\t' -> b.append("\\t")

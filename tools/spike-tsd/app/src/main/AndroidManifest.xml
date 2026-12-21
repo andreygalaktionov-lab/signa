@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Камера не обязательна: ТСД без камеры тоже ставят пробник (сканер — аппаратный) -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
 
     <application
         android:name=".App"
@@ -30,6 +35,13 @@
             android:name=".ui.DiagnosticsActivity"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name=".camera.CameraActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustPan" />
+        <activity
+            android:name=".camera.CameraResultActivity"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.ResultsActivity"
             android:screenOrientation="portrait" />
