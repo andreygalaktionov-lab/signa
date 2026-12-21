@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты файлов Excel и ошибок загрузки (contracts/excel-v1.md). Генерируется: ключ сразу на ru/uz/en.
+     Узбекский — латиница, oʻ/gʻ через U+02BB, tutuq belgisi — U+02BC (ADR-0003). TODO uz-review -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="col.code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="col.article" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="col.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="col.variant" xml:space="preserve">
+    <value>Variant</value>
+  </data>
+  <data name="col.package" xml:space="preserve">
+    <value>Package</value>
+  </data>
+  <data name="col.factor" xml:space="preserve">
+    <value>Factor</value>
+  </data>
+  <data name="col.barcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="col.marking" xml:space="preserve">
+    <value>Marked</value>
+  </data>
+  <data name="col.kind" xml:space="preserve">
+    <value>Operation</value>
+  </data>
+  <data name="col.number" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="col.date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="col.warehouse" xml:space="preserve">
+    <value>Warehouse</value>
+  </data>
+  <data name="col.counterparty" xml:space="preserve">
+    <value>Counterparty</value>
+  </data>
+  <data name="col.item_code" xml:space="preserve">
+    <value>Item code</value>
+  </data>
+  <data name="col.plan" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="col.plan_result" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="col.fact" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="col.diff" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="col.line_status" xml:space="preserve">
+    <value>Line status</value>
+  </data>
+  <data name="col.time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="col.user" xml:space="preserve">
+    <value>Picker</value>
+  </data>
+  <data name="col.device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="col.scanned_code" xml:space="preserve">
+    <value>Barcode or marking code</value>
+  </data>
+  <data name="col.qty" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="col.event" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="col.gtin" xml:space="preserve">
+    <value>GTIN</value>
+  </data>
+  <data name="col.serial" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="col.marking_code" xml:space="preserve">
+    <value>Marking code</value>
+  </data>
+  <data name="col.field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="col.value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="col.code_type" xml:space="preserve">
+    <value>Code type</value>
+  </data>
+  <data name="col.scan_count" xml:space="preserve">
+    <value>Scans</value>
+  </data>
+  <data name="col.first_at" xml:space="preserve">
+    <value>First scan</value>
+  </data>
+  <data name="col.last_at" xml:space="preserve">
+    <value>Last scan</value>
+  </data>
+  <data name="col.bound_by" xml:space="preserve">
+    <value>Bound by</value>
+  </data>
+  <data name="col.bound_at" xml:space="preserve">
+    <value>Bound at</value>
+  </data>
+  <data name="col.error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="col.row" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="sheet.items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="sheet.tasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="sheet.summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="sheet.scans" xml:space="preserve">
+    <value>Scans</value>
+  </data>
+  <data name="sheet.marking" xml:space="preserve">
+    <value>Marking codes</value>
+  </data>
+  <data name="sheet.task" xml:space="preserve">
+    <value>Task</value>
+  </data>
+  <data name="sheet.barcodes" xml:space="preserve">
+    <value>Barcodes</value>
+  </data>
+  <data name="sheet.unknown" xml:space="preserve">
+    <value>Without item</value>
+  </data>
+  <data name="file.items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="file.tasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="file.result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="file.barcodes" xml:space="preserve">
+    <value>Barcodes</value>
+  </data>
+  <data name="field.kind" xml:space="preserve">
+    <value>Operation</value>
+  </data>
+  <data name="field.number" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="field.date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="field.warehouse" xml:space="preserve">
+    <value>Warehouse</value>
+  </data>
+  <data name="field.counterparty" xml:space="preserve">
+    <value>Counterparty</value>
+  </data>
+  <data name="field.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="field.executors" xml:space="preserve">
+    <value>Executors</value>
+  </data>
+  <data name="field.started" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="field.finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="field.exported" xml:space="preserve">
+    <value>Exported</value>
+  </data>
+  <data name="kind.inventory" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="kind.shipment" xml:space="preserve">
+    <value>Shipment</value>
+  </data>
+  <data name="kind.receipt" xml:space="preserve">
+    <value>Receipt</value>
+  </data>
+  <data name="status.new" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="status.in_progress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="status.paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="status.finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="status.sending" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="status.done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="status.error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="status.cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="line.done" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="line.short" xml:space="preserve">
+    <value>short</value>
+  </data>
+  <data name="line.over" xml:space="preserve">
+    <value>over</value>
+  </data>
+  <data name="line.extra" xml:space="preserve">
+    <value>not in task</value>
+  </data>
+  <data name="line.removed" xml:space="preserve">
+    <value>removed from document</value>
+  </data>
+  <data name="line.counted" xml:space="preserve">
+    <value>counted</value>
+  </data>
+  <data name="event.scan" xml:space="preserve">
+    <value>scan</value>
+  </data>
+  <data name="event.set_qty" xml:space="preserve">
+    <value>edit</value>
+  </data>
+  <data name="event.reset_line" xml:space="preserve">
+    <value>reset</value>
+  </data>
+  <data name="event.undo" xml:space="preserve">
+    <value>undo</value>
+  </data>
+  <data name="event.undone" xml:space="preserve">
+    <value>scan (undone)</value>
+  </data>
+  <data name="yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="no" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="warehouse.default" xml:space="preserve">
+    <value>Main warehouse</value>
+  </data>
+  <data name="code.empty" xml:space="preserve">
+    <value>empty code</value>
+  </data>
+  <data name="code.qr" xml:space="preserve">
+    <value>this is a QR code — find the barcode on the package</value>
+  </data>
+  <data name="code.url" xml:space="preserve">
+    <value>this is a link, not a barcode</value>
+  </data>
+  <data name="code.text" xml:space="preserve">
+    <value>looks like text: spaces, Cyrillic or special characters</value>
+  </data>
+  <data name="code.check_digit" xml:space="preserve">
+    <value>wrong check digit — the code has a typo</value>
+  </data>
+  <data name="code.length" xml:space="preserve">
+    <value>wrong code length</value>
+  </data>
+  <data name="code.not_gs1" xml:space="preserve">
+    <value>DataMatrix without GTIN is not a marking code</value>
+  </data>
+  <data name="code.sscc" xml:space="preserve">
+    <value>this is a pallet or case code (SSCC), not an item</value>
+  </data>
+  <data name="code.type" xml:space="preserve">
+    <value>this code type is not accepted</value>
+  </data>
+  <data name="code.internal_store" xml:space="preserve">
+    <value>in-store code (prefix 20–29)</value>
+  </data>
+  <data name="err.file" xml:space="preserve">
+    <value>The file cannot be read as .xlsx or .csv: {0}</value>
+  </data>
+  <data name="err.no_header" xml:space="preserve">
+    <value>Header row not found. Required columns: {0}. Download the template and copy the data into it.</value>
+  </data>
+  <data name="err.too_many_rows" xml:space="preserve">
+    <value>The file has more than {0} rows — split it into parts</value>
+  </data>
+  <data name="err.required" xml:space="preserve">
+    <value>“{0}” is empty</value>
+  </data>
+  <data name="err.too_long" xml:space="preserve">
+    <value>“{0}” is longer than {1} characters</value>
+  </data>
+  <data name="err.positive" xml:space="preserve">
+    <value>“{0}”: a number greater than zero is required, not “{1}”</value>
+  </data>
+  <data name="err.not_negative" xml:space="preserve">
+    <value>“{0}”: a non-negative number is required, not “{1}”</value>
+  </data>
+  <data name="err.date" xml:space="preserve">
+    <value>“{0}”: “{1}” is not a date (DD.MM.YYYY)</value>
+  </data>
+  <data name="err.yes_no" xml:space="preserve">
+    <value>“{0}”: “yes” or “no” is required, not “{1}”</value>
+  </data>
+  <data name="err.package_required" xml:space="preserve">
+    <value>factor {0} is given without a package</value>
+  </data>
+  <data name="err.barcode" xml:space="preserve">
+    <value>barcode “{0}”: {1}</value>
+  </data>
+  <data name="err.barcode_taken" xml:space="preserve">
+    <value>barcode {0} already belongs to item {1}</value>
+  </data>
+  <data name="err.barcode_dup" xml:space="preserve">
+    <value>barcode {0} is already given for item {1} in row {2}</value>
+  </data>
+  <data name="err.name_conflict" xml:space="preserve">
+    <value>item {0} has a different name in row {1}: “{2}”</value>
+  </data>
+  <data name="err.kind" xml:space="preserve">
+    <value>unknown operation “{0}”</value>
+  </data>
+  <data name="err.kind_lite" xml:space="preserve">
+    <value>operation “{0}” comes with 1C; inventory tasks can be loaded now</value>
+  </data>
+  <data name="err.code_or_barcode" xml:space="preserve">
+    <value>item code or barcode is required</value>
+  </data>
+  <data name="err.item_not_found" xml:space="preserve">
+    <value>item not found by code or barcode — load it into the catalog or give its name</value>
+  </data>
+  <data name="err.package_not_found" xml:space="preserve">
+    <value>item {0} has no package “{1}”</value>
+  </data>
+  <data name="err.task_done" xml:space="preserve">
+    <value>task {0} is already “{1}” — not changed</value>
+  </data>
+</root>

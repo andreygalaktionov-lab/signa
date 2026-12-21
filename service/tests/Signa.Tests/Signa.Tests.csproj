@@ -11,9 +11,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Signa.Service\Signa.Service.csproj" />
     <ProjectReference Include="..\..\src\Signa.Data\Signa.Data.csproj" />
+    <ProjectReference Include="..\..\src\Signa.Exchange\Signa.Exchange.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Корпус разбора кодов из VTcloud (rules-scenarios/parse/codes.json, копия только для чтения). -->
+    <None Include="Data\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

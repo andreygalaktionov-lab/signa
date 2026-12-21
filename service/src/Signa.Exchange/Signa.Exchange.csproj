@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Обмен через Excel (contracts/excel-v1.md) и фильтр кодов (docs/spec/lite-scope.md). -->
+  <PropertyGroup>
+    <NeutralLanguage>ru</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Чтение .xlsx/.csv потоком: Sylvan (MIT). Запись .xlsx потоком: SpreadCheetah (MIT). Обоснование — docs/reports/stage-2.md. -->
+    <PackageReference Include="Sylvan.Data.Excel" Version="0.5.8" />
+    <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
+    <PackageReference Include="SpreadCheetah" Version="1.29.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Signa.Data\Signa.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Signa.Tests" />
+  </ItemGroup>
+</Project>

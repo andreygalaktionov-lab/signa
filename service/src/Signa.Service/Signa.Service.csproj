@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Signa.Data\Signa.Data.csproj" />
+    <ProjectReference Include="..\Signa.Exchange\Signa.Exchange.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Panel\panel.css" LogicalName="Signa.Panel.panel.css" />

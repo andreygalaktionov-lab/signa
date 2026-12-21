@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты файлов Excel и ошибок загрузки (contracts/excel-v1.md). Генерируется: ключ сразу на ru/uz/en.
+     Узбекский — латиница, oʻ/gʻ через U+02BB, tutuq belgisi — U+02BC (ADR-0003). TODO uz-review -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="col.code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="col.article" xml:space="preserve">
+    <value>Артикул</value>
+  </data>
+  <data name="col.name" xml:space="preserve">
+    <value>Наименование</value>
+  </data>
+  <data name="col.variant" xml:space="preserve">
+    <value>Характеристика</value>
+  </data>
+  <data name="col.package" xml:space="preserve">
+    <value>Упаковка</value>
+  </data>
+  <data name="col.factor" xml:space="preserve">
+    <value>Коэффициент</value>
+  </data>
+  <data name="col.barcode" xml:space="preserve">
+    <value>Штрихкод</value>
+  </data>
+  <data name="col.marking" xml:space="preserve">
+    <value>Маркируется</value>
+  </data>
+  <data name="col.kind" xml:space="preserve">
+    <value>Операция</value>
+  </data>
+  <data name="col.number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="col.date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="col.warehouse" xml:space="preserve">
+    <value>Склад</value>
+  </data>
+  <data name="col.counterparty" xml:space="preserve">
+    <value>Контрагент</value>
+  </data>
+  <data name="col.item_code" xml:space="preserve">
+    <value>Код товара</value>
+  </data>
+  <data name="col.plan" xml:space="preserve">
+    <value>Количество</value>
+  </data>
+  <data name="col.plan_result" xml:space="preserve">
+    <value>План</value>
+  </data>
+  <data name="col.fact" xml:space="preserve">
+    <value>Факт</value>
+  </data>
+  <data name="col.diff" xml:space="preserve">
+    <value>Расхождение</value>
+  </data>
+  <data name="col.line_status" xml:space="preserve">
+    <value>Статус строки</value>
+  </data>
+  <data name="col.time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="col.user" xml:space="preserve">
+    <value>Кладовщик</value>
+  </data>
+  <data name="col.device" xml:space="preserve">
+    <value>Устройство</value>
+  </data>
+  <data name="col.scanned_code" xml:space="preserve">
+    <value>Штрихкод или код маркировки</value>
+  </data>
+  <data name="col.qty" xml:space="preserve">
+    <value>Количество</value>
+  </data>
+  <data name="col.event" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="col.gtin" xml:space="preserve">
+    <value>GTIN</value>
+  </data>
+  <data name="col.serial" xml:space="preserve">
+    <value>Серийный номер</value>
+  </data>
+  <data name="col.marking_code" xml:space="preserve">
+    <value>Код маркировки</value>
+  </data>
+  <data name="col.field" xml:space="preserve">
+    <value>Поле</value>
+  </data>
+  <data name="col.value" xml:space="preserve">
+    <value>Значение</value>
+  </data>
+  <data name="col.code_type" xml:space="preserve">
+    <value>Тип кода</value>
+  </data>
+  <data name="col.scan_count" xml:space="preserve">
+    <value>Сканов</value>
+  </data>
+  <data name="col.first_at" xml:space="preserve">
+    <value>Первый скан</value>
+  </data>
+  <data name="col.last_at" xml:space="preserve">
+    <value>Последний скан</value>
+  </data>
+  <data name="col.bound_by" xml:space="preserve">
+    <value>Кто привязал</value>
+  </data>
+  <data name="col.bound_at" xml:space="preserve">
+    <value>Когда привязан</value>
+  </data>
+  <data name="col.error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="col.row" xml:space="preserve">
+    <value>Строка</value>
+  </data>
+  <data name="sheet.items" xml:space="preserve">
+    <value>Товары</value>
+  </data>
+  <data name="sheet.tasks" xml:space="preserve">
+    <value>Задания</value>
+  </data>
+  <data name="sheet.summary" xml:space="preserve">
+    <value>Итог</value>
+  </data>
+  <data name="sheet.scans" xml:space="preserve">
+    <value>Сканы</value>
+  </data>
+  <data name="sheet.marking" xml:space="preserve">
+    <value>Коды маркировки</value>
+  </data>
+  <data name="sheet.task" xml:space="preserve">
+    <value>Задание</value>
+  </data>
+  <data name="sheet.barcodes" xml:space="preserve">
+    <value>Штрихкоды</value>
+  </data>
+  <data name="sheet.unknown" xml:space="preserve">
+    <value>Без товара</value>
+  </data>
+  <data name="file.items" xml:space="preserve">
+    <value>Товары</value>
+  </data>
+  <data name="file.tasks" xml:space="preserve">
+    <value>Задания</value>
+  </data>
+  <data name="file.result" xml:space="preserve">
+    <value>Результат</value>
+  </data>
+  <data name="file.barcodes" xml:space="preserve">
+    <value>Штрихкоды</value>
+  </data>
+  <data name="field.kind" xml:space="preserve">
+    <value>Операция</value>
+  </data>
+  <data name="field.number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="field.date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="field.warehouse" xml:space="preserve">
+    <value>Склад</value>
+  </data>
+  <data name="field.counterparty" xml:space="preserve">
+    <value>Контрагент</value>
+  </data>
+  <data name="field.status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="field.executors" xml:space="preserve">
+    <value>Исполнители</value>
+  </data>
+  <data name="field.started" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="field.finished" xml:space="preserve">
+    <value>Конец</value>
+  </data>
+  <data name="field.exported" xml:space="preserve">
+    <value>Выгружено</value>
+  </data>
+  <data name="kind.inventory" xml:space="preserve">
+    <value>Инвентаризация</value>
+  </data>
+  <data name="kind.shipment" xml:space="preserve">
+    <value>Отгрузка</value>
+  </data>
+  <data name="kind.receipt" xml:space="preserve">
+    <value>Приёмка</value>
+  </data>
+  <data name="status.new" xml:space="preserve">
+    <value>Новое</value>
+  </data>
+  <data name="status.in_progress" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="status.paused" xml:space="preserve">
+    <value>Приостановлено</value>
+  </data>
+  <data name="status.finished" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="status.sending" xml:space="preserve">
+    <value>Передаётся</value>
+  </data>
+  <data name="status.done" xml:space="preserve">
+    <value>Выполнено</value>
+  </data>
+  <data name="status.error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="status.cancelled" xml:space="preserve">
+    <value>Отменено</value>
+  </data>
+  <data name="line.done" xml:space="preserve">
+    <value>выполнена</value>
+  </data>
+  <data name="line.short" xml:space="preserve">
+    <value>недобор</value>
+  </data>
+  <data name="line.over" xml:space="preserve">
+    <value>перебор</value>
+  </data>
+  <data name="line.extra" xml:space="preserve">
+    <value>не из задания</value>
+  </data>
+  <data name="line.removed" xml:space="preserve">
+    <value>удалена из документа</value>
+  </data>
+  <data name="line.counted" xml:space="preserve">
+    <value>посчитано</value>
+  </data>
+  <data name="event.scan" xml:space="preserve">
+    <value>скан</value>
+  </data>
+  <data name="event.set_qty" xml:space="preserve">
+    <value>правка</value>
+  </data>
+  <data name="event.reset_line" xml:space="preserve">
+    <value>обнуление</value>
+  </data>
+  <data name="event.undo" xml:space="preserve">
+    <value>отмена</value>
+  </data>
+  <data name="event.undone" xml:space="preserve">
+    <value>скан (отменён)</value>
+  </data>
+  <data name="yes" xml:space="preserve">
+    <value>да</value>
+  </data>
+  <data name="no" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="warehouse.default" xml:space="preserve">
+    <value>Основной склад</value>
+  </data>
+  <data name="code.empty" xml:space="preserve">
+    <value>пустой код</value>
+  </data>
+  <data name="code.qr" xml:space="preserve">
+    <value>это QR-код — найдите на упаковке штрихкод</value>
+  </data>
+  <data name="code.url" xml:space="preserve">
+    <value>это ссылка, а не штрихкод</value>
+  </data>
+  <data name="code.text" xml:space="preserve">
+    <value>похоже на текст: пробелы, кириллица или спецсимволы</value>
+  </data>
+  <data name="code.check_digit" xml:space="preserve">
+    <value>неверная контрольная цифра — в коде ошибка</value>
+  </data>
+  <data name="code.length" xml:space="preserve">
+    <value>неверная длина кода</value>
+  </data>
+  <data name="code.not_gs1" xml:space="preserve">
+    <value>DataMatrix без GTIN — это не код маркировки</value>
+  </data>
+  <data name="code.sscc" xml:space="preserve">
+    <value>это код паллеты или короба (SSCC), а не товара</value>
+  </data>
+  <data name="code.type" xml:space="preserve">
+    <value>такой тип кода не принимается</value>
+  </data>
+  <data name="code.internal_store" xml:space="preserve">
+    <value>внутренний код магазина (префикс 20–29)</value>
+  </data>
+  <data name="err.file" xml:space="preserve">
+    <value>Файл не читается как .xlsx или .csv: {0}</value>
+  </data>
+  <data name="err.no_header" xml:space="preserve">
+    <value>Не найдена строка заголовков. Нужны колонки: {0}. Скачайте шаблон и перенесите данные в него.</value>
+  </data>
+  <data name="err.too_many_rows" xml:space="preserve">
+    <value>В файле больше {0} строк — разделите его на части</value>
+  </data>
+  <data name="err.required" xml:space="preserve">
+    <value>не заполнено «{0}»</value>
+  </data>
+  <data name="err.too_long" xml:space="preserve">
+    <value>«{0}» длиннее {1} знаков</value>
+  </data>
+  <data name="err.positive" xml:space="preserve">
+    <value>«{0}»: нужно число больше нуля, а не «{1}»</value>
+  </data>
+  <data name="err.not_negative" xml:space="preserve">
+    <value>«{0}»: нужно число не меньше нуля, а не «{1}»</value>
+  </data>
+  <data name="err.date" xml:space="preserve">
+    <value>«{0}»: «{1}» — не дата (ДД.ММ.ГГГГ)</value>
+  </data>
+  <data name="err.yes_no" xml:space="preserve">
+    <value>«{0}»: нужно «да» или «нет», а не «{1}»</value>
+  </data>
+  <data name="err.package_required" xml:space="preserve">
+    <value>коэффициент {0} указан без упаковки</value>
+  </data>
+  <data name="err.barcode" xml:space="preserve">
+    <value>штрихкод «{0}»: {1}</value>
+  </data>
+  <data name="err.barcode_taken" xml:space="preserve">
+    <value>штрихкод {0} уже у товара {1}</value>
+  </data>
+  <data name="err.barcode_dup" xml:space="preserve">
+    <value>штрихкод {0} уже указан у товара {1} в строке {2}</value>
+  </data>
+  <data name="err.name_conflict" xml:space="preserve">
+    <value>у товара {0} в строке {1} другое наименование: «{2}»</value>
+  </data>
+  <data name="err.kind" xml:space="preserve">
+    <value>неизвестная операция «{0}»</value>
+  </data>
+  <data name="err.kind_lite" xml:space="preserve">
+    <value>операция «{0}» появится вместе с 1С; сейчас загружаются задания инвентаризации</value>
+  </data>
+  <data name="err.code_or_barcode" xml:space="preserve">
+    <value>нужен код товара или штрихкод</value>
+  </data>
+  <data name="err.item_not_found" xml:space="preserve">
+    <value>товар не найден ни по коду, ни по штрихкоду — загрузите его в справочник или укажите наименование</value>
+  </data>
+  <data name="err.package_not_found" xml:space="preserve">
+    <value>у товара {0} нет упаковки «{1}»</value>
+  </data>
+  <data name="err.task_done" xml:space="preserve">
+    <value>задание {0} уже «{1}» — не изменено</value>
+  </data>
+</root>

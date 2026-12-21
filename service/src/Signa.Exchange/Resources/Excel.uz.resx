@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты файлов Excel и ошибок загрузки (contracts/excel-v1.md). Генерируется: ключ сразу на ru/uz/en.
+     Узбекский — латиница, oʻ/gʻ через U+02BB, tutuq belgisi — U+02BC (ADR-0003). TODO uz-review -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="col.code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="col.article" xml:space="preserve">
+    <value>Artikul</value>
+  </data>
+  <data name="col.name" xml:space="preserve">
+    <value>Nomi</value>
+  </data>
+  <data name="col.variant" xml:space="preserve">
+    <value>Xususiyat</value>
+  </data>
+  <data name="col.package" xml:space="preserve">
+    <value>Qadoq</value>
+  </data>
+  <data name="col.factor" xml:space="preserve">
+    <value>Koeffitsiyent</value>
+  </data>
+  <data name="col.barcode" xml:space="preserve">
+    <value>Shtrixkod</value>
+  </data>
+  <data name="col.marking" xml:space="preserve">
+    <value>Markirovkalanadi</value>
+  </data>
+  <data name="col.kind" xml:space="preserve">
+    <value>Operatsiya</value>
+  </data>
+  <data name="col.number" xml:space="preserve">
+    <value>Raqam</value>
+  </data>
+  <data name="col.date" xml:space="preserve">
+    <value>Sana</value>
+  </data>
+  <data name="col.warehouse" xml:space="preserve">
+    <value>Ombor</value>
+  </data>
+  <data name="col.counterparty" xml:space="preserve">
+    <value>Kontragent</value>
+  </data>
+  <data name="col.item_code" xml:space="preserve">
+    <value>Tovar kodi</value>
+  </data>
+  <data name="col.plan" xml:space="preserve">
+    <value>Miqdor</value>
+  </data>
+  <data name="col.plan_result" xml:space="preserve">
+    <value>Reja</value>
+  </data>
+  <data name="col.fact" xml:space="preserve">
+    <value>Fakt</value>
+  </data>
+  <data name="col.diff" xml:space="preserve">
+    <value>Farq</value>
+  </data>
+  <data name="col.line_status" xml:space="preserve">
+    <value>Qator holati</value>
+  </data>
+  <data name="col.time" xml:space="preserve">
+    <value>Vaqt</value>
+  </data>
+  <data name="col.user" xml:space="preserve">
+    <value>Omborchi</value>
+  </data>
+  <data name="col.device" xml:space="preserve">
+    <value>Qurilma</value>
+  </data>
+  <data name="col.scanned_code" xml:space="preserve">
+    <value>Shtrixkod yoki markirovka kodi</value>
+  </data>
+  <data name="col.qty" xml:space="preserve">
+    <value>Miqdor</value>
+  </data>
+  <data name="col.event" xml:space="preserve">
+    <value>Turi</value>
+  </data>
+  <data name="col.gtin" xml:space="preserve">
+    <value>GTIN</value>
+  </data>
+  <data name="col.serial" xml:space="preserve">
+    <value>Seriya raqami</value>
+  </data>
+  <data name="col.marking_code" xml:space="preserve">
+    <value>Markirovka kodi</value>
+  </data>
+  <data name="col.field" xml:space="preserve">
+    <value>Maydon</value>
+  </data>
+  <data name="col.value" xml:space="preserve">
+    <value>Qiymat</value>
+  </data>
+  <data name="col.code_type" xml:space="preserve">
+    <value>Kod turi</value>
+  </data>
+  <data name="col.scan_count" xml:space="preserve">
+    <value>Skanlar soni</value>
+  </data>
+  <data name="col.first_at" xml:space="preserve">
+    <value>Birinchi skan</value>
+  </data>
+  <data name="col.last_at" xml:space="preserve">
+    <value>Oxirgi skan</value>
+  </data>
+  <data name="col.bound_by" xml:space="preserve">
+    <value>Kim bogʻladi</value>
+  </data>
+  <data name="col.bound_at" xml:space="preserve">
+    <value>Qachon bogʻlangan</value>
+  </data>
+  <data name="col.error" xml:space="preserve">
+    <value>Xato</value>
+  </data>
+  <data name="col.row" xml:space="preserve">
+    <value>Qator</value>
+  </data>
+  <data name="sheet.items" xml:space="preserve">
+    <value>Tovarlar</value>
+  </data>
+  <data name="sheet.tasks" xml:space="preserve">
+    <value>Topshiriqlar</value>
+  </data>
+  <data name="sheet.summary" xml:space="preserve">
+    <value>Natija</value>
+  </data>
+  <data name="sheet.scans" xml:space="preserve">
+    <value>Skanlar</value>
+  </data>
+  <data name="sheet.marking" xml:space="preserve">
+    <value>Markirovka kodlari</value>
+  </data>
+  <data name="sheet.task" xml:space="preserve">
+    <value>Topshiriq</value>
+  </data>
+  <data name="sheet.barcodes" xml:space="preserve">
+    <value>Shtrixkodlar</value>
+  </data>
+  <data name="sheet.unknown" xml:space="preserve">
+    <value>Tovarsiz</value>
+  </data>
+  <data name="file.items" xml:space="preserve">
+    <value>Tovarlar</value>
+  </data>
+  <data name="file.tasks" xml:space="preserve">
+    <value>Topshiriqlar</value>
+  </data>
+  <data name="file.result" xml:space="preserve">
+    <value>Natija</value>
+  </data>
+  <data name="file.barcodes" xml:space="preserve">
+    <value>Shtrixkodlar</value>
+  </data>
+  <data name="field.kind" xml:space="preserve">
+    <value>Operatsiya</value>
+  </data>
+  <data name="field.number" xml:space="preserve">
+    <value>Raqam</value>
+  </data>
+  <data name="field.date" xml:space="preserve">
+    <value>Sana</value>
+  </data>
+  <data name="field.warehouse" xml:space="preserve">
+    <value>Ombor</value>
+  </data>
+  <data name="field.counterparty" xml:space="preserve">
+    <value>Kontragent</value>
+  </data>
+  <data name="field.status" xml:space="preserve">
+    <value>Holat</value>
+  </data>
+  <data name="field.executors" xml:space="preserve">
+    <value>Ijrochilar</value>
+  </data>
+  <data name="field.started" xml:space="preserve">
+    <value>Boshlanishi</value>
+  </data>
+  <data name="field.finished" xml:space="preserve">
+    <value>Tugashi</value>
+  </data>
+  <data name="field.exported" xml:space="preserve">
+    <value>Eksport qilingan</value>
+  </data>
+  <data name="kind.inventory" xml:space="preserve">
+    <value>Inventarizatsiya</value>
+  </data>
+  <data name="kind.shipment" xml:space="preserve">
+    <value>Joʻnatish</value>
+  </data>
+  <data name="kind.receipt" xml:space="preserve">
+    <value>Qabul qilish</value>
+  </data>
+  <data name="status.new" xml:space="preserve">
+    <value>Yangi</value>
+  </data>
+  <data name="status.in_progress" xml:space="preserve">
+    <value>Ishda</value>
+  </data>
+  <data name="status.paused" xml:space="preserve">
+    <value>Toʻxtatilgan</value>
+  </data>
+  <data name="status.finished" xml:space="preserve">
+    <value>Yakunlangan</value>
+  </data>
+  <data name="status.sending" xml:space="preserve">
+    <value>Yuborilmoqda</value>
+  </data>
+  <data name="status.done" xml:space="preserve">
+    <value>Bajarilgan</value>
+  </data>
+  <data name="status.error" xml:space="preserve">
+    <value>Xato</value>
+  </data>
+  <data name="status.cancelled" xml:space="preserve">
+    <value>Bekor qilingan</value>
+  </data>
+  <data name="line.done" xml:space="preserve">
+    <value>bajarildi</value>
+  </data>
+  <data name="line.short" xml:space="preserve">
+    <value>kam</value>
+  </data>
+  <data name="line.over" xml:space="preserve">
+    <value>ortiqcha</value>
+  </data>
+  <data name="line.extra" xml:space="preserve">
+    <value>topshiriqda yoʻq</value>
+  </data>
+  <data name="line.removed" xml:space="preserve">
+    <value>hujjatdan oʻchirilgan</value>
+  </data>
+  <data name="line.counted" xml:space="preserve">
+    <value>sanaldi</value>
+  </data>
+  <data name="event.scan" xml:space="preserve">
+    <value>skan</value>
+  </data>
+  <data name="event.set_qty" xml:space="preserve">
+    <value>tuzatish</value>
+  </data>
+  <data name="event.reset_line" xml:space="preserve">
+    <value>nollash</value>
+  </data>
+  <data name="event.undo" xml:space="preserve">
+    <value>bekor qilish</value>
+  </data>
+  <data name="event.undone" xml:space="preserve">
+    <value>skan (bekor qilingan)</value>
+  </data>
+  <data name="yes" xml:space="preserve">
+    <value>ha</value>
+  </data>
+  <data name="no" xml:space="preserve">
+    <value>yoʻq</value>
+  </data>
+  <data name="warehouse.default" xml:space="preserve">
+    <value>Asosiy ombor</value>
+  </data>
+  <data name="code.empty" xml:space="preserve">
+    <value>kod boʻsh</value>
+  </data>
+  <data name="code.qr" xml:space="preserve">
+    <value>bu QR-kod — qadoqdan shtrixkodni toping</value>
+  </data>
+  <data name="code.url" xml:space="preserve">
+    <value>bu havola, shtrixkod emas</value>
+  </data>
+  <data name="code.text" xml:space="preserve">
+    <value>matnga oʻxshaydi: boʻsh joy, kirill harflari yoki maxsus belgilar</value>
+  </data>
+  <data name="code.check_digit" xml:space="preserve">
+    <value>nazorat raqami notoʻgʻri — kodda xato bor</value>
+  </data>
+  <data name="code.length" xml:space="preserve">
+    <value>kod uzunligi notoʻgʻri</value>
+  </data>
+  <data name="code.not_gs1" xml:space="preserve">
+    <value>GTIN siz DataMatrix — bu markirovka kodi emas</value>
+  </data>
+  <data name="code.sscc" xml:space="preserve">
+    <value>bu palleta yoki quti kodi (SSCC), tovar kodi emas</value>
+  </data>
+  <data name="code.type" xml:space="preserve">
+    <value>bunday kod turi qabul qilinmaydi</value>
+  </data>
+  <data name="code.internal_store" xml:space="preserve">
+    <value>doʻkonning ichki kodi (20–29 prefiksi)</value>
+  </data>
+  <data name="err.file" xml:space="preserve">
+    <value>Fayl .xlsx yoki .csv sifatida oʻqilmadi: {0}</value>
+  </data>
+  <data name="err.no_header" xml:space="preserve">
+    <value>Sarlavhalar qatori topilmadi. Kerakli ustunlar: {0}. Shablonni yuklab oling va maʼlumotlarni unga koʻchiring.</value>
+  </data>
+  <data name="err.too_many_rows" xml:space="preserve">
+    <value>Faylda {0} qatordan koʻp — uni qismlarga boʻling</value>
+  </data>
+  <data name="err.required" xml:space="preserve">
+    <value>«{0}» toʻldirilmagan</value>
+  </data>
+  <data name="err.too_long" xml:space="preserve">
+    <value>«{0}» {1} belgidan uzun</value>
+  </data>
+  <data name="err.positive" xml:space="preserve">
+    <value>«{0}»: noldan katta son kerak, «{1}» emas</value>
+  </data>
+  <data name="err.not_negative" xml:space="preserve">
+    <value>«{0}»: noldan kichik boʻlmagan son kerak, «{1}» emas</value>
+  </data>
+  <data name="err.date" xml:space="preserve">
+    <value>«{0}»: «{1}» — sana emas (KK.OO.YYYY)</value>
+  </data>
+  <data name="err.yes_no" xml:space="preserve">
+    <value>«{0}»: «ha» yoki «yoʻq» kerak, «{1}» emas</value>
+  </data>
+  <data name="err.package_required" xml:space="preserve">
+    <value>koeffitsiyent {0} qadoqsiz koʻrsatilgan</value>
+  </data>
+  <data name="err.barcode" xml:space="preserve">
+    <value>shtrixkod «{0}»: {1}</value>
+  </data>
+  <data name="err.barcode_taken" xml:space="preserve">
+    <value>{0} shtrixkodi allaqachon {1} tovarida</value>
+  </data>
+  <data name="err.barcode_dup" xml:space="preserve">
+    <value>{0} shtrixkodi {2}-qatorda {1} tovarida koʻrsatilgan</value>
+  </data>
+  <data name="err.name_conflict" xml:space="preserve">
+    <value>{0} tovarining {1}-qatorda boshqa nomi bor: «{2}»</value>
+  </data>
+  <data name="err.kind" xml:space="preserve">
+    <value>nomaʼlum operatsiya «{0}»</value>
+  </data>
+  <data name="err.kind_lite" xml:space="preserve">
+    <value>«{0}» operatsiyasi 1C bilan birga paydo boʻladi; hozir inventarizatsiya topshiriqlari yuklanadi</value>
+  </data>
+  <data name="err.code_or_barcode" xml:space="preserve">
+    <value>tovar kodi yoki shtrixkod kerak</value>
+  </data>
+  <data name="err.item_not_found" xml:space="preserve">
+    <value>tovar kod boʻyicha ham, shtrixkod boʻyicha ham topilmadi — uni maʼlumotnomaga yuklang yoki nomini koʻrsating</value>
+  </data>
+  <data name="err.package_not_found" xml:space="preserve">
+    <value>{0} tovarida «{1}» qadogʻi yoʻq</value>
+  </data>
+  <data name="err.task_done" xml:space="preserve">
+    <value>{0} topshirigʻi allaqachon «{1}» — oʻzgartirilmadi</value>
+  </data>
+</root>
