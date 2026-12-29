@@ -12,3 +12,12 @@
 | `docs/` | **Главный план — `docs/PLAN.md`**, спецификация, решения (adr), отчёты этапов |
 
 Языки интерфейса: русский, o‘zbekcha (латиница), English.
+
+## Если что-то случилось
+- **Забыли пароль панели:** на компьютере службы удалить `C:\ProgramData\Signa\secrets\panel.pwd` и открыть панель там же.
+- **Сломался компьютер:** поставить Signa на другой и в панели, в «Резервных копиях», восстановить данные из файла копии.
+
+## Проверка и сборка
+- Тесты службы: `cd service && dotnet test Signa.slnx`; приложения: `cd app && ./gradlew testDebugUnitTest`.
+- Приложение против настоящей службы: `node tools/e2e/run-e2e.mjs`.
+- Установщик: `tools\installer\build-installer.ps1` (нужны PostgreSQL с `pg_dump` и `pg_restore` и Inno Setup), проверка — `tools\installer\verify-install.ps1`. Она ставит и **удаляет Signa вместе с данными**: не запускать там, где Signa работает.
