@@ -44,6 +44,7 @@ public sealed class ApiFixture : IAsyncLifetime
             await Task.Delay(200);
         }
         Ds = db.DataSource!;
+        await PanelLogin.SetPasswordAsync(Panel, PanelUrl(""));
         CertSha256 = App.Services.GetRequiredService<CertificateStore>().Sha256;
     }
 
@@ -120,6 +121,19 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     public async Task<decimal> FactAsync(long line) => await ScalarAsync<decimal>("select fact from task_line where id = @line", new { line });
+}
+
+/// <summary>Панель закрыта паролем (ADR-0011): тесты задают его, как владелец при первом открытии, и дальше ходят с cookie входа.</summary>
+public static class PanelLogin
+{
+    public const string Password = "test-panel-1";
+
+    public static async Task SetPasswordAsync(HttpClient http, string baseUrl)
+    {
+        var r = await http.PostAsync(baseUrl + "/password", new FormUrlEncodedContent(new Dictionary<string, string> { ["password"] = Password }));
+        if (r.Headers.TryGetValues("Set-Cookie", out var set)) http.DefaultRequestHeaders.Add("Cookie", set.Single().Split(';')[0]);
+        else if (r.RequestMessage!.RequestUri!.AbsolutePath == "/password") throw new InvalidOperationException("panel password was not set: " + r.StatusCode);
+    }
 }
 
 public sealed class Seeded

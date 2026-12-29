@@ -86,6 +86,7 @@ public sealed class ServiceEndToEndTests : IDisposable
             Assert.Equal("failed", json.GetProperty("db").GetProperty("state").GetString());
             Assert.Contains("BinDir", json.GetProperty("db").GetProperty("error").GetString());
 
+            await PanelLogin.SetPasswordAsync(http, $"http://127.0.0.1:{_panelPort}"); // вход работает и без базы
             var home = await http.GetStringAsync($"http://127.0.0.1:{_panelPort}/");
             Assert.Contains("перезапустите службу Signa", home);
             Assert.Contains("BinDir", home);
@@ -131,6 +132,7 @@ public sealed class ServiceEndToEndTests : IDisposable
             // Панель — только на своём порту; на порту API её нет.
             Assert.Equal(HttpStatusCode.NotFound, (await pinned.GetAsync($"https://127.0.0.1:{_apiPort}/")).StatusCode);
 
+            await PanelLogin.SetPasswordAsync(http, $"http://127.0.0.1:{_panelPort}");
             // Язык по умолчанию из настроек (uz), переключатель запоминается в cookie.
             var home = await http.GetStringAsync($"http://127.0.0.1:{_panelPort}/");
             Assert.Contains("<html lang=\"uz\">", home);

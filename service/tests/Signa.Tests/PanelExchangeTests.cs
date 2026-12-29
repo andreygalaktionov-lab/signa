@@ -41,6 +41,7 @@ public sealed class PanelExchangeTests : IDisposable
                 await Task.Delay(250);
             }
 
+            await PanelLogin.SetPasswordAsync(http, Url(""));
             var page = await http.GetStringAsync(Url("/exchange"));
             Assert.Contains("Задания инвентаризации", page);
             Assert.Contains("/exchange/template/items?file_lang=uz", page);
