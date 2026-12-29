@@ -243,4 +243,13 @@
     <string name="err_shortage_forbidden">Служба не приняла завершение: есть недостача, настройка «Недобор» запрещает завершение. Задание снова открыто.</string>
     <string name="err_foreign_forbidden">Товара нет в задании — настройка запрещает товар не из задания</string>
     <string name="err_manual_qty_forbidden">Ручная правка количества запрещена настройкой</string>
+
+    <!-- Количество после скана -->
+    <string name="menu_qty_ask">Вводить количество после скана</string>
+    <string name="menu_qty_one">Считать по одному: +1 за скан</string>
+    <string name="qty_mode_on">ввод количества</string>
+    <string name="qty_add">Добавить</string>
+    <string name="qty_cancelled">Скан не засчитан</string>
+    <string name="qty_bad">Введите число от 1 до 9 999 999</string>
+    <string name="qty_pack_fmt">1 упаковка = %1$d шт</string>
 </resources>

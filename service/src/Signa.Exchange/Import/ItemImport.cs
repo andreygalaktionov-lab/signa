@@ -154,6 +154,10 @@ internal static class ItemImport
             """, ct));
         report.Count("items_unchanged", heads.Count - report.Counts["items_new"] - report.Counts["items_updated"]);
 
+        // «Проверить файл» откатывает загрузку: autovacuum мог запомнить таблицы пустыми (reltuples = 0), и соединения ниже
+        // шли вложенными циклами — минуты вместо секунд. ANALYZE видит и строки этой транзакции; запись с ТСД он не блокирует.
+        await Exec(c, "analyze item", ct);
+
         report.Count("variants_new", await Exec(c, """
             insert into item_variant (source, ext_id, item_id, name)
             select distinct on (r.code, r.variant) 'excel', r.code || '|' || r.variant, i.id, r.variant
@@ -179,6 +183,8 @@ internal static class ItemImport
         report.Count("packages_new", pkgNew);
         report.Count("packages_updated", pkgUpd);
 
+        await Exec(c, "analyze item_variant; analyze package", ct);
+
         var (bcNew, bcUpd) = await CountInserted(c, """
             insert into barcode (value, item_id, variant_id, package_id, source)
             select distinct on (r.barcode) r.barcode, i.id, v.id, p.id, 'excel'
@@ -200,6 +206,8 @@ internal static class ItemImport
             """, ct);
         report.Count("barcodes_new", bcNew);
         report.Count("barcodes_updated", bcUpd);
+
+        await Exec(c, "analyze barcode", ct);
 
         // Штрихкод уже у другого товара — ошибка строки (перепривязка — позже, в панели).
         await using (var cmd = ImportSql.Command("""

@@ -491,11 +491,22 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal(gtin, bk.Json.GetProperty("value").GetString());
         Assert.Equal("not_found", (await emu.PostAsync("/api/v1/barcodes", new JsonObject { ["uuid"] = Guid.NewGuid().ToString(), ["value"] = NextUnknownEan(), ["item"] = 99_999_999 })).ErrorCode);
 
-        // После привязки тот же код в сборе уже с товаром.
-        emu.Scan(doc, u);
-        Assert.Empty((await emu.FlushAsync()).Single().Json.GetProperty("without_item").EnumerateArray());
+        // После привязки тот же код в сборе уже с товаром; количество введено после скана.
+        emu.Scan(doc, u, qty: 5);
+        var free = NextUnknownEan();
+        emu.Undo(emu.Scan(doc, free, qty: 7), doc);
+        emu.Scan(doc, free, qty: 3);
+        Assert.Empty((await emu.FlushAsync()).Single().Json.RejectedCodes());
         var fin = await emu.FinishAsync(doc, Guid.NewGuid());
         Assert.Equal("finished", fin.Json.GetProperty("status").GetString());
+
+        // Excel из панели: «Итог» сбора — штрихкод, товар, количество; без товара — в конце; отменённый скан не считается.
+        var id = await f.ScalarAsync<long>("select id from task where uuid = @doc", new { doc });
+        var book = Xlsx.Read(await f.Panel.GetByteArrayAsync(f.PanelUrl($"/tasks/{id}/result")));
+        var sum = book["Итог"].Skip(1).ToList();
+        Assert.Equal([(s.EanA, "1"), (u, "6"), (free, "3")], sum.Select(x => (x[4]!, x[5]!)));
+        Assert.True(!string.IsNullOrEmpty(sum[1][0]) && string.IsNullOrEmpty(sum[2][0]));
+        Assert.Equal("Без товара", sum[2][6]);
     }
 
     // ------------------------------------------------------------------ устройство и панель

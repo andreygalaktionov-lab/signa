@@ -173,4 +173,17 @@ class InventoryCounterTest {
         scan(c, "4780000000021")
         assertEquals(1, c.discrepancies) // перебор
     }
+
+    @Test fun quantityAfterScanCountsUnitsOfTheBarcode() {
+        val cat = Catalog(items, mapOf("4780000000014" to 1L, "4780000000021" to 2L), mapOf("4780000000021" to 12L))
+        val c = InventoryCounter(lines, cat)
+        val d = c.decide(BarcodeValidator.check("4780000000021"), Ids.uuid(), 5)
+        val e = c.draft(d, "4780000000021", "keyboard", 0, 0)
+        assertEquals(5L, e.units) // на службу — 5 коробов
+        assertEquals(60L, e.lineDelta) // в строке — штуки
+        assertEquals(60L, c.commit(d)!!.fact)
+        assertEquals(0L, c.commitUndo(c.peekUndo()!!)!!.fact)
+        val km = c.decide(BarcodeValidator.check(marking("CCCCCCCCCCCCC"), gs1Flag = true), Ids.uuid(), 5)
+        assertEquals(1L, (km as InvDecision.Count).qty) // код маркировки — одна пачка
+    }
 }

@@ -337,7 +337,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         uuid = uuid, seq = s, taskId = taskId, userUuid = userUuid, kind = kind, raw = raw, codeType = codeType, value = value,
         itemId = itemId, qty = qty, marking = marking, markKey = markKey, serial = serial, reason = reason, undoOf = undoOf,
         counted = counted, syncable = syncable, deviceTimeUtcMs = deviceTimeUtcMs, elapsedMs = elapsedMs, source = source,
-        lineDelta = if (itemId != null) lineDelta else 0, wireType = wireType, lineId = lineId,
+        lineDelta = if (itemId != null) lineDelta else 0, wireType = wireType, lineId = lineId, units = units,
     )
 
     // ------------------------------------------------------------------ SyncStore (сетевой поток)
@@ -409,7 +409,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
 
     override fun pendingEvents(limit: Int): List<OutEvent> =
         onDb { dao.pendingEvents(limit) }.map {
-            OutEvent(it.uuid, it.seq, it.kind, it.task, it.user, it.raw, it.codeType, it.undoOf, it.timeUtcMs, it.lineId, it.itemId, it.qty)
+            OutEvent(it.uuid, it.seq, it.kind, it.task, it.user, it.raw, it.codeType, it.undoOf, it.timeUtcMs, it.lineId, it.itemId, it.qty, it.units)
         }
 
     /** Ответ на пачку — одной транзакцией: отказы (факт откатывается на lineDelta события) и отметка «обработано». */

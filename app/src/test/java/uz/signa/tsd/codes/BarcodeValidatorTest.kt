@@ -80,7 +80,8 @@ class BarcodeValidatorTest {
             "0104601234567890215ABC" to Reasons.CHECK_DIGIT,
             "00046087650000000028" to Reasons.SSCC,
             "]C100046087650000000028" to Reasons.SSCC,
-            "ABC" to Reasons.LENGTH,
+            "A12" to Reasons.LENGTH,
+            "ABC" to Reasons.TEXT,
             "A123456789012345678901234567890123456789012345678" to Reasons.LENGTH,
         )
         for ((raw, reason) in cases) {

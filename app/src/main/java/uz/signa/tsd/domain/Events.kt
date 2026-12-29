@@ -43,6 +43,8 @@ data class EventDraft(
     val wireType: String? = null,
     /** Строка службы (task_line.id) для set_qty / reset_line; null — строка добавлена на ТСД, служба найдёт её по товару. */
     val lineId: Long? = null,
+    /** Скан: сколько единиц этого штрихкода (короб — 1, а не 12 штук) — «Вводить количество после скана». */
+    val units: Long = 1,
 )
 
 object Ids {

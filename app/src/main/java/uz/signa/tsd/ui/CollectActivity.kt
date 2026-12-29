@@ -15,12 +15,15 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import uz.signa.tsd.R
 import uz.signa.tsd.codes.BarcodeValidator
+import uz.signa.tsd.codes.CodeKind
+import uz.signa.tsd.data.Repository
 import uz.signa.tsd.data.TaskEntity
 import uz.signa.tsd.domain.CodeInput
 import uz.signa.tsd.domain.CollectDecision
 import uz.signa.tsd.domain.CollectEntry
 import uz.signa.tsd.domain.CollectSession
 import uz.signa.tsd.domain.Ids
+import uz.signa.tsd.i18n.Settings
 import uz.signa.tsd.metrics.DrawProbe
 import uz.signa.tsd.metrics.Metrics
 import uz.signa.tsd.metrics.PendingFrame
@@ -32,6 +35,8 @@ import uz.signa.tsd.sync.NetLoop
  * неизвестный — в «Без товара» (уйдёт в файл как есть). Свободного ввода товара нет (решение владельца).
  */
 class CollectActivity : BaseActivity() {
+    private lateinit var header: Header
+    private val qtyPrompt by lazy { QtyPrompt(this) { scanner.dispatchKeyEvent(it) } }
     private lateinit var last: LastCard
     private lateinit var feedback: Feedback
     private val adapter = CollectAdapter()
@@ -51,18 +56,13 @@ class CollectActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         if (isFinishing) return
         setContentView(R.layout.activity_collect)
-        val header = Header(this)
+        header = Header(this)
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
         header.title.setText(R.string.op_collect)
-        header.sub.text = session?.name.orEmpty()
+        renderMode()
         header.camera.visibility = View.VISIBLE
         header.camera.setOnClickListener { camera.launch(CameraActivity.intent(this, group = false, target = 0)) }
-        header.menu(
-            R.string.cam_title to { camera.launch(CameraActivity.intent(this, group = true, target = 0)) },
-            R.string.menu_text_size to { showTextSizeDialog() },
-            R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) },
-        )
         feedback = Feedback(this)
         last = LastCard(findViewById(R.id.root))
         last.show(LastCard.Style.NEUTRAL, null, getString(R.string.collect_empty), getString(R.string.last_empty_hint))
@@ -96,26 +96,82 @@ class CollectActivity : BaseActivity() {
         }
     }
 
+    private val askQty: Boolean get() = Settings.askQty(this, Repository.KIND_COLLECT)
+
+    /** Меню и подпись шапки: режим количества виден всегда. */
+    private fun renderMode() {
+        header.sub.text = session?.name.orEmpty() + if (askQty) " · " + getString(R.string.qty_mode_on) else ""
+        header.menu(
+            (if (askQty) R.string.menu_qty_one else R.string.menu_qty_ask) to {
+                Settings.setAskQty(this, Repository.KIND_COLLECT, !askQty)
+                renderMode()
+            },
+            R.string.cam_title to { camera.launch(CameraActivity.intent(this, group = true, target = 0)) },
+            R.string.menu_undo to { undo() },
+            R.string.menu_text_size to { showTextSizeDialog() },
+            R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) },
+        )
+    }
+
+    override fun onKeys(text: String) = qtyPrompt.type(text)
+
+    private fun undo() {
+        val s = collect ?: return
+        val t = task ?: return
+        val user = session?.userUuid ?: return
+        val d = s.peekUndo() ?: run { Toast.makeText(this, R.string.nothing_to_undo, Toast.LENGTH_SHORT).show(); return }
+        val draft = s.undoDraft(d, Ids.uuid(), System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        repo.run({ repo.persist(t.id, user, listOf(draft)) }) { r ->
+            if (isDestroyed) return@run
+            r.onFailure { e -> last.show(LastCard.Style.WARN, null, getString(R.string.persist_error_fmt, e.javaClass.simpleName), null) }
+            r.onSuccess {
+                s.commitUndo(d)
+                last.show(LastCard.Style.NEUTRAL, getString(R.string.last_undone), (d as? CollectDecision.Known)?.item?.name ?: shortCode(d.check.value ?: ""), null)
+                render()
+                feedback.warn()
+                NetLoop.kick()
+            }
+        }
+    }
+
     override fun onDestroy() {
         window.decorView.viewTreeObserver.let { if (it.isAlive) it.removeOnDrawListener(drawListener) }
         if (::feedback.isInitialized) feedback.release()
+        qtyPrompt.close()
         super.onDestroy()
     }
 
-    override fun onScan(code: ScanCode) = handle(listOf(code))
+    override fun onScan(code: ScanCode) {
+        // Окно количества открыто: следующий скан подтверждает введённое число. Неверное число — новый скан не берём.
+        if (qtyPrompt.isOpen && !qtyPrompt.confirm()) { feedback.error(); return }
+        val s = collect
+        if (s != null && askQty) {
+            val check = CodeInput.check(code)
+            val value = check.value
+            if (check.ok && value != null && check.kind != CodeKind.Marking) {
+                feedback.ok()
+                val name = s.catalog.find(value)?.name ?: shortCode(value)
+                qtyPrompt.show(name, null, onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), name, null) }) { n ->
+                    handle(listOf(code), n)
+                }
+                return
+            }
+        }
+        handle(listOf(code))
+    }
 
     private fun handleBatch(codes: List<ScanCode>) {
         if (codes.isNotEmpty()) handle(codes)
     }
 
     /** Один скан или пачка с камеры — одной транзакцией. */
-    private fun handle(codes: List<ScanCode>) {
+    private fun handle(codes: List<ScanCode>, units: Long = 1) {
         val s = collect ?: run { early += codes; return }
         val t = task ?: return
         val user = session?.userUuid ?: return
         val now = System.currentTimeMillis()
         val el = SystemClock.elapsedRealtime()
-        val decisions = codes.map { s.decide(CodeInput.check(it), Ids.uuid()) }
+        val decisions = codes.map { s.decide(CodeInput.check(it), Ids.uuid(), units) }
         val drafts = decisions.mapIndexed { i, d -> s.draft(d, codes[i].text, codes[i].source, now, el, CodeInput.wireType(codes[i])) }
         val first = codes.first()
         val mode = if (first.source == "camera") "camera" else if (first.source == "routed") "routed" else Metrics.MODE_MANUAL
@@ -130,7 +186,7 @@ class CollectActivity : BaseActivity() {
                 Metrics.persist(SCREEN, mode, Metrics.TYPE_ALL).add(p.nanos)
                 decisions.forEach { s.commit(it) }
                 val d = decisions.last()
-                showDecision(d, decisions.count { it !is CollectDecision.Rejected })
+                showDecision(d, decisions.filter { it !is CollectDecision.Rejected }.sumOf { it.units })
                 adapter.current = d.check.value
                 render()
                 renderedSeq = p.seqs.last()
@@ -141,7 +197,7 @@ class CollectActivity : BaseActivity() {
         }
     }
 
-    private fun showDecision(d: CollectDecision, accepted: Int) {
+    private fun showDecision(d: CollectDecision, accepted: Long) {
         val c = d.check
         when (d) {
             is CollectDecision.Known -> last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, accepted), d.item.name,

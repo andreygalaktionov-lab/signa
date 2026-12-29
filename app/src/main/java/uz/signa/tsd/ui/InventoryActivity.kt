@@ -39,6 +39,7 @@ import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvDecision
 import uz.signa.tsd.domain.InvLine
 import uz.signa.tsd.domain.InventoryCounter
+import uz.signa.tsd.i18n.Settings
 import uz.signa.tsd.metrics.DrawProbe
 import uz.signa.tsd.metrics.Metrics
 import uz.signa.tsd.metrics.PendingFrame
@@ -60,6 +61,7 @@ class InventoryActivity : BaseActivity() {
     private lateinit var sortView: TextView
     private val adapter = LineAdapter()
     private lateinit var feedback: Feedback
+    private val qtyPrompt by lazy { QtyPrompt(this) { scanner.dispatchKeyEvent(it) } }
     private val probe = DrawProbe(SCREEN)
     private val main = Handler(Looper.getMainLooper())
 
@@ -93,14 +95,7 @@ class InventoryActivity : BaseActivity() {
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
         header.title.setText(R.string.op_inventory)
-        val menu = mutableListOf<Pair<Int, () -> Unit>>(
-            R.string.cam_title to { openCamera() },
-            R.string.menu_undo to { undo() },
-        )
-        if (paired) menu += R.string.menu_release to { release() }
-        menu += R.string.menu_text_size to { showTextSizeDialog() }
-        menu += R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) }
-        header.menu(*menu.toTypedArray())
+        renderMenu()
         feedback = Feedback(this)
         last = LastCard(findViewById(R.id.root))
         last.show(LastCard.Style.NEUTRAL, null, getString(R.string.last_empty), getString(R.string.last_empty_hint))
@@ -127,10 +122,40 @@ class InventoryActivity : BaseActivity() {
         load()
     }
 
+    private val askQty: Boolean get() = Settings.askQty(this, Repository.KIND_INVENTORY)
+
+    private fun renderMenu() {
+        val menu = mutableListOf<Pair<Int, () -> Unit>>(
+            (if (askQty) R.string.menu_qty_one else R.string.menu_qty_ask) to { toggleAskQty() },
+            R.string.cam_title to { openCamera() },
+            R.string.menu_undo to { undo() },
+        )
+        if (paired) menu += R.string.menu_release to { release() }
+        menu += R.string.menu_text_size to { showTextSizeDialog() }
+        menu += R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) }
+        header.menu(*menu.toTypedArray())
+    }
+
+    private fun renderSub() {
+        val t = task ?: return
+        header.sub.text = "${t.number} · ${t.warehouse}" + if (askQty) " · " + getString(R.string.qty_mode_on) else ""
+    }
+
+    /** Режим количества — выбор кладовщика; «Ручная правка количества: запрещена» в панели его не даёт включить. */
+    private fun toggleAskQty() = refreshPolicy { p ->
+        if (!askQty && !p.canSetQty) { Toast.makeText(this, R.string.edit_qty_forbidden, Toast.LENGTH_LONG).show(); return@refreshPolicy }
+        Settings.setAskQty(this, Repository.KIND_INVENTORY, !askQty)
+        renderMenu()
+        renderSub()
+    }
+
+    override fun onKeys(text: String) = qtyPrompt.type(text)
+
     override fun onDestroy() {
         window.decorView.viewTreeObserver.let { if (it.isAlive) it.removeOnDrawListener(drawListener) }
         main.removeCallbacksAndMessages(null)
         if (::feedback.isInitialized) feedback.release()
+        qtyPrompt.close()
         super.onDestroy()
     }
 
@@ -145,7 +170,7 @@ class InventoryActivity : BaseActivity() {
         }) { r ->
             val (t, data) = r.getOrElse { e -> Toast.makeText(this, e.toString(), Toast.LENGTH_LONG).show(); finish(); return@run }
             task = t
-            header.sub.text = "${t.number} · ${t.warehouse}"
+            renderSub()
             if (data == null) {
                 if (paired) { Toast.makeText(this, R.string.task_finished_title, Toast.LENGTH_LONG).show(); finish() } else showFinishedDialog()
                 return@run
@@ -191,11 +216,30 @@ class InventoryActivity : BaseActivity() {
     override fun onScan(code: ScanCode) = handleScan(code)
 
     private fun handleScan(code: ScanCode) {
+        // Окно количества открыто: следующий скан подтверждает введённое число. Неверное число — новый скан не берём.
+        if (qtyPrompt.isOpen && !qtyPrompt.confirm()) { feedback.error(); return }
+        val c = counter ?: run { early += code; return }
+        if (askQty && policy.canSetQty && code.source != SOURCE_BURST) {
+            val check = CodeInput.check(code)
+            val item = check.value?.takeIf { check.ok && check.kind != CodeKind.Marking }?.let { c.catalog.find(it) }
+            if (item != null && (c.foreignAllowed || c.line(item.id) != null)) {
+                feedback.ok()
+                val factor = c.catalog.factor(check.value!!)
+                qtyPrompt.show(item.name, if (factor > 1) getString(R.string.qty_pack_fmt, factor) else null,
+                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), item.name, null) }) { n -> record(code, n) }
+                return
+            }
+        }
+        record(code, 1)
+    }
+
+    /** Решение → запись → экран. [units] — сколько единиц этого штрихкода. */
+    private fun record(code: ScanCode, units: Long) {
         val c = counter ?: run { early += code; return }
         val t = task ?: return
         val user = session?.userUuid ?: return
         val check = CodeInput.check(code)
-        val d = c.decide(check, Ids.uuid())
+        val d = c.decide(check, Ids.uuid(), units)
         val draft = c.draft(d, code.text, code.source, System.currentTimeMillis(), SystemClock.elapsedRealtime(), CodeInput.wireType(code))
         val mode = modeOf(code.source)
         val type = typeOf(code, check.kind, check.ok)

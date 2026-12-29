@@ -228,4 +228,13 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="err_shortage_forbidden">Xizmat yakunlashni qabul qilmadi: kamomad bor, «Kamomad» sozlamasi taqiqlaydi. Topshiriq yana ochildi.</string> <!-- TODO uz-review -->
     <string name="err_foreign_forbidden">Tovar topshiriqda yoʻq — sozlama buni taqiqlaydi</string> <!-- TODO uz-review -->
     <string name="err_manual_qty_forbidden">Miqdorni qoʻlda tahrirlash sozlamada taqiqlangan</string> <!-- TODO uz-review -->
+
+    <!-- Количество после скана -->
+    <string name="menu_qty_ask">Skandan keyin miqdorni kiritish</string> <!-- TODO uz-review -->
+    <string name="menu_qty_one">Bittadan sanash: har skanda +1</string> <!-- TODO uz-review -->
+    <string name="qty_mode_on">miqdor kiritiladi</string> <!-- TODO uz-review -->
+    <string name="qty_add">Qoʻshish</string> <!-- TODO uz-review -->
+    <string name="qty_cancelled">Skan hisobga olinmadi</string> <!-- TODO uz-review -->
+    <string name="qty_bad">1 dan 9 999 999 gacha son kiriting</string> <!-- TODO uz-review -->
+    <string name="qty_pack_fmt">1 qadoq = %1$d dona</string> <!-- TODO uz-review -->
 </resources>

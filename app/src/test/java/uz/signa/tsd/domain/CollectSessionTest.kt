@@ -61,4 +61,23 @@ class CollectSessionTest {
         scan(s, "4601234567893")
         assertEquals(4, s.unbound.single().count)
     }
+
+    @Test fun quantityAfterScanAndUndo() {
+        val s = CollectSession(catalog)
+        val d = s.decide(BarcodeValidator.check("4601234567893"), Ids.uuid(), 24)
+        assertEquals(24L, s.draft(d, "4601234567893", "keyboard", 0, 0).units)
+        s.commit(d)
+        val one = scan(s, "4601234567893")
+        assertEquals(25, s.unbound.single().count)
+        assertEquals(one, s.peekUndo())
+        s.commitUndo(one)
+        assertEquals(24, s.unbound.single().count)
+        assertEquals(d.uuid, s.undoDraft(s.peekUndo()!!, Ids.uuid(), 0, 0).undoOf)
+        s.commitUndo(d)
+        assertEquals(0, s.codes) // кода больше нет — строка убрана
+        assertNull(s.peekUndo())
+        // Код маркировки — одна пачка, введённое количество не действует.
+        val km = s.decide(BarcodeValidator.check("0104601234567893" + "21" + "ABCDEFGHIJKLM" + '\u001D' + "93dGVz", Symbology.DataMatrix), Ids.uuid(), 24)
+        assertEquals(1L, km.units)
+    }
 }

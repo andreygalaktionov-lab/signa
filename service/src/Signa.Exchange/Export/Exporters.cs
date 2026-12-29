@@ -71,43 +71,8 @@ public static class TaskResultExport
         await using var c = await ds.OpenConnectionAsync(ct);
         await using var wb = await Workbook.CreateAsync(output, ct);
         wb.Zone = await Signa.Data.WarehouseTime.LoadAsync(c, ct);
-        var rows = 0;
-
         // 1. Итог
-        await wb.SheetAsync(T("sheet.summary"),
-        [
-            new(T("col.code"), 16, true), new(T("col.article"), 14, true), new(T("col.name"), 40), new(T("col.variant"), 16),
-            new(T("col.package"), 12), new(T("col.plan_result"), 11), new(T("col.fact"), 11), new(T("col.diff"), 13),
-            new(T("col.line_status"), 18),
-        ], keyRow: false, ct);
-        await using (var cmd = new NpgsqlCommand("""
-            select i.code, i.article, i.name, v.name, coalesce(p.name, i.unit_name), l.plan, l.fact, l.removed,
-                   bool_or(l.plan is not null) over () as has_plan
-            from task_line l
-            join item i on i.id = l.item_id
-            left join item_variant v on v.id = l.variant_id
-            left join package p on p.id = l.package_id
-            where l.task_id = $1
-            order by l.line_no
-            """, c))
-        {
-            cmd.Parameters.Add(new NpgsqlParameter { Value = h.Id });
-            await using var r = await cmd.ExecuteReaderAsync(ct);
-            while (await r.ReadAsync(ct))
-            {
-                decimal? plan = r.IsDBNull(5) ? null : r.GetDecimal(5);
-                var fact = r.GetDecimal(6);
-                var status = r.GetBoolean(7) ? "line.removed"
-                    : plan == null ? (r.GetBoolean(8) ? "line.extra" : "line.counted")
-                    : fact == plan ? "line.done" : fact < plan ? "line.short" : "line.over";
-                await wb.RowAsync(
-                [
-                    wb.T(r.GetString(0)), wb.T(Str(r, 1)), wb.S(r.GetString(2)), wb.S(Str(r, 3)), wb.S(Str(r, 4)),
-                    wb.N(plan), wb.N(fact), wb.N(plan == null ? null : fact - plan), wb.S(T(status)),
-                ], ct);
-                rows++;
-            }
-        }
+        var rows = h.Kind == "collect" ? await CollectedSheetAsync(wb, c, h.Id, lang, ct) : await SummarySheetAsync(wb, c, h.Id, lang, ct);
 
         // 2. Сканы
         await wb.SheetAsync(T("sheet.scans"),
@@ -172,11 +137,98 @@ public static class TaskResultExport
         ];
         foreach (var (name, value) in fields) await wb.RowAsync([wb.S(name), value], ct);
 
-        // 5. Штрихкоды без товара, отсканированные в этом задании.
-        await UnknownSheetAsync(wb, c, h.Id, lang, ct);
+        // 5. Штрихкоды без товара, отсканированные в этом задании (у сбора они — в «Итоге»).
+        if (h.Kind != "collect") await UnknownSheetAsync(wb, c, h.Id, lang, ct);
 
         await wb.FinishAsync(ct);
         await LogAsync(c, "task_result", h.Id, rows, ct);
+    }
+
+    private static async Task<int> SummarySheetAsync(Workbook wb, NpgsqlConnection c, long taskId, string lang, CancellationToken ct)
+    {
+        string T(string k) => ExchangeText.Get(k, lang);
+        var rows = 0;
+        await wb.SheetAsync(T("sheet.summary"),
+        [
+            new(T("col.code"), 16, true), new(T("col.article"), 14, true), new(T("col.name"), 40), new(T("col.variant"), 16),
+            new(T("col.package"), 12), new(T("col.plan_result"), 11), new(T("col.fact"), 11), new(T("col.diff"), 13),
+            new(T("col.line_status"), 18),
+        ], keyRow: false, ct);
+        await using (var cmd = new NpgsqlCommand("""
+            select i.code, i.article, i.name, v.name, coalesce(p.name, i.unit_name), l.plan, l.fact, l.removed,
+                   bool_or(l.plan is not null) over () as has_plan
+            from task_line l
+            join item i on i.id = l.item_id
+            left join item_variant v on v.id = l.variant_id
+            left join package p on p.id = l.package_id
+            where l.task_id = $1
+            order by l.line_no
+            """, c))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter { Value = taskId });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                decimal? plan = r.IsDBNull(5) ? null : r.GetDecimal(5);
+                var fact = r.GetDecimal(6);
+                var status = r.GetBoolean(7) ? "line.removed"
+                    : plan == null ? (r.GetBoolean(8) ? "line.extra" : "line.counted")
+                    : fact == plan ? "line.done" : fact < plan ? "line.short" : "line.over";
+                await wb.RowAsync(
+                [
+                    wb.T(r.GetString(0)), wb.T(Str(r, 1)), wb.S(r.GetString(2)), wb.S(Str(r, 3)), wb.S(Str(r, 4)),
+                    wb.N(plan), wb.N(fact), wb.N(plan == null ? null : fact - plan), wb.S(T(status)),
+                ], ct);
+                rows++;
+            }
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// «Итог» сбора штрихкодов: строка на штрихкод — товар, количество; без товара — в конце. Штрихкод — тот, что уходит в
+    /// справочник (для кода маркировки — штрихкод товара, а не код пачки). Количество — в единицах штрихкода (короб = 1).
+    /// </summary>
+    private static async Task<int> CollectedSheetAsync(Workbook wb, NpgsqlConnection c, long taskId, string lang, CancellationToken ct)
+    {
+        string T(string k) => ExchangeText.Get(k, lang);
+        await wb.SheetAsync(T("sheet.summary"),
+        [
+            new(T("col.code"), 16, true), new(T("col.article"), 14, true), new(T("col.name"), 40), new(T("col.package"), 12),
+            new(T("col.barcode"), 24, true), new(T("col.qty"), 11), new(T("col.line_status"), 18),
+        ], keyRow: false, ct);
+        var rows = new Dictionary<string, (string? Code, string? Article, string? Name, string? Package, decimal Qty)>();
+        await using (var cmd = new NpgsqlCommand("""
+            select e.raw, e.code_type, e.qty, i.code, i.article, i.name, coalesce(p.name, i.unit_name)
+            from scan_event e
+            left join item i on i.id = e.item_id
+            left join package p on p.id = e.package_id
+            where e.task_id = $1 and e.kind = 'scan' and not e.undone and e.reject is null
+            order by e.id
+            """, c))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter { Value = taskId });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var raw = r.GetString(0);
+                var value = BarcodeValidator.Check(raw, Symbologies.Parse(Str(r, 1))).Value ?? Printable(raw);
+                rows.TryGetValue(value, out var old);
+                // Товар мог появиться в справочнике посреди сбора — берётся последний известный.
+                rows[value] = r.IsDBNull(3)
+                    ? old with { Qty = old.Qty + r.GetDecimal(2) }
+                    : (r.GetString(3), Str(r, 4), r.GetString(5), Str(r, 6), old.Qty + r.GetDecimal(2));
+            }
+        }
+        foreach (var (value, x) in rows.OrderBy(x => x.Value.Code == null))
+        {
+            await wb.RowAsync(
+            [
+                wb.T(x.Code), wb.T(x.Article), wb.S(x.Name), wb.S(x.Package), wb.T(value), wb.N(x.Qty),
+                wb.S(T(x.Code == null ? "sheet.unknown" : "line.counted")),
+            ], ct);
+        }
+        return rows.Count;
     }
 
     internal static async Task UnknownSheetAsync(Workbook wb, NpgsqlConnection c, long? taskId, string lang, CancellationToken ct)

@@ -236,4 +236,11 @@ class OutboxSenderTest {
         val b = Backoff()
         assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L), (1..7).map { b.fail() })
     }
+
+    @Test
+    fun scanQuantityGoesInUnitsOfTheBarcode() {
+        val sender = OutboxSender(ApiClient(listOf("127.0.0.1:1"), "00", null, SoftwareKey.generate(), { 1 }), MemStore())
+        val b = JSONObject(String(sender.body(listOf(OutEvent("u3", 3, "scan", task, "u1", "4780000005019", "ean13", null, 0, units = 24)))))
+        assertEquals("24", b.getJSONArray("events").getJSONObject(0).getString("qty"))
+    }
 }

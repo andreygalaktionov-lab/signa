@@ -12,9 +12,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserEntity::class, ItemEntity::class, BarcodeEntity::class, PackageEntity::class, TaskEntity::class, TaskLineEntity::class,
         ScanEventEntity::class, MetaEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = Migration1To2::class), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = Migration1To2::class), AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4)],
 )
 abstract class SignaDb : RoomDatabase() {
     abstract fun dao(): SignaDao

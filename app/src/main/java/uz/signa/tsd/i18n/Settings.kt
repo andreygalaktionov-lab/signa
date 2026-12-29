@@ -29,6 +29,10 @@ object Settings {
     fun selectedOp(ctx: Context): Int = p(ctx).getInt("op", 1).coerceIn(1, 2)
     fun setSelectedOp(ctx: Context, op: Int) = p(ctx).edit().putInt("op", op).apply()
 
+    /** «Вводить количество после скана» — выбор кладовщика, отдельно для каждой операции; по умолчанию +1 за скан. */
+    fun askQty(ctx: Context, op: String): Boolean = p(ctx).getBoolean("ask_qty_$op", false)
+    fun setAskQty(ctx: Context, op: String, on: Boolean) = p(ctx).edit().putBoolean("ask_qty_$op", on).apply()
+
     fun session(ctx: Context): Session? {
         val pr = p(ctx)
         val uuid = pr.getString("user_uuid", null) ?: return null

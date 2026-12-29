@@ -227,4 +227,13 @@ Items in catalog: %4$d</string>
     <string name="err_shortage_forbidden">The service did not accept finishing: there is a shortage and the \"Shortage\" setting blocks it. The task is open again.</string>
     <string name="err_foreign_forbidden">The item is not in the task — items outside the task are disabled</string>
     <string name="err_manual_qty_forbidden">Manual quantity edit is disabled in settings</string>
+
+    <!-- Количество после скана -->
+    <string name="menu_qty_ask">Enter quantity after scan</string>
+    <string name="menu_qty_one">Count one by one: +1 per scan</string>
+    <string name="qty_mode_on">quantity entry</string>
+    <string name="qty_add">Add</string>
+    <string name="qty_cancelled">Scan not counted</string>
+    <string name="qty_bad">Enter a number from 1 to 9,999,999</string>
+    <string name="qty_pack_fmt">1 pack = %1$d pcs</string>
 </resources>

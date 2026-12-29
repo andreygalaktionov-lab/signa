@@ -26,7 +26,7 @@ data class CollectRow(val value: String, val codeType: String?, val itemId: Long
 /** Событие очереди с uuid задания (для POST /scans). */
 data class OutRow(
     val uuid: String, val seq: Long, val kind: String, val task: String, val user: String?, val raw: String,
-    val codeType: String?, val undoOf: String?, val timeUtcMs: Long, val lineId: Long?, val itemId: Long?, val qty: Long,
+    val codeType: String?, val undoOf: String?, val timeUtcMs: Long, val lineId: Long?, val itemId: Long?, val qty: Long, val units: Long,
 )
 
 data class FinishRow(val task: String, val finishUuid: String, val user: String?, val confirmed: String?)
@@ -135,8 +135,9 @@ interface SignaDao {
     fun unknownValues(taskId: Long): List<String>
 
     @Query(
-        "SELECT value, MIN(codeType) AS codeType, MIN(itemId) AS itemId, COUNT(*) AS n FROM scan_event " +
-            "WHERE taskId = :taskId AND kind = 'scan' AND counted = 1 AND value IS NOT NULL GROUP BY value ORDER BY MIN(seq)",
+        "SELECT value, MIN(codeType) AS codeType, MIN(itemId) AS itemId, SUM(units) AS n FROM scan_event e " +
+            "WHERE taskId = :taskId AND kind = 'scan' AND counted = 1 AND value IS NOT NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM scan_event u WHERE u.kind = 'undo' AND u.undoOf = e.uuid) GROUP BY value ORDER BY MIN(seq)",
     )
     fun collected(taskId: Long): List<CollectRow>
 
@@ -212,7 +213,7 @@ interface SignaDao {
     // --- очередь на службу
     @Query(
         "SELECT e.uuid, e.seq, e.kind, t.uuid AS task, e.userUuid AS user, e.raw, e.wireType AS codeType, e.undoOf, e.deviceTimeUtcMs AS timeUtcMs, " +
-            "e.lineId, e.itemId, e.qty " +
+            "e.lineId, e.itemId, e.qty, e.units " +
             "FROM scan_event e JOIN task t ON t.id = e.taskId WHERE e.syncable = 1 AND e.sentAtUtcMs IS NULL ORDER BY e.seq LIMIT :limit",
     )
     fun pendingEvents(limit: Int): List<OutRow>

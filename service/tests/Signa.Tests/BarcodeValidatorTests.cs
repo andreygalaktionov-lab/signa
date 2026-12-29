@@ -76,7 +76,8 @@ public sealed partial class BarcodeValidatorTests
     [InlineData("0104601234567890215ABC", BarcodeValidator.Reasons.CheckDigit)]
     [InlineData("00046087650000000028", BarcodeValidator.Reasons.Sscc)]
     [InlineData("]C100046087650000000028", BarcodeValidator.Reasons.Sscc)]
-    [InlineData("ABC", BarcodeValidator.Reasons.Length)]
+    [InlineData("A12", BarcodeValidator.Reasons.Length)]
+    [InlineData("ABC", BarcodeValidator.Reasons.Text)]
     [InlineData("A123456789012345678901234567890123456789012345678", BarcodeValidator.Reasons.Length)]
     public void Rejected_codes(string raw, string reason)
     {

@@ -629,20 +629,7 @@ public static class ScanIngest
         return (dto.UtcDateTime, (short)dto.Offset.TotalMinutes);
     }
 
-    internal static Symbology Sym(string? codeType) => (codeType ?? "").ToLowerInvariant().Replace("-", "_") switch
-    {
-        "ean13" or "ean_13" => Symbology.Ean13,
-        "ean8" or "ean_8" => Symbology.Ean8,
-        "upca" or "upc_a" => Symbology.UpcA,
-        "upce" or "upc_e" => Symbology.UpcE,
-        "itf" or "itf14" or "itf_14" => Symbology.Itf,
-        "code128" or "code_128" => Symbology.Code128,
-        "gs1_128" or "gs1128" => Symbology.Gs1_128,
-        "datamatrix" or "data_matrix" => Symbology.DataMatrix,
-        "qr" or "qrcode" or "qr_code" => Symbology.Qr,
-        "other" => Symbology.Other,
-        _ => Symbology.Unknown,
-    };
+    internal static Symbology Sym(string? codeType) => Symbologies.Parse(codeType);
 
     private static RejectedOut Closed_(ScanEventIn e, TaskInfo t) =>
         Rej(e, t.Status == "cancelled" ? "task_cancelled" : "task_closed", t.Status == "cancelled" ? "err.task_cancelled" : "err.task_closed",

@@ -59,12 +59,13 @@ class TaskService(private val api: ApiClient) {
 
 // ------------------------------------------------------------------ очередь
 
-/** Событие журнала для отправки. qty у скана — число отсканированных единиц этого кода (1). */
+/** Событие журнала для отправки. [units] у скана — число единиц этого штрихкода (поле qty контракта). */
 data class OutEvent(
     val uuid: String, val seq: Long, val kind: String, val task: String, val user: String?, val raw: String,
     val codeType: String?, val undoOf: String?, val timeUtcMs: Long,
     /** set_qty / reset_line: строка службы (или null — по товару item), qty — новое значение (set_qty). */
     val line: Long? = null, val item: Long? = null, val qty: Long = 0,
+    val units: Long = 1,
 )
 
 data class Rejection(val uuid: String, val seq: Long, val code: String, val messageKey: String?, val args: Map<String, String>)
@@ -167,7 +168,7 @@ class OutboxSender(
                     if (e.kind == "set_qty") o.put("qty", e.qty.toString())
                 }
                 else -> {
-                    o.put("raw", e.raw).put("qty", "1")
+                    o.put("raw", e.raw).put("qty", e.units.toString())
                     e.codeType?.let { o.put("code_type", it) }
                 }
             }

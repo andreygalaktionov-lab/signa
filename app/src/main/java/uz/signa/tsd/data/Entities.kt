@@ -143,6 +143,8 @@ data class ScanEventEntity(
     @ColumnInfo(defaultValue = "1") val rejectSeen: Boolean = true,
     /** set_qty / reset_line: строка службы (null — строка добавлена на ТСД, служба найдёт по товару). */
     val lineId: Long? = null,
+    /** Скан: число единиц штрихкода — уходит на службу как qty (qty здесь — уже в штуках). */
+    @ColumnInfo(defaultValue = "1") val units: Long = 1,
 )
 
 /** Служебные значения: device_seq (последний номер события), demo_seeded. */
