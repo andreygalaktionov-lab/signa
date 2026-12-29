@@ -163,6 +163,7 @@ class ServiceE2eTest {
         c.requestMethod = "POST"
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        System.getenv("SIGNA_E2E_PANEL_COOKIE")?.let { c.setRequestProperty("Cookie", it) } // панель закрыта паролем (ADR-0011)
         c.outputStream.use { it.write("kind=inventory&manual_qty=$manualQty&shortage=$shortage&foreign=$foreign".toByteArray()) }
         assertEquals(200, c.responseCode)
         c.inputStream.use { it.readBytes() }
@@ -220,12 +221,12 @@ class ServiceE2eTest {
         ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9 * Qty.ONE) // запрещено настройкой — отказ
         step("flush forbidden set_qty") { sender.flush() }
         panelOp(panel, "all", "allow", "warn")
-        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5 * Qty.ONE)
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5500) // 5,5: дробное доходит до службы и обратно
         ev("reset_line", t1.uuid, picker.uuid, line = l1[1].lineId, item = l1[1].item) // обнулить — любой
         step("flush scans+edits #1") { sender.flush() }
         assertEquals(listOf("forbidden"), out.rejected.map { it.code })
         val f1 = tasks.get(t1.uuid, null)!!.itemLines().associateBy { it.item }
-        assertEquals(5 * Qty.ONE, f1[l1[0].item]!!.fact)
+        assertEquals(5500L, f1[l1[0].item]!!.fact)
         assertEquals(0 * Qty.ONE, f1[l1[1].item]!!.fact)
         val s1 = step("summary #1") { tasks.discrepancies(t1.uuid, policy, picker.uuid) }
         assertTrue(s1.fromService && !s1.blocked)

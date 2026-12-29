@@ -68,7 +68,12 @@ $failure = (sc.exe qfailure Signa) -join ' '
 Check 'recovery: restart on failure' ($failure -match 'RESTART') ''
 $h = WaitHealth 120
 Check 'health ok after install' ($null -ne $h) "$h s after setup finished (first start: initdb + migrations)"
-Check 'panel 200 on 7080' ((Invoke-WebRequest -UseBasicParsing http://localhost:7080/ -TimeoutSec 5).StatusCode -eq 200)
+$first = Invoke-WebRequest -UseBasicParsing http://localhost:7080/setup -TimeoutSec 5
+Check 'first open asks to choose a password' ($first.Content -match 'action="/password"')
+$web = $null
+$null = Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:7080/password -SessionVariable web -Headers @{ Origin = 'http://localhost:7080' } -Body @{ password = 'verify-panel-1'; next = '/' }
+Check 'panel closed without password' ((Invoke-WebRequest -UseBasicParsing http://localhost:7080/users).Content -match 'action="/login"')
+Check 'panel 200 on 7080' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/ -TimeoutSec 5).StatusCode -eq 200)
 $api = curl.exe -sk https://localhost:7443/health
 Check 'API https on 7443' ($api -match '"status":"ok"') ''
 $pg = SignaPostgres
@@ -78,26 +83,34 @@ Check 'DefaultLanguage from setup = uz' ((Get-Content "$app\appsettings.json" -R
 $fw = @(Get-NetFirewallRule -DisplayName 'Signa Panel', 'Signa TSD API' -ErrorAction SilentlyContinue)
 Check 'firewall rules 7080, 7443' ($fw.Count -eq 2) (($fw | ForEach-Object { "$($_.DisplayName): $($_.Profile)" }) -join '; ')
 Check 'Start menu shortcut' (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Signa.url")
-$dev = (Invoke-WebRequest -UseBasicParsing http://localhost:7080/devices).Content
+$dev = (Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/devices).Content
 $apkUrl = ([regex]::Match($dev, 'http://[0-9.]+:7080/app/signa-tsd\.apk')).Value
 Check 'devices page: APK link with LAN IP' ($apkUrl -ne '') $apkUrl
 $apk = Invoke-WebRequest -UseBasicParsing http://localhost:7080/app/signa-tsd.apk
 Check 'APK download' (($apk.StatusCode -eq 200) -and ($apk.RawContentLength -gt 1MB)) "$([math]::Round($apk.RawContentLength / 1MB, 1)) MB"
-$pair = Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:7080/devices/pair -Headers @{ Origin = 'http://localhost:7080' }
+$pair = Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/devices/pair -Headers @{ Origin = 'http://localhost:7080' }
 $qr = ([regex]::Match($pair.Content, 'signa://pair\?v=1&amp;h=([^&]+)&')).Groups[1].Value
 Check 'pairing QR via localhost has LAN hosts' (($qr -ne '') -and ($qr -notmatch 'localhost|127\.0\.0\.1')) $qr
 
 # 3. Пользователь -> обновление поверх -> пользователь на месте.
 $name = 'Verify ' + (Get-Random -Maximum 99999)
-try { Invoke-WebRequest -UseBasicParsing -Method Post http://localhost:7080/users/save -MaximumRedirection 0 -Headers @{ Origin = 'http://localhost:7080' } `
+try { Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/users/save -MaximumRedirection 0 -Headers @{ Origin = 'http://localhost:7080' } `
     -Body @{ name = $name; role = 'picker'; pin = "$(Get-Random -Minimum 100000 -Maximum 999999)"; badge = ''; lang = 'ru'; active = '1' } | Out-Null } catch { }  # 302 на /users?saved=1
-Check 'user created' ((Invoke-WebRequest -UseBasicParsing http://localhost:7080/users).Content -match [regex]::Escape($name)) $name
+Check 'user created' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/users).Content -match [regex]::Escape($name)) $name
+for ($i = 0; $i -lt 60 -and -not (Get-ChildItem "$env:ProgramData\Signa\backups\signa-*.dump" -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+$copy = Get-ChildItem "$env:ProgramData\Signa\backups\signa-*.dump" | Sort-Object LastWriteTime | Select-Object -Last 1
+Check 'first backup made by itself' ($null -ne $copy) "$($copy.Name)"
+$null = Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/backups/restore -Headers @{ Origin = 'http://localhost:7080' } -Body @{ name = $copy.Name; sure = '1' }
+Check 'restore works under the service account' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/users).Content -notmatch [regex]::Escape($name)) 'the user created after the copy is gone'
+$before = (Get-ChildItem "$env:ProgramData\Signa\backups\before-restore-*.dump")[0]
+$null = Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/backups/restore -Headers @{ Origin = 'http://localhost:7080' } -Body @{ name = $before.Name; sure = '1' }
+Check 'copy made before restore brings it back' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/users).Content -match [regex]::Escape($name))
 $r = RunSetup @('/LANG=en', "/LOG=$logDir\verify-upgrade.log")
 Check 'upgrade exit code 0' ($r.Code -eq 0) "$($r.Seconds) s"
 $upgradeSeconds = $r.Seconds
 $h2 = WaitHealth 120
 Check 'health ok after upgrade' ($null -ne $h2) "$h2 s"
-Check 'user kept after upgrade' ((Invoke-WebRequest -UseBasicParsing http://localhost:7080/users).Content -match [regex]::Escape($name))
+Check 'user kept after upgrade' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/users).Content -match [regex]::Escape($name))
 Check 'settings kept after upgrade (uz)' ((Get-Content "$app\appsettings.json" -Raw) -match '"DefaultLanguage": "uz"')
 
 # 4. Остановка службы гасит PostgreSQL; повторный запуск — время до готовности.
