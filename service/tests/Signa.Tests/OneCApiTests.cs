@@ -206,7 +206,7 @@ public sealed class OneCApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal("warehouse_not_found", await Code(new { @ref = doc, kind = "inventory", number = "1", warehouse = Ref() }));
         Assert.Equal("duplicate_line", await Code(new { @ref = doc, kind = "inventory", number = "1", lines = new[] { new { item }, new { item } } }));
         Assert.Equal("bad_plan", await Code(new { @ref = doc, kind = "inventory", number = "1", lines = new[] { new { item, plan = "1.2345" } } }));
-        Assert.Equal("bad_kind", await Code(new { @ref = doc, kind = "перемещение", number = "1" }));
+        Assert.Equal("bad_kind", await Code(new { @ref = doc, kind = "shipment", number = "1" })); // приложение ещё не умеет
         Assert.Equal(0, await f.ScalarAsync<long>("select count(*) from task where ext_id = @doc", new { doc }));
     }
 

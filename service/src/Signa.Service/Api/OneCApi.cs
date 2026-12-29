@@ -46,7 +46,8 @@ public static class OneCApi
     private const int MaxRef = 100;
     private const int MaxText = 500;
     private const decimal MaxQty = 1_000_000_000_000m;
-    private static readonly string[] Kinds = ["inventory", "shipment", "receipt"];
+    /// <summary>Только то, что умеет приложение: принятое, но невидимое на ТСД задание хуже отказа.</summary>
+    private static readonly string[] Kinds = ["inventory"];
     private static readonly string[] Finished = ["finished", "sending", "done", "error"];
 
     // ------------------------------------------------------------------ Ключ
