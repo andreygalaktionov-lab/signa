@@ -155,7 +155,7 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="xl.items.hint" xml:space="preserve">
-    <value>Maʼlumotnoma: kod, nomi, qadoq, shtrixkod. Kod boʻyicha birlashtiriladi: yangi tovarlar qoʻshiladi, mavjudlari yangilanadi.</value>
+    <value>Ikkita ustun yetarli: shtrix-kod va nomi. Yangi tovarlar qoʻshiladi, mavjudlari yangilanadi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="xl.tasks.title" xml:space="preserve">
@@ -927,7 +927,7 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="setup.items.hint" xml:space="preserve">
-    <value>Kod, nomi va shtrix-kod kerak. Tovarlar barcha TSDlarda oʻzi paydo boʻladi. Fayl boʻlmasa, bu qadamni oʻtkazib yuboring: shtrix-kodlarni tovarlarsiz ham yigʻish mumkin.</value>
+    <value>Ikkita ustun yetarli: shtrix-kod va nomi. Tovarlar barcha TSDlarda oʻzi paydo boʻladi. Fayl boʻlmasa, bu qadamni oʻtkazib yuboring: shtrix-kodlarni tovarlarsiz ham yigʻish mumkin.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="setup.items.template" xml:space="preserve">

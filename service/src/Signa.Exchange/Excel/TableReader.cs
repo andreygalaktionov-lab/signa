@@ -29,7 +29,7 @@ public sealed class FileLayout
         new("factor", "col.factor", ["коэф", "кратность", "в упаковке"]),
         new("barcode", "col.barcode", ["штрих код", "шк", "ean", "штрихкоды", "shtrix kod"]),
         new("marking", "col.marking", ["маркировка", "маркируемый", "markirovka"]),
-    ], ["code", "name"], null);
+    ], ["name"], ["barcode", "code"]);
 
     public static readonly FileLayout Tasks = new("tasks",
     [
@@ -68,7 +68,7 @@ public sealed class FileLayout
     public string Kind { get; }
     public IReadOnlyList<ColumnDef> Columns { get; }
     public IReadOnlyList<string> Required { get; }
-    /// <summary>Достаточно одной из этих колонок (код товара или штрихкод).</summary>
+    /// <summary>Достаточно одной из этих колонок (штрихкод или код товара).</summary>
     public IReadOnlyList<string>? OneOf { get; }
 
     public ColumnDef Column(string key) => Columns.First(c => c.Key == key);

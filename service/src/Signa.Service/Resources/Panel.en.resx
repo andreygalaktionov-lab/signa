@@ -118,7 +118,7 @@
     <value>Items</value>
   </data>
   <data name="xl.items.hint" xml:space="preserve">
-    <value>Catalog: code, name, package, barcode. Merged by code: new items are added, existing ones updated.</value>
+    <value>Two columns are enough: barcode and name. New items are added, existing ones updated.</value>
   </data>
   <data name="xl.tasks.title" xml:space="preserve">
     <value>Inventory tasks</value>
@@ -697,7 +697,7 @@
     <value>Load items from Excel</value>
   </data>
   <data name="setup.items.hint" xml:space="preserve">
-    <value>Code, name and barcode are needed. Items appear on all terminals by themselves. No file? Skip this step: barcodes can be collected without items.</value>
+    <value>Two columns are enough: barcode and name. Items appear on all terminals by themselves. No file? Skip this step: barcodes can be collected without items.</value>
   </data>
   <data name="setup.items.template" xml:space="preserve">
     <value>Download a sample</value>

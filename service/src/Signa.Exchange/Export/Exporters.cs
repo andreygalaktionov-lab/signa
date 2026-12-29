@@ -16,10 +16,14 @@ public static class Templates
     {
         var layout = kind == ImportKind.Items ? FileLayout.Items : FileLayout.Tasks;
         await using var wb = await Workbook.CreateAsync(output, ct);
-        var cols = layout.Columns.Select(c => new Col(ExchangeText.Get(c.TextKey, lang), Width(c.Key), Text(c.Key), c.Key)).ToList();
+        // Образец товаров — только нужное; остальные колонки (contracts/excel-v1.md §1) служба по-прежнему понимает.
+        var shown = kind == ImportKind.Items ? ItemColumns.Select(layout.Column) : layout.Columns;
+        var cols = shown.Select(c => new Col(ExchangeText.Get(c.TextKey, lang), Width(c.Key), Text(c.Key), c.Key)).ToList();
         await wb.SheetAsync(ExchangeText.Get(kind == ImportKind.Items ? "sheet.items" : "sheet.tasks", lang), cols, keyRow: true, ct);
         await wb.FinishAsync(ct);
     }
+
+    public static readonly string[] ItemColumns = ["barcode", "name", "package", "factor"];
 
     internal static double Width(string key) => key switch
     {

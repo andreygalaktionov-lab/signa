@@ -122,6 +122,37 @@ public sealed class ExcelImportTests(PostgresFixture pg) : IDisposable
     }
 
     [Fact]
+    public async Task Simple_file_with_barcode_and_name_only_needs_no_code()
+    {
+        await using var ds = await pg.CreateDatabaseAsync();
+        var svc = Service(ds);
+        var v1 = await Xlsx.WriteAsync(_dir, "s1.xlsx",
+        [
+            ["Наименование", "Штрихкод", "Упаковка", "Коэффициент"],
+            ["Сок 1 л", "14780000005016", "короб", "12"], // упаковка раньше товара
+            ["Сок 1 л", "4780000005019", null, null],
+            ["Сахар", "4601234567893", "кг", null],
+            ["Футболка", "46087652", null, null],
+            ["Футболка", "SHOP-0001", null, null],        // другой товар с тем же названием — не сливается
+            ["Без кода", null, null, null],
+        ]);
+        var r1 = await svc.CommitAsync(ImportKind.Items, await StoreAsync(svc, v1), Ru);
+        Assert.Equal((4, 5), (r1.Counts["items_new"], r1.Counts["barcodes_new"]));
+        Assert.Equal((7, "нужен код товара или штрихкод"), (r1.Errors.Single().Row, r1.Errors.Single().Text("ru")));
+        await using var c = await ds.OpenConnectionAsync();
+        Assert.Equal(12m, await c.ExecuteScalarAsync<decimal>("""
+            select p.factor from barcode b join package p on p.id = b.package_id
+            where b.value = '14780000005016' and b.item_id = (select item_id from barcode where value = '4780000005019')
+            """));
+
+        // Порядок колонок другой, название исправлено: тот же товар, двойника нет.
+        var v2 = await Xlsx.WriteAsync(_dir, "s2.xlsx", [["Штрихкод", "Наименование"], ["4780000005019", "Сок яблочный 1 л"]]);
+        var r2 = await svc.CommitAsync(ImportKind.Items, await StoreAsync(svc, v2), Ru);
+        Assert.Empty(r2.Errors);
+        Assert.Equal((0, 1), (r2.Counts["items_new"], r2.Counts["items_updated"]));
+    }
+
+    [Fact]
     public async Task Delete_missing_marks_items_and_barcodes_deleted_only_when_asked()
     {
         await using var ds = await pg.CreateDatabaseAsync();
@@ -155,7 +186,7 @@ public sealed class ExcelImportTests(PostgresFixture pg) : IDisposable
             var layout = kind == ImportKind.Items ? FileLayout.Items : FileLayout.Tasks;
             using var reader = TableReader.Open(path, layout, lang);
             Assert.Equal(1, reader.HeaderRow);
-            Assert.Equal(layout.Columns.Count, reader.Map.Count);
+            Assert.Equal(kind == ImportKind.Items ? Templates.ItemColumns.Length : layout.Columns.Count, reader.Map.Count);
             Assert.Empty(reader.Rows(layout)); // скрытая строка-ключ — не данные
             Assert.Contains(ExchangeText.Get(kind == ImportKind.Items ? "sheet.items" : "sheet.tasks", lang), Xlsx.Read(ms.ToArray()).Keys);
         }

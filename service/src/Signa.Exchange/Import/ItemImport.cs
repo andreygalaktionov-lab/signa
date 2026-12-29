@@ -33,6 +33,7 @@ internal static class ItemImport
             create temp table stg_head (code text primary key, row_no int not null, article text, name text not null, marking boolean, unit text) on commit drop;
             """, ct);
 
+        var auto = await AutoCodes.LoadAsync(c, ct);
         var heads = new Dictionary<string, Head>(StringComparer.Ordinal);
         var barcodes = new Dictionary<string, (string Code, int Row)>(StringComparer.Ordinal);
         await using (var w = await c.BeginBinaryImportAsync(
@@ -44,7 +45,14 @@ internal static class ItemImport
                 report.Rows++;
                 var code = r["code"];
                 var name = r["name"];
-                if (code == null) { report.Error(r.Number, "err.required", new LocalizedArg(Col("code"))); continue; }
+                if (code == null)
+                {
+                    // Простой файл «штрихкод + наименование»: код товара подбирается сам.
+                    if (r["barcode"] is not { } bc) { report.Error(r.Number, "err.code_or_barcode"); continue; }
+                    var check = BarcodeValidator.Check(bc);
+                    if (!check.Ok) { report.Error(r.Number, "err.barcode", bc, new LocalizedArg(check.Reason!)); continue; }
+                    code = auto.Code(check.Value!, name, isPackage: CellParse.TryDecimal(r["factor"] ?? "1", out var f) && f != 1);
+                }
                 if (code.Length > 100) { report.Error(r.Number, "err.too_long", new LocalizedArg(Col("code")), 100); continue; }
 
                 if (!heads.TryGetValue(code, out var head))
@@ -239,6 +247,46 @@ internal static class ItemImport
             report.Count("barcodes_deleted", rd.GetInt32(1));
         }
         report.ApplyMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    }
+
+    /// <summary>
+    /// Код товара для строк без кода. Штрихкод уже в справочнике — его товар (повторная загрузка и новое название не создают
+    /// двойников). Иначе код = штрихкод: разные товары с одинаковым названием не сливаются. Строка с коэффициентом (короб × 12)
+    /// — упаковка товара с тем же названием, в файле она может стоять и до, и после строки самого товара.
+    /// </summary>
+    private sealed class AutoCodes
+    {
+        private readonly Dictionary<string, string> _byBarcode = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string Code, bool HasBase)> _byName = new(StringComparer.OrdinalIgnoreCase);
+
+        public static async Task<AutoCodes> LoadAsync(NpgsqlConnection c, CancellationToken ct)
+        {
+            var a = new AutoCodes();
+            await using var cmd = ImportSql.Command("""
+                select b.value, i.ext_id, i.name from barcode b join item i on i.id = b.item_id
+                where i.source = 'excel' and i.ext_id is not null and not b.deleted and not i.deleted
+                """, c);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                a._byBarcode[r.GetString(0)] = r.GetString(1);
+                a._byName.TryAdd(r.GetString(2), (r.GetString(1), true));
+            }
+            return a;
+        }
+
+        public string Code(string barcode, string? name, bool isPackage)
+        {
+            if (_byBarcode.TryGetValue(barcode, out var known)) return known;
+            if (name == null) return barcode;
+            if (_byName.TryGetValue(name, out var same) && (isPackage || !same.HasBase))
+            {
+                if (!isPackage) _byName[name] = (same.Code, true);
+                return _byBarcode[barcode] = same.Code;
+            }
+            _byName[name] = (barcode, !isPackage);
+            return _byBarcode[barcode] = barcode;
+        }
     }
 
     private static string? Cut(string? s) => s == null ? null : s.Length <= MaxText ? s : s[..MaxText];
