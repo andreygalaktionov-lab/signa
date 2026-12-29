@@ -17,8 +17,8 @@ class PolicyTest {
     )
     private val catalog = Catalog(items, mapOf("4780000000014" to 1L, "4780000000021" to 2L, "4780000000038" to 3L))
     private fun lines() = listOf(
-        InvLine(1, "Молоко 1 л", "ART-1", "4780000000014", 1, plan = 3, fact = 0, foreign = false, extLineId = 11),
-        InvLine(2, "Кефир 900 мл", "ART-2", "4780000000021", 2, plan = 2, fact = 0, foreign = false, extLineId = 12, editable = false),
+        InvLine(1, "Молоко 1 л", "ART-1", "4780000000014", 1, plan = 3 * Qty.ONE, fact = 0 * Qty.ONE, foreign = false, extLineId = 11),
+        InvLine(2, "Кефир 900 мл", "ART-2", "4780000000021", 2, plan = 2 * Qty.ONE, fact = 0 * Qty.ONE, foreign = false, extLineId = 12, editable = false),
     )
 
     private fun scan(c: InventoryCounter, raw: String): Pair<InvDecision, InvLine?> {
@@ -46,12 +46,16 @@ class PolicyTest {
     }
 
     @Test fun qtyInputIsDigitsOnly() {
-        assertEquals(0L, QtyInput.parse("0"))
-        assertEquals(15L, QtyInput.parse(" 15 "))
-        assertEquals(9_999_999L, QtyInput.parse("9999999"))
+        assertEquals(0 * Qty.ONE, QtyInput.parse("0"))
+        assertEquals(15 * Qty.ONE, QtyInput.parse(" 15 "))
+        assertEquals(9_999_999 * Qty.ONE, QtyInput.parse("9999999"))
         assertNull(QtyInput.parse(""))
         assertNull(QtyInput.parse("-1"))
-        assertNull(QtyInput.parse("1.5"))
+        assertEquals(1500L, QtyInput.parse("1.5"))
+        assertEquals(1250L, QtyInput.parse("1,25"))
+        assertEquals(5L, QtyInput.parse("0.005"))
+        assertNull("pieces are whole", QtyInput.parse("1.5", fraction = false))
+        for (bad in listOf("1.2345", ".5", "1.", "1.2.3", "1,2,3")) assertNull(bad, QtyInput.parse(bad))
         assertNull(QtyInput.parse("12a"))
         assertNull(QtyInput.parse("4780000000014")) // штрихкод, введённый сканером-клавиатурой в поле
     }
@@ -67,11 +71,11 @@ class PolicyTest {
 
     @Test fun localSummaryClassifiesAndBlocksOnlyShortageWhenForbidden() {
         val ls = listOf(
-            InvLine(1, "Молоко", "A1", "", 1, plan = 3, fact = 1, foreign = false, extLineId = 11),
-            InvLine(2, "Кефир", "A2", "", 2, plan = 2, fact = 5, foreign = false, extLineId = 12),
-            InvLine(3, "Сметана", "A3", "", 3, plan = 4, fact = 4, foreign = false, extLineId = 13),
-            InvLine(4, "Чай", "A4", "", 4, plan = 0, fact = 2, foreign = true, extLineId = null),
-            InvLine(5, "Кофе", "A5", "", 5, plan = 0, fact = 0, foreign = true, extLineId = 15),
+            InvLine(1, "Молоко", "A1", "", 1, plan = 3 * Qty.ONE, fact = 1 * Qty.ONE, foreign = false, extLineId = 11),
+            InvLine(2, "Кефир", "A2", "", 2, plan = 2 * Qty.ONE, fact = 5 * Qty.ONE, foreign = false, extLineId = 12),
+            InvLine(3, "Сметана", "A3", "", 3, plan = 4 * Qty.ONE, fact = 4 * Qty.ONE, foreign = false, extLineId = 13),
+            InvLine(4, "Чай", "A4", "", 4, plan = 0 * Qty.ONE, fact = 2 * Qty.ONE, foreign = true, extLineId = null),
+            InvLine(5, "Кофе", "A5", "", 5, plan = 0 * Qty.ONE, fact = 0 * Qty.ONE, foreign = true, extLineId = 15),
         )
         val s = DiscSummary.local(ls, OpPolicy())
         assertEquals(listOf(DiscKind.SHORTAGE, DiscKind.SURPLUS, DiscKind.FOREIGN), s.lines.map { it.kind })
@@ -96,7 +100,7 @@ class PolicyTest {
         val draft = c.draft(d, "4780000000038", "test", 0, 0)
         assertFalse(draft.syncable)
         assertEquals(InventoryCounter.REASON_FOREIGN, draft.reason)
-        assertEquals(0L, draft.lineDelta)
+        assertEquals(0 * Qty.ONE, draft.lineDelta)
         // Настройку сменили на «с предупреждением» — тот же товар добавляется строкой.
         c.foreignAllowed = true
         val (d2, l2) = scan(c, "4780000000038")
@@ -111,36 +115,36 @@ class PolicyTest {
         val c = InventoryCounter(lines(), catalog)
         scan(c, "4780000000014")
         scan(c, "4780000000014")
-        val set = c.editDraft(1, 7, "e1", 1000, 1)!!
+        val set = c.editDraft(1, 7 * Qty.ONE, "e1", 1000, 1)!!
         assertEquals(EventKind.SET_QTY, set.kind)
-        assertEquals(7L, set.qty)
-        assertEquals(5L, set.lineDelta) // 2 → 7
+        assertEquals(7 * Qty.ONE, set.qty)
+        assertEquals(5 * Qty.ONE, set.lineDelta) // 2 → 7
         assertEquals(11L, set.lineId)
         assertTrue(set.syncable)
-        assertEquals(7L, c.commitEdit(set)!!.fact)
+        assertEquals(7 * Qty.ONE, c.commitEdit(set)!!.fact)
         // Сканы до правки больше не отменяются: на вершине стека — сама правка.
         assertEquals(EventKind.SET_QTY, c.peekUndo()!!.kind)
-        assertNull(c.editDraft(1, 7, "e2", 1000, 1)) // то же значение — ничего
+        assertNull(c.editDraft(1, 7 * Qty.ONE, "e2", 1000, 1)) // то же значение — ничего
         scan(c, "4780000000014")
         val reset = c.editDraft(1, null, "e3", 1000, 1)!!
         assertEquals(EventKind.RESET_LINE, reset.kind)
-        assertEquals(-8L, reset.lineDelta)
-        assertEquals(0L, c.commitEdit(reset)!!.fact)
+        assertEquals(-8 * Qty.ONE, reset.lineDelta)
+        assertEquals(0 * Qty.ONE, c.commitEdit(reset)!!.fact)
         // Отмена обнуления возвращает факт.
         val u = c.peekUndo()!!
         assertEquals("e3", u.scanUuid)
-        assertEquals(8L, c.commitUndo(u)!!.fact)
+        assertEquals(8 * Qty.ONE, c.commitUndo(u)!!.fact)
         // Товар в упаковках не правится; строки нет — тоже.
-        assertNull(c.editDraft(2, 1, "e4", 0, 0))
-        assertNull(c.editDraft(99, 1, "e5", 0, 0))
+        assertNull(c.editDraft(2, 1 * Qty.ONE, "e4", 0, 0))
+        assertNull(c.editDraft(99, 1 * Qty.ONE, "e5", 0, 0))
     }
 
     @Test fun editOfLineAddedOnTsdGoesByItem() {
         val c = InventoryCounter(lines(), catalog)
         scan(c, "4780000000038") // товар не из задания — строка на ТСД без id службы
-        val d = c.editDraft(3, 4, "e1", 0, 0)!!
+        val d = c.editDraft(3, 4 * Qty.ONE, "e1", 0, 0)!!
         assertNull(d.lineId)
         assertEquals(3L, d.itemId)
-        assertEquals(3L, d.lineDelta)
+        assertEquals(3 * Qty.ONE, d.lineDelta)
     }
 }

@@ -42,9 +42,9 @@
     <string name="text_size_xl">Очень крупный</string>
 
     <!-- Последний скан -->
-    <string name="last_accepted_fmt">+%1$d принято</string>
-    <string name="last_counted_fmt">Посчитано %1$d из %2$d</string>
-    <string name="last_counted_noplan_fmt">Посчитано %1$d</string>
+    <string name="last_accepted_fmt">+%1$s принято</string>
+    <string name="last_counted_fmt">Посчитано %1$s из %2$s</string>
+    <string name="last_counted_noplan_fmt">Посчитано %1$s</string>
     <string name="last_foreign">Товар не из задания — добавлен</string>
     <string name="last_dup">Повтор кода маркировки — не засчитан</string>
     <string name="last_dup_hint">Одна марка — одна пачка. Отсканируйте следующую.</string>
@@ -52,7 +52,7 @@
     <string name="last_not_found_hint">Код записан в «Без товара»</string>
     <string name="last_rejected_fmt">Не принят: %1$s</string>
     <string name="last_undone">Скан отменён</string>
-    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="last_undone_fmt">%1$s: −%2$s</string>
     <string name="nothing_to_undo">Нечего отменять</string>
     <string name="last_empty">Отсканируйте товар</string>
     <string name="last_empty_hint">Курок сканера или камера</string>
@@ -81,7 +81,7 @@
 
     <!-- Инвентаризация -->
     <string name="stat_positions">Позиций</string>
-    <string name="stat_pieces">Штук</string>
+    <string name="stat_pieces">Кол-во</string>
     <string name="stat_no_item">Без товара</string>
     <string name="list_item_fmt">Товар · %1$s ▾</string>
     <string name="sort_plan">по плану</string>
@@ -95,7 +95,7 @@
     <string name="find_none">Ничего не найдено</string>
     <string name="find_title">Найти товар</string>
     <string name="finish_title">Завершить инвентаризацию?</string>
-    <string name="finish_summary_fmt">Позиций посчитано: %1$d из %2$d\nШтук: %3$d\nСтрок с расхождением: %4$d\nБез товара: %5$d</string>
+    <string name="finish_summary_fmt">Позиций посчитано: %1$d из %2$d\nКоличество: %3$s\nСтрок с расхождением: %4$d\nБез товара: %5$d</string>
     <string name="task_finished_title">Инвентаризация завершена</string>
     <string name="task_finished_msg">Результат ждёт отправки на сервер. Начать демо-инвентаризацию заново?</string>
     <string name="btn_restart_demo">Начать заново</string>
@@ -212,11 +212,11 @@
     <string name="edit_not_editable">Товар считается в упаковках — правка строки недоступна</string>
     <string name="edit_qty_forbidden">Ручная правка количества запрещена настройкой</string>
     <string name="edit_qty_title">Количество</string>
-    <string name="edit_qty_hint">Только цифры</string>
-    <string name="edit_qty_bad">Введите число от 0 до 9 999 999</string>
+    <string name="edit_qty_hint">Например 12 или 1.5</string>
+    <string name="edit_qty_bad">Введите число, например 12 или 1.5</string>
     <string name="edit_same">Количество не изменилось</string>
     <string name="edit_reset_title">Обнулить строку?</string>
-    <string name="edit_reset_msg_fmt">%1$s\nПосчитано: %2$d. Факт строки станет 0.</string>
+    <string name="edit_reset_msg_fmt">%1$s\nПосчитано: %2$s. Факт строки станет 0.</string>
     <string name="last_set_qty">Количество задано</string>
     <string name="last_reset">Строка обнулена</string>
     <string name="last_edit_undone">Правка отменена</string>
@@ -231,9 +231,9 @@
     <string name="sum_counts_fmt">Совпало: %1$d из %2$d\nНедостача: %3$d · Излишек: %4$d · Не из задания: %5$d</string>
     <string name="sum_local">По данным этого ТСД — нет связи со службой</string>
     <string name="sum_none">Расхождений нет</string>
-    <string name="sum_shortage_fmt">Недостача: %1$d из %2$d (−%3$d)</string>
-    <string name="sum_surplus_fmt">Излишек: %1$d при плане %2$d (+%3$d)</string>
-    <string name="sum_foreign_fmt">Не из задания: %1$d</string>
+    <string name="sum_shortage_fmt">Недостача: %1$s из %2$s (−%3$s)</string>
+    <string name="sum_surplus_fmt">Излишек: %1$s при плане %2$s (+%3$s)</string>
+    <string name="sum_foreign_fmt">Не из задания: %1$s</string>
     <string name="sum_more_fmt">…и ещё %1$d</string>
     <string name="sum_blocked">Завершить нельзя: есть недостача, а настройка «Недобор» запрещает завершение. Досчитайте товар.</string>
     <string name="sum_need_connection">Нет связи со службой. При слепом пересчёте план есть только у службы — сводку можно получить только на связи.</string>
@@ -250,12 +250,15 @@
     <string name="qty_mode_on">ввод количества</string>
     <string name="qty_add">Добавить</string>
     <string name="qty_cancelled">Скан не засчитан</string>
-    <string name="qty_bad">Введите число от 1 до 9 999 999</string>
-    <string name="qty_pack_fmt">1 упаковка = %1$d шт</string>
+    <string name="qty_bad">Введите число больше 0, например 12 или 1.5</string>
+    <string name="qty_pack_fmt">1 упаковка = %1$s</string>
     <string name="pair_manual">QR не сканируется? Ввести код</string>
     <string name="pair_code_title">Код из панели</string>
     <string name="pair_code_hint">Он написан под QR. Службу ТСД найдёт сам.</string>
     <string name="pair_code_ok">Подключить</string>
     <string name="pair_code_bad">В коде 10 знаков, например 7K2MX-94TQA</string>
     <string name="pair_searching">Ищем службу в сети Wi-Fi…</string>
+    <string name="qty_bad_whole">Введите целое число: дробное — только для кг, метров и литров</string>
+    <string name="qty_unit_fmt">Сколько, %1$s?</string>
+    <string name="unit_pcs">шт</string>
 </resources>

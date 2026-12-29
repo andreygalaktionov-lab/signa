@@ -3,7 +3,7 @@ package uz.signa.tsd.domain
 import uz.signa.tsd.codes.CodeCheck
 import uz.signa.tsd.codes.CodeKind
 
-/** Строка инвентаризации (одна на товар). plan — учётное количество, fact — посчитано на этом ТСД. */
+/** Строка инвентаризации (одна на товар); количества — в тысячных ([Qty]). plan — учётное количество, fact — посчитано на этом ТСД. */
 data class InvLine(
     val itemId: Long,
     val name: String,
@@ -19,6 +19,7 @@ data class InvLine(
      * ТСД). Товар со строками в упаковках (короб × 12 и т. п.) — нельзя: правка службы относится к одной строке.
      */
     val editable: Boolean = true,
+    val unit: String = "",
 ) {
     val done: Boolean get() = fact == plan && plan > 0
     val over: Boolean get() = fact > plan
@@ -31,7 +32,7 @@ sealed interface InvDecision {
     val uuid: String
     val check: CodeCheck
 
-    data class Count(override val uuid: String, override val check: CodeCheck, val item: CatalogItem, val qty: Long, val markKey: String?, val inTask: Boolean, val units: Long = 1) : InvDecision
+    data class Count(override val uuid: String, override val check: CodeCheck, val item: CatalogItem, val qty: Long, val markKey: String?, val inTask: Boolean, val units: Long = Qty.ONE) : InvDecision
     data class DuplicateMark(override val uuid: String, override val check: CodeCheck, val item: CatalogItem) : InvDecision
     data class NotFound(override val uuid: String, override val check: CodeCheck) : InvDecision
     data class Rejected(override val uuid: String, override val check: CodeCheck) : InvDecision
@@ -65,7 +66,7 @@ class InventoryCounter(
     fun line(itemId: Long): InvLine? = byItem[itemId]
 
     /** [units] — количество, введённое после скана (единиц этого штрихкода); у кода маркировки всегда 1. */
-    fun decide(check: CodeCheck, uuid: String, units: Long = 1): InvDecision {
+    fun decide(check: CodeCheck, uuid: String, units: Long = Qty.ONE): InvDecision {
         if (!check.ok) return InvDecision.Rejected(uuid, check)
         val item = catalog.find(check.value!!) ?: return InvDecision.NotFound(uuid, check)
         val inTask = byItem.containsKey(item.id)
@@ -76,8 +77,8 @@ class InventoryCounter(
             if (key != null && !marks.add(key)) return InvDecision.DuplicateMark(uuid, check, item)
         }
         // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
-        val n = if (key != null) 1L else units
-        val qty = if (key != null) 1L else catalog.factor(check.value!!) * n
+        val n = if (key != null) Qty.ONE else units
+        val qty = if (key != null) Qty.ONE else Qty.times(catalog.factor(check.value!!), n)
         return InvDecision.Count(uuid, check, item, qty, key, inTask, n)
     }
 
@@ -121,7 +122,7 @@ class InventoryCounter(
                 val old = byItem[d.item.id]
                 val line = old ?: InvLine(
                     itemId = d.item.id, name = d.item.name, article = d.item.article, barcode = d.item.barcode,
-                    lineNo = (byItem.values.maxOfOrNull { it.lineNo } ?: 0) + 1, plan = 0, fact = 0, foreign = true,
+                    lineNo = (byItem.values.maxOfOrNull { it.lineNo } ?: 0) + 1, plan = 0, fact = 0, foreign = true, unit = d.item.unit,
                 )
                 val updated = line.copy(fact = line.fact + d.qty)
                 byItem[d.item.id] = updated

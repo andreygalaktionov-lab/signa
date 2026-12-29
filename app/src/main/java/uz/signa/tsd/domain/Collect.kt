@@ -3,19 +3,19 @@ package uz.signa.tsd.domain
 import uz.signa.tsd.codes.CodeCheck
 import uz.signa.tsd.codes.CodeKind
 
-/** Собранный код: value — что уйдёт в справочник (для кода маркировки — GTIN), count — сколько собрано. */
-data class CollectEntry(val value: String, val type: String, val itemId: Long?, val itemName: String?, val count: Int)
+/** Собранный код: value — что уйдёт в справочник (для кода маркировки — GTIN), count — сколько собрано, в тысячных (Qty). */
+data class CollectEntry(val value: String, val type: String, val itemId: Long?, val itemName: String?, val count: Long, val unit: String = "")
 
 sealed interface CollectDecision {
     val uuid: String
     val check: CodeCheck
     /** Количество: 1 или введённое после скана. */
-    val units: Long get() = 1
+    val units: Long get() = Qty.ONE
 
     /** Код уже привязан к товару справочника. */
-    data class Known(override val uuid: String, override val check: CodeCheck, val item: CatalogItem, override val units: Long = 1) : CollectDecision
+    data class Known(override val uuid: String, override val check: CodeCheck, val item: CatalogItem, override val units: Long = Qty.ONE) : CollectDecision
     /** Код прошёл фильтр, товара нет — в список «Без товара» (свободного ввода названия нет, lite-scope.md). */
-    data class Unbound(override val uuid: String, override val check: CodeCheck, override val units: Long = 1) : CollectDecision
+    data class Unbound(override val uuid: String, override val check: CodeCheck, override val units: Long = Qty.ONE) : CollectDecision
     data class Rejected(override val uuid: String, override val check: CodeCheck) : CollectDecision
 }
 
@@ -30,10 +30,10 @@ class CollectSession(val catalog: Catalog, entries: Collection<CollectEntry> = e
     val withItem: List<CollectEntry> get() = byValue.values.filter { it.itemId != null }
     val unbound: List<CollectEntry> get() = byValue.values.filter { it.itemId == null }
 
-    fun decide(check: CodeCheck, uuid: String, units: Long = 1): CollectDecision {
+    fun decide(check: CodeCheck, uuid: String, units: Long = Qty.ONE): CollectDecision {
         if (!check.ok) return CollectDecision.Rejected(uuid, check)
         val item = catalog.find(check.value!!)
-        val n = if (check.kind == CodeKind.Marking) 1L else units // код маркировки — одна пачка
+        val n = if (check.kind == CodeKind.Marking) Qty.ONE else units // код маркировки — одна пачка
         return if (item != null) CollectDecision.Known(uuid, check, item, n) else CollectDecision.Unbound(uuid, check, n)
     }
 
@@ -62,8 +62,8 @@ class CollectSession(val catalog: Catalog, entries: Collection<CollectEntry> = e
         val item = (d as? CollectDecision.Known)?.item
         if (d is CollectDecision.Rejected) return null
         val old = byValue[value]
-        val e = old?.copy(count = old.count + d.units.toInt())
-            ?: CollectEntry(value, d.check.type ?: "", item?.id, item?.name, d.units.toInt())
+        val e = old?.copy(count = old.count + d.units)
+            ?: CollectEntry(value, d.check.type ?: "", item?.id, item?.name, d.units, item?.unit.orEmpty())
         byValue[value] = e
         undoStack.addLast(d)
         return e
@@ -80,7 +80,7 @@ class CollectSession(val catalog: Catalog, entries: Collection<CollectEntry> = e
         if (!undoStack.remove(d)) return
         val value = d.check.value ?: return
         val old = byValue[value] ?: return
-        val left = old.count - d.units.toInt()
+        val left = old.count - d.units
         if (left > 0) byValue[value] = old.copy(count = left) else byValue.remove(value)
     }
 

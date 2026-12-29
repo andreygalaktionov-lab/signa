@@ -119,14 +119,21 @@ object FinishFlow {
     }
 }
 
-/** Ввод количества для «Задать количество»: только цифры (не свободный текст). */
+/** Ввод количества: только число (не свободный текст), до трёх знаков после точки или запятой. */
 object QtyInput {
     const val MAX_DIGITS = 7
 
-    /** 0…9 999 999; длиннее — отказ: так ловится штрихкод, введённый в поле сканером-клавиатурой. */
-    fun parse(text: String): Long? {
-        val t = text.trim()
-        if (t.isEmpty() || t.length > MAX_DIGITS || !t.all { it in '0'..'9' }) return null
-        return t.toLong()
+    /**
+     * 0…9 999 999 → тысячные ([Qty]); длиннее — отказ: так ловится штрихкод, введённый в поле сканером-клавиатурой.
+     * [fraction] = false — товар считают поштучно, «1,5» не принимается.
+     */
+    fun parse(text: String, fraction: Boolean = true): Long? {
+        val parts = text.trim().replace(',', '.').split('.')
+        if (parts.size > 2 || (parts.size == 2 && !fraction)) return null
+        val whole = parts[0]
+        val frac = parts.getOrElse(1) { "0" }
+        if (whole.isEmpty() || whole.length > MAX_DIGITS || frac.isEmpty() || frac.length > 3) return null
+        if (!(whole + frac).all { it in '0'..'9' }) return null
+        return whole.toLong() * Qty.ONE + frac.padEnd(3, '0').toLong()
     }
 }

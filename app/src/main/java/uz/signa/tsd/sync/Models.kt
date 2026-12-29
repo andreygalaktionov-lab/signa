@@ -3,11 +3,11 @@ package uz.signa.tsd.sync
 import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigDecimal
-import java.math.RoundingMode
 import uz.signa.tsd.domain.DiscKind
 import uz.signa.tsd.domain.DiscLine
 import uz.signa.tsd.domain.DiscSummary
 import uz.signa.tsd.domain.OpPolicy
+import uz.signa.tsd.domain.Qty
 
 // Данные контракта ТСД (contracts/tsd-api-v1.md), разобранные из JSON. Без Android: тот же разбор проверяют JVM-тесты.
 
@@ -15,7 +15,8 @@ data class SUser(val uuid: String, val name: String, val role: String, val pinHa
 data class SWarehouse(val id: Long, val name: String, val deleted: Boolean)
 data class SSetting(val key: String, val scope: String, val valueJson: String)
 data class STask(val uuid: String, val kind: String, val number: String, val date: String?, val warehouse: Long?, val status: String, val version: Int)
-data class SItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val deleted: Boolean)
+data class SItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val deleted: Boolean, val unit: String = "")
+/** factor — в тысячных (Qty). */
 data class SPackage(val id: Long, val item: Long, val name: String, val factor: Long, val deleted: Boolean)
 data class SBarcode(val id: Long, val value: String, val item: Long, val pkg: Long?, val deleted: Boolean)
 
@@ -40,7 +41,7 @@ data class FLine(val id: Long, val item: Long, val pkg: Long?, val plan: BigDeci
 /**
  * Строка на ТСД: одна на товар, в базовых единицах (сумма строк товара по упаковкам × коэффициент). editable — у товара
  * одна строка службы в базовых единицах: её можно задать / обнулить (set_qty и reset_line относятся к одной строке).
- * added — строка добавлена сканом («товар не из задания»).
+ * Количества — в тысячных (Qty). added — строка добавлена сканом («товар не из задания»).
  */
 data class ItemLine(val item: Long, val lineId: Long, val plan: Long, val fact: Long, val lineNo: Int, val editable: Boolean = true, val added: Boolean = false)
 
@@ -66,9 +67,9 @@ data class FullTask(
         var no = 0
         for (l in lines) {
             if (l.removed) continue
-            val f = BigDecimal.valueOf(l.pkg?.let { factor[it] } ?: 1L)
-            val plan = (l.plan ?: BigDecimal.ZERO).multiply(f).setScale(0, RoundingMode.HALF_UP).toLong()
-            val fact = l.fact.multiply(f).setScale(0, RoundingMode.HALF_UP).toLong()
+            val f = BigDecimal.valueOf(l.pkg?.let { factor[it] } ?: Qty.ONE, 3)
+            val plan = Qty.of((l.plan ?: BigDecimal.ZERO).multiply(f))
+            val fact = Qty.of(l.fact.multiply(f))
             val old = out[l.item]
             out[l.item] = if (old == null) ItemLine(l.item, l.id, plan, fact, ++no, editable = l.pkg == null, added = l.added)
             else old.copy(plan = old.plan + plan, fact = old.fact + fact, lineId = if (l.pkg == null) l.id else old.lineId,
@@ -114,15 +115,15 @@ object Parse {
     )
 
     /**
-     * Сводка расхождений службы (GET /tasks/{uuid}/discrepancies): количества по товару в базовых единицах — ТСД считает
-     * штуки целыми. Незнакомый вид строки пропускается.
+     * Сводка расхождений службы (GET /tasks/{uuid}/discrepancies): количества по товару в базовых единицах.
+     * Незнакомый вид строки пропускается.
      */
     fun discrepancies(j: JSONObject, policy: OpPolicy): DiscSummary {
         val lines = j.list("lines") { o ->
             val kind = when (o.optString("kind")) { "shortage" -> DiscKind.SHORTAGE; "surplus" -> DiscKind.SURPLUS; "foreign" -> DiscKind.FOREIGN; else -> null }
             kind?.let {
-                DiscLine(o.getLong("item"), it, o.dec("plan")?.setScale(0, RoundingMode.HALF_UP)?.toLong(),
-                    (o.dec("fact") ?: BigDecimal.ZERO).setScale(0, RoundingMode.HALF_UP).toLong(),
+                DiscLine(o.getLong("item"), it, o.dec("plan")?.let(Qty::of),
+                    Qty.of(o.dec("fact") ?: BigDecimal.ZERO),
                     o.optJSONArray("lines")?.let { a -> (0 until a.length()).map { k -> a.getLong(k) } }.orEmpty())
             }
         }.filterNotNull()
@@ -138,12 +139,12 @@ object Parse {
             it.optJSONArray("executors")?.let { e -> (0 until e.length()).map { k -> e.getString(k) } }.orEmpty(), it.optBoolean("multi_executor"))
     }
 
-    private fun item(it: JSONObject) = SItem(it.getLong("id"), it.optString("code"), it.str("article").orEmpty(), it.optString("name"), it.optBoolean("uses_marking"), it.optBoolean("deleted"))
+    private fun item(it: JSONObject) = SItem(it.getLong("id"), it.optString("code"), it.str("article").orEmpty(), it.optString("name"), it.optBoolean("uses_marking"), it.optBoolean("deleted"), it.str("unit").orEmpty())
     private fun pkg(it: JSONObject) = SPackage(it.getLong("id"), it.getLong("item"), it.optString("name"), factor(it.dec("factor")), it.optBoolean("deleted"))
     private fun barcode(it: JSONObject) = SBarcode(it.getLong("id"), it.getString("value"), it.getLong("item"), it.optLongOrNull("package"), it.optBoolean("deleted"))
 
-    /** Коэффициент упаковки — целое не меньше 1 (ТСД считает штуки целыми). */
-    fun factor(d: BigDecimal?): Long = (d ?: BigDecimal.ONE).setScale(0, RoundingMode.HALF_UP).toLong().coerceAtLeast(1)
+    /** Коэффициент упаковки в тысячных; больше нуля. */
+    fun factor(d: BigDecimal?): Long = Qty.of(d ?: BigDecimal.ONE).coerceAtLeast(1)
 
     private fun jsonText(v: Any): String = when (v) {
         is String -> JSONObject.quote(v)

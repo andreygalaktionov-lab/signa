@@ -28,7 +28,7 @@ class CollectSessionTest {
         assertEquals(2, s.codes)
         assertEquals(1, s.withItemCount)
         assertEquals(1, s.unboundCount)
-        assertEquals(2, s.unbound.single().count) // сколько раз отсканирован
+        assertEquals(2 * Qty.ONE, s.unbound.single().count) // сколько раз отсканирован
         assertNull(s.unbound.single().itemId)
     }
 
@@ -42,7 +42,7 @@ class CollectSessionTest {
         // EAN-13 той же пачки — та же запись.
         scan(s, "4601234567893")
         assertEquals(1, s.codes)
-        assertEquals(2, s.unbound.single().count)
+        assertEquals(2 * Qty.ONE, s.unbound.single().count)
     }
 
     @Test fun rejectedCodesAreNotCollected() {
@@ -57,27 +57,27 @@ class CollectSessionTest {
     }
 
     @Test fun restoredEntriesContinueCounting() {
-        val s = CollectSession(catalog, listOf(CollectEntry("4601234567893", "ean13", null, null, 3)))
+        val s = CollectSession(catalog, listOf(CollectEntry("4601234567893", "ean13", null, null, 3 * Qty.ONE)))
         scan(s, "4601234567893")
-        assertEquals(4, s.unbound.single().count)
+        assertEquals(4 * Qty.ONE, s.unbound.single().count)
     }
 
     @Test fun quantityAfterScanAndUndo() {
         val s = CollectSession(catalog)
-        val d = s.decide(BarcodeValidator.check("4601234567893"), Ids.uuid(), 24)
-        assertEquals(24L, s.draft(d, "4601234567893", "keyboard", 0, 0).units)
+        val d = s.decide(BarcodeValidator.check("4601234567893"), Ids.uuid(), 24 * Qty.ONE)
+        assertEquals(24 * Qty.ONE, s.draft(d, "4601234567893", "keyboard", 0, 0).units)
         s.commit(d)
         val one = scan(s, "4601234567893")
-        assertEquals(25, s.unbound.single().count)
+        assertEquals(25 * Qty.ONE, s.unbound.single().count)
         assertEquals(one, s.peekUndo())
         s.commitUndo(one)
-        assertEquals(24, s.unbound.single().count)
+        assertEquals(24 * Qty.ONE, s.unbound.single().count)
         assertEquals(d.uuid, s.undoDraft(s.peekUndo()!!, Ids.uuid(), 0, 0).undoOf)
         s.commitUndo(d)
         assertEquals(0, s.codes) // кода больше нет — строка убрана
         assertNull(s.peekUndo())
         // Код маркировки — одна пачка, введённое количество не действует.
-        val km = s.decide(BarcodeValidator.check("0104601234567893" + "21" + "ABCDEFGHIJKLM" + '\u001D' + "93dGVz", Symbology.DataMatrix), Ids.uuid(), 24)
-        assertEquals(1L, km.units)
+        val km = s.decide(BarcodeValidator.check("0104601234567893" + "21" + "ABCDEFGHIJKLM" + '\u001D' + "93dGVz", Symbology.DataMatrix), Ids.uuid(), 24 * Qty.ONE)
+        assertEquals(1 * Qty.ONE, km.units)
     }
 }

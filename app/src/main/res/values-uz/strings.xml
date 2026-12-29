@@ -33,9 +33,9 @@
     <string name="text_size_l">Katta</string>
     <string name="text_size_xl">Juda katta</string>
 
-    <string name="last_accepted_fmt">+%1$d qabul qilindi</string>
-    <string name="last_counted_fmt">Sanaldi: %1$d / %2$d</string>
-    <string name="last_counted_noplan_fmt">Sanaldi: %1$d</string>
+    <string name="last_accepted_fmt">+%1$s qabul qilindi</string>
+    <string name="last_counted_fmt">Sanaldi: %1$s / %2$s</string>
+    <string name="last_counted_noplan_fmt">Sanaldi: %1$s</string>
     <string name="last_foreign">Topshiriqda yoʻq tovar — qoʻshildi</string>
     <string name="last_dup">Markirovka kodi takrorlandi — hisoblanmadi</string>
     <string name="last_dup_hint">Bitta marka — bitta quti. Keyingisini skanerlang.</string>
@@ -43,7 +43,7 @@
     <string name="last_not_found_hint">Kod «Tovarsiz» roʻyxatiga yozildi</string>
     <string name="last_rejected_fmt">Qabul qilinmadi: %1$s</string>
     <string name="last_undone">Skan bekor qilindi</string>
-    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="last_undone_fmt">%1$s: −%2$s</string>
     <string name="nothing_to_undo">Bekor qilinadigan narsa yoʻq</string>
     <string name="last_empty">Tovarni skanerlang</string>
     <string name="last_empty_hint">Skaner tugmasi yoki kamera</string>
@@ -70,7 +70,7 @@
     <string name="warn_internal_store">Doʻkonning ichki kodi: doʻkonlar orasida takrorlanishi mumkin.</string>
 
     <string name="stat_positions">Pozitsiyalar</string>
-    <string name="stat_pieces">Dona</string>
+    <string name="stat_pieces">Soni</string> <!-- TODO uz-review -->
     <string name="stat_no_item">Tovarsiz</string>
     <string name="list_item_fmt">Tovar · %1$s ▾</string>
     <string name="sort_plan">reja boʻyicha</string>
@@ -84,7 +84,7 @@
     <string name="find_none">Hech narsa topilmadi</string>
     <string name="find_title">Tovarni topish</string>
     <string name="finish_title">Inventarizatsiya yakunlansinmi?</string>
-    <string name="finish_summary_fmt">Sanalgan pozitsiyalar: %1$d / %2$d\nDona: %3$d\nFarqli qatorlar: %4$d\nTovarsiz: %5$d</string>
+    <string name="finish_summary_fmt">Sanalgan pozitsiyalar: %1$d / %2$d\nSoni: %3$s\nFarqli qatorlar: %4$d\nTovarsiz: %5$d</string>
     <string name="task_finished_title">Inventarizatsiya yakunlandi</string>
     <string name="task_finished_msg">Natija serverga yuborilishini kutmoqda. Demo inventarizatsiyani qaytadan boshlaysizmi?</string>
     <string name="btn_restart_demo">Qaytadan boshlash</string>
@@ -197,11 +197,11 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="edit_not_editable">Tovar qadoqlarda sanaladi — qatorni tahrirlab boʻlmaydi</string> <!-- TODO uz-review -->
     <string name="edit_qty_forbidden">Miqdorni qoʻlda tahrirlash sozlamada taqiqlangan</string> <!-- TODO uz-review -->
     <string name="edit_qty_title">Miqdor</string> <!-- TODO uz-review -->
-    <string name="edit_qty_hint">Faqat raqamlar</string> <!-- TODO uz-review -->
-    <string name="edit_qty_bad">0 dan 9 999 999 gacha son kiriting</string> <!-- TODO uz-review -->
+    <string name="edit_qty_hint">Masalan 12 yoki 1.5</string> <!-- TODO uz-review -->
+    <string name="edit_qty_bad">Son kiriting, masalan 12 yoki 1.5</string> <!-- TODO uz-review -->
     <string name="edit_same">Miqdor oʻzgarmadi</string> <!-- TODO uz-review -->
     <string name="edit_reset_title">Qatorni nollaysizmi?</string> <!-- TODO uz-review -->
-    <string name="edit_reset_msg_fmt">%1$s\nSanalgan: %2$d. Qator fakti 0 boʻladi.</string> <!-- TODO uz-review -->
+    <string name="edit_reset_msg_fmt">%1$s\nSanalgan: %2$s. Qator fakti 0 boʻladi.</string> <!-- TODO uz-review -->
     <string name="last_set_qty">Miqdor kiritildi</string> <!-- TODO uz-review -->
     <string name="last_reset">Qator nollandi</string> <!-- TODO uz-review -->
     <string name="last_edit_undone">Tahrir bekor qilindi</string> <!-- TODO uz-review -->
@@ -216,9 +216,9 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="sum_counts_fmt">Mos keldi: %1$d / %2$d\nKamomad: %3$d · Ortiqcha: %4$d · Topshiriqda yoʻq: %5$d</string> <!-- TODO uz-review -->
     <string name="sum_local">Faqat shu TSD maʼlumoti boʻyicha — xizmat bilan aloqa yoʻq</string> <!-- TODO uz-review -->
     <string name="sum_none">Farqlar yoʻq</string> <!-- TODO uz-review -->
-    <string name="sum_shortage_fmt">Kamomad: %1$d / %2$d (−%3$d)</string> <!-- TODO uz-review -->
-    <string name="sum_surplus_fmt">Ortiqcha: %1$d, reja %2$d (+%3$d)</string> <!-- TODO uz-review -->
-    <string name="sum_foreign_fmt">Topshiriqda yoʻq: %1$d</string> <!-- TODO uz-review -->
+    <string name="sum_shortage_fmt">Kamomad: %1$s / %2$s (−%3$s)</string> <!-- TODO uz-review -->
+    <string name="sum_surplus_fmt">Ortiqcha: %1$s, reja %2$s (+%3$s)</string> <!-- TODO uz-review -->
+    <string name="sum_foreign_fmt">Topshiriqda yoʻq: %1$s</string> <!-- TODO uz-review -->
     <string name="sum_more_fmt">…yana %1$d ta</string> <!-- TODO uz-review -->
     <string name="sum_blocked">Yakunlab boʻlmaydi: kamomad bor, «Kamomad» sozlamasi yakunlashni taqiqlaydi. Tovarni sanab chiqing.</string> <!-- TODO uz-review -->
     <string name="sum_need_connection">Xizmat bilan aloqa yoʻq. Koʻr-koʻrona sanashda reja faqat xizmatda — xulosa uchun aloqa kerak.</string> <!-- TODO uz-review -->
@@ -235,12 +235,15 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="qty_mode_on">miqdor kiritiladi</string> <!-- TODO uz-review -->
     <string name="qty_add">Qoʻshish</string> <!-- TODO uz-review -->
     <string name="qty_cancelled">Skan hisobga olinmadi</string> <!-- TODO uz-review -->
-    <string name="qty_bad">1 dan 9 999 999 gacha son kiriting</string> <!-- TODO uz-review -->
-    <string name="qty_pack_fmt">1 qadoq = %1$d dona</string> <!-- TODO uz-review -->
+    <string name="qty_bad">0 dan katta son kiriting, masalan 12 yoki 1.5</string> <!-- TODO uz-review -->
+    <string name="qty_pack_fmt">1 qadoq = %1$s</string> <!-- TODO uz-review -->
     <string name="pair_manual">QR skanerlanmayaptimi? Kodni kiriting</string> <!-- TODO uz-review -->
     <string name="pair_code_title">Paneldagi kod</string> <!-- TODO uz-review -->
     <string name="pair_code_hint">U QR kod ostida yozilgan. TSD xizmatni oʻzi topadi.</string> <!-- TODO uz-review -->
     <string name="pair_code_ok">Ulash</string> <!-- TODO uz-review -->
     <string name="pair_code_bad">Kodda 10 ta belgi bor, masalan 7K2MX-94TQA</string> <!-- TODO uz-review -->
     <string name="pair_searching">Wi-Fi tarmogʻida xizmat qidirilmoqda…</string> <!-- TODO uz-review -->
+    <string name="qty_bad_whole">Butun son kiriting: kasr son faqat kg, metr va litr uchun</string> <!-- TODO uz-review -->
+    <string name="qty_unit_fmt">Qancha, %1$s?</string> <!-- TODO uz-review -->
+    <string name="unit_pcs">dona</string> <!-- TODO uz-review -->
 </resources>

@@ -4,6 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import uz.signa.tsd.domain.Qty
+
+// Количества и коэффициенты во всех таблицах — в тысячных (Qty): 1,5 кг = 1500.
 
 /** Пользователь (копия со службы; в демо — из DemoSeed). pinHash — «pbkdf2$<итераций>$<соль>$<хеш>», вход без сети. */
 @Entity(tableName = "app_user")
@@ -24,21 +27,23 @@ data class ItemEntity(
     val article: String,
     val name: String,
     val usesMarking: Boolean,
+    /** Единица товара («шт», «кг»); пусто — не указана. */
+    @ColumnInfo(defaultValue = "") val unit: String = "",
 )
 
 /**
- * Штрихкод → товар. value — канонический вид (как CodeCheck.value): EAN-13 из GTIN-14 и т. п. factor — штук в упаковке
+ * Штрихкод → товар. value — канонический вид (как CodeCheck.value): EAN-13 из GTIN-14 и т. п. factor — единиц в упаковке
  * штрихкода (копия PackageEntity.factor, обновляется вместе с упаковкой), packageId — упаковка на службе.
  */
 @Entity(tableName = "barcode", indices = [Index("itemId")])
 data class BarcodeEntity(
     @PrimaryKey val value: String,
     val itemId: Long,
-    val factor: Long = 1,
+    val factor: Long = Qty.ONE,
     val packageId: Long? = null,
 )
 
-/** Упаковка товара (копия со службы): коэффициент — штук в упаковке, целое ≥ 1. */
+/** Упаковка товара (копия со службы): коэффициент — единиц товара в упаковке. */
 @Entity(tableName = "package", indices = [Index("itemId")])
 data class PackageEntity(
     @PrimaryKey val id: Long,
@@ -144,7 +149,8 @@ data class ScanEventEntity(
     /** set_qty / reset_line: строка службы (null — строка добавлена на ТСД, служба найдёт по товару). */
     val lineId: Long? = null,
     /** Скан: число единиц штрихкода — уходит на службу как qty (qty здесь — уже в штуках). */
-    @ColumnInfo(defaultValue = "1") val units: Long = 1,
+    // defaultValue базы прежний (вставка всегда явная): иначе Room при обновлении пересоздал бы журнал сканов.
+    @ColumnInfo(defaultValue = "1") val units: Long = Qty.ONE,
 )
 
 /** Служебные значения: device_seq (последний номер события), demo_seeded. */

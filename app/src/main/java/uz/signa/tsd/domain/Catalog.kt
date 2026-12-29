@@ -7,7 +7,9 @@ import uz.signa.tsd.codes.Symbology
 import uz.signa.tsd.scan.ScanCode
 
 /** Товар справочника (данные из Excel/1С — названия не переводятся). */
-data class CatalogItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val barcode: String)
+data class CatalogItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val barcode: String,
+    /** Единица товара («шт», «кг»); пусто — не указана. */
+    val unit: String = "")
 
 /**
  * Справочник в памяти: штрихкод (barcode.value, канонический вид — как CodeCheck.value) → товар. Поиск скана — одно
@@ -16,12 +18,15 @@ data class CatalogItem(val id: Long, val code: String, val article: String, val 
 class Catalog(items: Collection<CatalogItem>, barcodes: Map<String, Long>, factors: Map<String, Long> = emptyMap()) {
     private val byId = HashMap<Long, CatalogItem>(items.size * 2).apply { for (i in items) put(i.id, i) }
     private val byValue = HashMap(barcodes)
-    /** Штук в упаковке штрихкода (нет в карте — 1). */
+    /** Сколько единиц товара в упаковке штрихкода, в тысячных (нет в карте — одна). */
     private val factorByValue = HashMap(factors)
 
     fun item(id: Long): CatalogItem? = byId[id]
     fun find(value: String): CatalogItem? = byValue[value]?.let { byId[it] }
-    fun factor(value: String): Long = factorByValue[value] ?: 1L
+    fun factor(value: String): Long = factorByValue[value] ?: Qty.ONE
+
+    /** Мерный товар по штрихкоду самого товара: количество надо спросить. Мешок 25 кг — упаковка, он прибавляет 25 сразу. */
+    fun needsQty(value: String): Boolean = factor(value) == Qty.ONE && find(value)?.let { Units.measured(it.unit) } == true
     val size: Int get() = byId.size
 
     /** Поиск по названию, артикулу, коду или штрихкоду (без учёта регистра; для «Найти товар»). */

@@ -16,12 +16,13 @@ data class LineRow(
     val editable: Boolean,
     val name: String,
     val article: String,
+    val unit: String,
     val barcode: String?,
 )
 
-data class CatalogRow(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val barcode: String?)
+data class CatalogRow(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val unit: String, val barcode: String?)
 
-data class CollectRow(val value: String, val codeType: String?, val itemId: Long?, val n: Int)
+data class CollectRow(val value: String, val codeType: String?, val itemId: Long?, val n: Long)
 
 /** Событие очереди с uuid задания (для POST /scans). */
 data class OutRow(
@@ -62,7 +63,7 @@ interface SignaDao {
 
     /** Товары с основным штрихкодом (наименьший цифровой — EAN раньше внутреннего кода). */
     @Query(
-        "SELECT i.id, i.code, i.article, i.name, i.usesMarking, " +
+        "SELECT i.id, i.code, i.article, i.name, i.usesMarking, i.unit, " +
             "(SELECT b.value FROM barcode b WHERE b.itemId = i.id ORDER BY b.value LIMIT 1) AS barcode FROM item i",
     )
     fun catalog(): List<CatalogRow>
@@ -90,7 +91,7 @@ interface SignaDao {
     fun insertLines(lines: List<TaskLineEntity>)
 
     @Query(
-        "SELECT l.itemId, l.lineNo, l.plan, l.fact, l.extLineId, l.`foreign`, l.editable, i.name, i.article, " +
+        "SELECT l.itemId, l.lineNo, l.plan, l.fact, l.extLineId, l.`foreign`, l.editable, i.name, i.article, i.unit, " +
             "(SELECT b.value FROM barcode b WHERE b.itemId = i.id ORDER BY b.value LIMIT 1) AS barcode " +
             "FROM task_line l JOIN item i ON i.id = l.itemId WHERE l.taskId = :taskId ORDER BY l.lineNo",
     )

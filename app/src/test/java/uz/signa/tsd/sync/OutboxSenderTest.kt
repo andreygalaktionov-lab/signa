@@ -1,5 +1,6 @@
 package uz.signa.tsd.sync
 
+import uz.signa.tsd.domain.Qty
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -191,7 +192,7 @@ class OutboxSenderTest {
     fun setQtyAndResetLineCarryLineItemAndQty() {
         val sender = OutboxSender(ApiClient(listOf("x:1"), "0".repeat(64), "d", SoftwareKey.generate(), { 1 }), MemStore(), { ZoneId.of("UTC") })
         val b = JSONObject(String(sender.body(listOf(
-            OutEvent("e1", 1, "set_qty", task, "u1", "", null, null, 0, line = 991, item = 501, qty = 7),
+            OutEvent("e1", 1, "set_qty", task, "u1", "", null, null, 0, line = 991, item = 501, qty = 7 * Qty.ONE),
             OutEvent("e2", 2, "reset_line", task, "u1", "", null, null, 0, line = null, item = 502),
         )))).getJSONArray("events")
         val set = b.getJSONObject(0)
@@ -240,7 +241,7 @@ class OutboxSenderTest {
     @Test
     fun scanQuantityGoesInUnitsOfTheBarcode() {
         val sender = OutboxSender(ApiClient(listOf("127.0.0.1:1"), "00", null, SoftwareKey.generate(), { 1 }), MemStore())
-        val b = JSONObject(String(sender.body(listOf(OutEvent("u3", 3, "scan", task, "u1", "4780000005019", "ean13", null, 0, units = 24)))))
+        val b = JSONObject(String(sender.body(listOf(OutEvent("u3", 3, "scan", task, "u1", "4780000005019", "ean13", null, 0, units = 24 * Qty.ONE)))))
         assertEquals("24", b.getJSONArray("events").getJSONObject(0).getString("qty"))
     }
 }

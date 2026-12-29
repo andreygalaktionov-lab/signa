@@ -24,20 +24,26 @@ class QtyPrompt(private val a: Activity, private val keys: (KeyEvent) -> Boolean
     private var dialog: AlertDialog? = null
     private var input: EditText? = null
     private var onOk: ((Long) -> Unit)? = null
+    private var measured = false
 
     val isOpen: Boolean get() = dialog != null
 
-    fun show(name: String, hint: String?, onCancel: () -> Unit, onOk: (Long) -> Unit) {
+    /**
+     * [measured] — мерный товар: поле пустое, лишний скан не запишет «1 кг», пока вес не введён, и можно «1.5».
+     * В [onOk] — количество в тысячных (Qty).
+     */
+    fun show(name: String, hint: String?, measured: Boolean, onCancel: () -> Unit, onOk: (Long) -> Unit) {
         close()
+        this.measured = measured
         this.onOk = onOk
         val pad = (16 * a.resources.displayMetrics.density).toInt()
         val field = EditText(a).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789")
+            inputType = numberType(measured)
+            keyListener = android.text.method.DigitsKeyListener.getInstance(if (measured) "0123456789.," else "0123456789")
             imeOptions = EditorInfo.IME_ACTION_DONE
             isSingleLine = true
             textSize = 28f
-            setText("1")
+            setText(if (measured) "" else "1")
             selectAll()
             setOnEditorActionListener { _, id, e -> if (id == EditorInfo.IME_ACTION_DONE && e == null) { confirm(); true } else false }
         }
@@ -77,7 +83,7 @@ class QtyPrompt(private val a: Activity, private val keys: (KeyEvent) -> Boolean
     /** Цифры, набранные человеком на кнопках ТСД. */
     fun type(text: String) {
         val f = input ?: return
-        for (c in text) if (c in '0'..'9') {
+        for (c in text) if (c in '0'..'9' || measured && (c == '.' || c == ',')) {
             val from = minOf(f.selectionStart, f.selectionEnd).coerceAtLeast(0)
             val to = maxOf(f.selectionStart, f.selectionEnd).coerceAtLeast(0)
             f.text.replace(from, to, c.toString())
@@ -87,8 +93,8 @@ class QtyPrompt(private val a: Activity, private val keys: (KeyEvent) -> Boolean
     /** Записать введённое число; false — число неверное, окно остаётся открытым. */
     fun confirm(): Boolean {
         val f = input ?: return false
-        val qty = QtyInput.parse(f.text.toString())?.takeIf { it > 0 }
-        if (qty == null) { f.error = a.getString(R.string.qty_bad); f.selectAll(); return false }
+        val qty = QtyInput.parse(f.text.toString(), measured)?.takeIf { it > 0 }
+        if (qty == null) { f.error = a.getString(if (measured) R.string.qty_bad else R.string.qty_bad_whole); f.selectAll(); return false }
         val ok = onOk
         close()
         ok?.invoke(qty)
@@ -103,7 +109,10 @@ class QtyPrompt(private val a: Activity, private val keys: (KeyEvent) -> Boolean
         d?.dismiss()
     }
 
-    private companion object {
-        const val TAIL_MS = 300L
+    companion object {
+        private const val TAIL_MS = 300L
+
+        fun numberType(fraction: Boolean): Int = android.text.InputType.TYPE_CLASS_NUMBER or
+            if (fraction) android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL else 0
     }
 }

@@ -23,6 +23,7 @@ import uz.signa.tsd.domain.CollectDecision
 import uz.signa.tsd.domain.CollectEntry
 import uz.signa.tsd.domain.CollectSession
 import uz.signa.tsd.domain.Ids
+import uz.signa.tsd.domain.Qty
 import uz.signa.tsd.i18n.Settings
 import uz.signa.tsd.metrics.DrawProbe
 import uz.signa.tsd.metrics.Metrics
@@ -49,7 +50,7 @@ class CollectActivity : BaseActivity() {
 
     private val camera = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val data = r.data ?: return@registerForActivityResult
-        if (r.resultCode == RESULT_OK) handleBatch(CameraActivity.codes(data))
+        if (r.resultCode == RESULT_OK) CameraActivity.codes(data).let { if (it.size == 1) onScan(it[0]) else handleBatch(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +93,7 @@ class CollectActivity : BaseActivity() {
             render()
             val pending = ArrayList(early)
             early.clear()
-            pending.forEach { handle(listOf(it)) }
+            handleBatch(pending)
         }
     }
 
@@ -145,14 +146,18 @@ class CollectActivity : BaseActivity() {
         // Окно количества открыто: следующий скан подтверждает введённое число. Неверное число — новый скан не берём.
         if (qtyPrompt.isOpen && !qtyPrompt.confirm()) { feedback.error(); return }
         val s = collect
-        if (s != null && askQty) {
+        if (s != null) {
             val check = CodeInput.check(code)
             val value = check.value
-            if (check.ok && value != null && check.kind != CodeKind.Marking) {
+            if ((askQty || value != null && s.catalog.needsQty(value)) && check.ok && value != null && check.kind != CodeKind.Marking) {
                 feedback.ok()
-                val name = s.catalog.find(value)?.name ?: shortCode(value)
-                qtyPrompt.show(name, null, onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), name, null) }) { n ->
+                val item = s.catalog.find(value)
+                val name = item?.name ?: shortCode(value)
+                val measured = s.catalog.needsQty(value)
+                qtyPrompt.show(name, if (measured) getString(R.string.qty_unit_fmt, item?.unit) else null, measured,
+                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), name, null); askNext() }) { n ->
                     handle(listOf(code), n)
+                    askNext()
                 }
                 return
             }
@@ -160,12 +165,23 @@ class CollectActivity : BaseActivity() {
         handle(listOf(code))
     }
 
+    /** Пачка с камеры: мерные товары — по одному с вопросом о количестве, остальные — сразу. */
     private fun handleBatch(codes: List<ScanCode>) {
-        if (codes.isNotEmpty()) handle(codes)
+        val s = collect ?: run { early += codes; return }
+        val (ask, plain) = codes.partition { c -> CodeInput.check(c).let { it.ok && it.kind != CodeKind.Marking && s.catalog.needsQty(it.value!!) } }
+        if (plain.isNotEmpty()) handle(plain)
+        toAsk += ask
+        askNext()
+    }
+
+    private val toAsk = ArrayDeque<ScanCode>()
+
+    private fun askNext() {
+        if (!qtyPrompt.isOpen) toAsk.removeFirstOrNull()?.let { onScan(it) }
     }
 
     /** Один скан или пачка с камеры — одной транзакцией. */
-    private fun handle(codes: List<ScanCode>, units: Long = 1) {
+    private fun handle(codes: List<ScanCode>, units: Long = Qty.ONE) {
         val s = collect ?: run { early += codes; return }
         val t = task ?: return
         val user = session?.userUuid ?: return
@@ -200,7 +216,7 @@ class CollectActivity : BaseActivity() {
     private fun showDecision(d: CollectDecision, accepted: Long) {
         val c = d.check
         when (d) {
-            is CollectDecision.Known -> last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, accepted), d.item.name,
+            is CollectDecision.Known -> last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, Qty.show(accepted, d.item.unit)), d.item.name,
                 getString(R.string.collect_known_fmt, CodeInput.typeLabel(c.type) + " " + shortCode(c.value ?: "")))
             is CollectDecision.Unbound -> last.show(
                 if (c.warning != null) LastCard.Style.WARN else LastCard.Style.OK,
@@ -288,7 +304,7 @@ class CollectAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 v.findViewById<TextView>(R.id.name).text = e.itemName ?: shortCode(e.value)
                 v.findViewById<TextView>(R.id.chip).text = CodeInput.typeLabel(e.type)
                 v.findViewById<TextView>(R.id.code).text = if (e.itemName != null) e.value else ""
-                v.findViewById<TextView>(R.id.qty).text = e.count.toString()
+                v.findViewById<TextView>(R.id.qty).text = Qty.show(e.count, e.unit)
                 if (e.value == current) v.setBackgroundResource(R.drawable.row_current) else v.background = null
             }
         }

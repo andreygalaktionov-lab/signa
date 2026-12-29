@@ -16,3 +16,17 @@ class Migration1To2 : AutoMigrationSpec {
         db.execSQL("UPDATE scan_event SET syncable = 0 WHERE kind = 'finish'")
     }
 }
+
+/**
+ * Схема 4 → 5 (0.5.0): количества — в тысячных (мерные товары), у товара — единица. Неотправленные сканы пересчитываются
+ * вместе со всеми. Курсор справочника сбрасывается: единиц на ТСД не было, а коэффициенты прежде округлялись до целых.
+ */
+class Migration4To5 : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE scan_event SET qty = qty * 1000, lineDelta = lineDelta * 1000, units = units * 1000")
+        db.execSQL("UPDATE task_line SET plan = plan * 1000, fact = fact * 1000")
+        db.execSQL("UPDATE barcode SET factor = factor * 1000")
+        db.execSQL("UPDATE package SET factor = factor * 1000")
+        db.execSQL("DELETE FROM meta WHERE `key` = 'cursor:catalog'")
+    }
+}

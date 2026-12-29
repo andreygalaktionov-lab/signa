@@ -18,8 +18,8 @@ class InventoryCounterTest {
     )
     private val catalog = Catalog(items, mapOf("4780000000014" to 1L, "SG00000001" to 1L, "4780000000021" to 2L, "4780000000038" to 3L))
     private val lines = listOf(
-        InvLine(1, "Молоко 1 л", "ART-1", "4780000000014", 1, plan = 3, fact = 0, foreign = false, extLineId = 11),
-        InvLine(2, "Кефир 900 мл", "ART-2", "4780000000021", 2, plan = 2, fact = 0, foreign = false, extLineId = 12),
+        InvLine(1, "Молоко 1 л", "ART-1", "4780000000014", 1, plan = 3 * Qty.ONE, fact = 0 * Qty.ONE, foreign = false, extLineId = 11),
+        InvLine(2, "Кефир 900 мл", "ART-2", "4780000000021", 2, plan = 2 * Qty.ONE, fact = 0 * Qty.ONE, foreign = false, extLineId = 12),
     )
 
     private fun marking(serial: String) = "0104780000000014" + "21" + serial + gs + "91EE07" + gs + "92" + "Z".repeat(44)
@@ -36,10 +36,10 @@ class InventoryCounterTest {
         scan(c, "SG00000001")
         val (d, line) = scan(c, marking("AAAAAAAAAAAAA"))
         assertTrue(d is InvDecision.Count)
-        assertEquals(3L, line!!.fact)
+        assertEquals(3 * Qty.ONE, line!!.fact)
         assertTrue(line.done)
         assertEquals(1, c.positionsCounted)
-        assertEquals(3L, c.pieces)
+        assertEquals(3 * Qty.ONE, c.pieces)
     }
 
     @Test fun repeatedMarkingCodeIsRejectedNotCounted() {
@@ -48,10 +48,10 @@ class InventoryCounterTest {
         val (d, line) = scan(c, marking("AAAAAAAAAAAAA"))
         assertTrue(d is InvDecision.DuplicateMark)
         assertNull(line)
-        assertEquals(1L, c.line(1)!!.fact)
+        assertEquals(1 * Qty.ONE, c.line(1)!!.fact)
         // Другая пачка того же товара — считается.
         assertTrue(scan(c, marking("BBBBBBBBBBBBB")).first is InvDecision.Count)
-        assertEquals(2L, c.line(1)!!.fact)
+        assertEquals(2 * Qty.ONE, c.line(1)!!.fact)
     }
 
     @Test fun sameMarkingFromDifferentScannersIsOneKey() {
@@ -63,7 +63,7 @@ class InventoryCounterTest {
         // Сканер потерял GS — восстановлен по шаблону, ключ (GTIN + серийный) тот же.
         val lost = marking("AAAAAAAAAAAAA").replace(gs.toString(), "")
         assertTrue(scan(c, lost).first is InvDecision.DuplicateMark)
-        assertEquals(1L, c.line(1)!!.fact)
+        assertEquals(1 * Qty.ONE, c.line(1)!!.fact)
     }
 
     @Test fun markReservedAtDecideSoFastRepeatIsCaughtBeforeCommit() {
@@ -80,7 +80,7 @@ class InventoryCounterTest {
         val check = BarcodeValidator.check(marking("AAAAAAAAAAAAA"))
         val d1 = c.decide(check, Ids.uuid())
         c.rollback(d1) // запись в базу не удалась
-        assertEquals(0L, c.line(1)!!.fact)
+        assertEquals(0 * Qty.ONE, c.line(1)!!.fact)
         assertTrue(c.decide(check, Ids.uuid()) is InvDecision.Count)
     }
 
@@ -94,8 +94,8 @@ class InventoryCounterTest {
         val draft = c.undoDraft(u, Ids.uuid(), 0, 0)
         assertEquals(EventKind.UNDO, draft.kind)
         assertEquals(u.scanUuid, draft.undoOf)
-        assertEquals(-1L, draft.lineDelta)
-        assertEquals(0L, c.commitUndo(u)!!.fact)
+        assertEquals(-1 * Qty.ONE, draft.lineDelta)
+        assertEquals(0 * Qty.ONE, c.commitUndo(u)!!.fact)
         // Код маркировки снова можно сканировать.
         assertTrue(scan(c, marking("AAAAAAAAAAAAA")).first is InvDecision.Count)
         // Отмена идёт с конца: дальше — повторный скан маркировки, затем кефир.
@@ -104,14 +104,14 @@ class InventoryCounterTest {
         assertEquals(2L, k.itemId)
         c.commitUndo(k)
         assertNull(c.peekUndo())
-        assertEquals(0L, c.pieces)
+        assertEquals(0 * Qty.ONE, c.pieces)
     }
 
     @Test fun undoStackRestoredFromDb() {
-        val restored = listOf(Undoable("u1", 2, 1, null))
-        val c = InventoryCounter(lines.map { if (it.itemId == 2L) it.copy(fact = 1) else it }, catalog, emptyList(), restored)
+        val restored = listOf(Undoable("u1", 2, 1 * Qty.ONE, null))
+        val c = InventoryCounter(lines.map { if (it.itemId == 2L) it.copy(fact = 1 * Qty.ONE) else it }, catalog, emptyList(), restored)
         assertEquals("u1", c.peekUndo()!!.scanUuid)
-        assertEquals(0L, c.commitUndo(c.peekUndo()!!)!!.fact)
+        assertEquals(0 * Qty.ONE, c.commitUndo(c.peekUndo()!!)!!.fact)
     }
 
     @Test fun countedMarksRestoredFromDbBlockRepeat() {
@@ -125,8 +125,8 @@ class InventoryCounterTest {
         val (d, line) = scan(c, "4780000000038")
         assertTrue(d is InvDecision.Count && !d.inTask)
         assertTrue(line!!.foreign)
-        assertEquals(0L, line.plan)
-        assertEquals(1L, line.fact)
+        assertEquals(0 * Qty.ONE, line.plan)
+        assertEquals(1 * Qty.ONE, line.fact)
         assertTrue(line.over)
         assertEquals(3, line.lineNo)
         assertEquals(3, c.positionsTotal)
@@ -141,7 +141,7 @@ class InventoryCounterTest {
         val (d2, _) = scan(c, "https://bahor.uz/promo")
         assertTrue(d2 is InvDecision.Rejected)
         assertEquals(BarcodeValidator.Reasons.URL, d2.check.reason)
-        assertEquals(0L, c.pieces)
+        assertEquals(0 * Qty.ONE, c.pieces)
         // Отклонённый фильтром код — только в журнал устройства, на службу не уходит.
         assertFalse(c.draft(d2, "https://bahor.uz/promo", "test", 0, 0).syncable)
         assertTrue(c.draft(d1, "4601234567893", "test", 0, 0).syncable)
@@ -157,7 +157,7 @@ class InventoryCounterTest {
         assertEquals("marking", e.codeType)
         assertEquals("4780000000014", e.value)
         assertEquals(1L, e.itemId)
-        assertEquals(1L, e.qty)
+        assertEquals(1 * Qty.ONE, e.qty)
         assertEquals(raw, e.marking)
         assertEquals("AAAAAAAAAAAAA", e.serial)
         assertTrue(e.counted)
@@ -175,15 +175,15 @@ class InventoryCounterTest {
     }
 
     @Test fun quantityAfterScanCountsUnitsOfTheBarcode() {
-        val cat = Catalog(items, mapOf("4780000000014" to 1L, "4780000000021" to 2L), mapOf("4780000000021" to 12L))
+        val cat = Catalog(items, mapOf("4780000000014" to 1L, "4780000000021" to 2L), mapOf("4780000000021" to 12 * Qty.ONE))
         val c = InventoryCounter(lines, cat)
-        val d = c.decide(BarcodeValidator.check("4780000000021"), Ids.uuid(), 5)
+        val d = c.decide(BarcodeValidator.check("4780000000021"), Ids.uuid(), 5 * Qty.ONE)
         val e = c.draft(d, "4780000000021", "keyboard", 0, 0)
-        assertEquals(5L, e.units) // на службу — 5 коробов
-        assertEquals(60L, e.lineDelta) // в строке — штуки
-        assertEquals(60L, c.commit(d)!!.fact)
-        assertEquals(0L, c.commitUndo(c.peekUndo()!!)!!.fact)
-        val km = c.decide(BarcodeValidator.check(marking("CCCCCCCCCCCCC"), gs1Flag = true), Ids.uuid(), 5)
-        assertEquals(1L, (km as InvDecision.Count).qty) // код маркировки — одна пачка
+        assertEquals(5 * Qty.ONE, e.units) // на службу — 5 коробов
+        assertEquals(60 * Qty.ONE, e.lineDelta) // в строке — штуки
+        assertEquals(60 * Qty.ONE, c.commit(d)!!.fact)
+        assertEquals(0 * Qty.ONE, c.commitUndo(c.peekUndo()!!)!!.fact)
+        val km = c.decide(BarcodeValidator.check(marking("CCCCCCCCCCCCC"), gs1Flag = true), Ids.uuid(), 5 * Qty.ONE)
+        assertEquals(1 * Qty.ONE, (km as InvDecision.Count).qty) // код маркировки — одна пачка
     }
 }

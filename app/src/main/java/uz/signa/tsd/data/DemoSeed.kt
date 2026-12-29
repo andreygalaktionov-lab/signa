@@ -55,7 +55,7 @@ object DemoSeed {
 
     fun plans(): List<Long> {
         val rnd = Random(42)
-        return (1..TASK_LINES).map { 1L + rnd.nextInt(24) }
+        return (1..TASK_LINES).map { (1L + rnd.nextInt(24)) * uz.signa.tsd.domain.Qty.ONE }
     }
 
     fun users(): List<UserEntity> = listOf(

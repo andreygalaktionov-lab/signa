@@ -1,5 +1,6 @@
 package uz.signa.tsd.sync
 
+import uz.signa.tsd.domain.Qty
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,8 +26,8 @@ class ModelsTest {
         assertTrue(s.fromService)
         assertTrue(s.blocked)
         assertEquals(listOf(DiscKind.SHORTAGE, DiscKind.SURPLUS, DiscKind.FOREIGN), s.lines.map { it.kind })
-        assertEquals(5L, s.lines[0].plan)
-        assertEquals(12L, s.lines[1].fact)
+        assertEquals(5 * Qty.ONE, s.lines[0].plan)
+        assertEquals(12 * Qty.ONE, s.lines[1].fact)
         assertNull(s.lines[2].plan)
         assertEquals(listOf(991L, 992L, 993L, 994L), s.confirmedLineIds)
         assertEquals(2, s.total)
@@ -52,7 +53,7 @@ class ModelsTest {
         assertTrue(lines[10]!!.editable)
         assertFalse(lines[10]!!.added)
         assertFalse(lines[20]!!.editable) // строка в штуках + строка коробами
-        assertEquals(13L, lines[20]!!.fact)
+        assertEquals(13 * Qty.ONE, lines[20]!!.fact)
         assertEquals(2L, lines[20]!!.lineId) // строка в штуках
         assertFalse(lines[30]!!.editable) // только строка в упаковках
         assertTrue(lines[40]!!.editable && lines[40]!!.added)

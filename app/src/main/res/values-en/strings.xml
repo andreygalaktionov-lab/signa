@@ -32,9 +32,9 @@
     <string name="text_size_l">Large</string>
     <string name="text_size_xl">Extra large</string>
 
-    <string name="last_accepted_fmt">+%1$d accepted</string>
-    <string name="last_counted_fmt">Counted %1$d of %2$d</string>
-    <string name="last_counted_noplan_fmt">Counted %1$d</string>
+    <string name="last_accepted_fmt">+%1$s accepted</string>
+    <string name="last_counted_fmt">Counted %1$s of %2$s</string>
+    <string name="last_counted_noplan_fmt">Counted %1$s</string>
     <string name="last_foreign">Item not in the task — added</string>
     <string name="last_dup">Repeated marking code — not counted</string>
     <string name="last_dup_hint">One mark is one pack. Scan the next one.</string>
@@ -42,7 +42,7 @@
     <string name="last_not_found_hint">Saved to “No item”</string>
     <string name="last_rejected_fmt">Rejected: %1$s</string>
     <string name="last_undone">Scan undone</string>
-    <string name="last_undone_fmt">%1$s: −%2$d</string>
+    <string name="last_undone_fmt">%1$s: −%2$s</string>
     <string name="nothing_to_undo">Nothing to undo</string>
     <string name="last_empty">Scan an item</string>
     <string name="last_empty_hint">Scanner trigger or camera</string>
@@ -69,7 +69,7 @@
     <string name="warn_internal_store">Store-internal code: not unique across stores.</string>
 
     <string name="stat_positions">Lines</string>
-    <string name="stat_pieces">Pieces</string>
+    <string name="stat_pieces">Quantity</string>
     <string name="stat_no_item">No item</string>
     <string name="list_item_fmt">Item · %1$s ▾</string>
     <string name="sort_plan">by plan</string>
@@ -83,7 +83,7 @@
     <string name="find_none">Nothing found</string>
     <string name="find_title">Find item</string>
     <string name="finish_title">Finish the inventory?</string>
-    <string name="finish_summary_fmt">Lines counted: %1$d of %2$d\nPieces: %3$d\nLines with discrepancy: %4$d\nNo item: %5$d</string>
+    <string name="finish_summary_fmt">Lines counted: %1$d of %2$d\nQuantity: %3$s\nLines with discrepancy: %4$d\nNo item: %5$d</string>
     <string name="task_finished_title">Inventory finished</string>
     <string name="task_finished_msg">The result is waiting to be sent to the server. Start the demo inventory again?</string>
     <string name="btn_restart_demo">Start again</string>
@@ -196,11 +196,11 @@ Items in catalog: %4$d</string>
     <string name="edit_not_editable">The item is counted in packages — line editing is unavailable</string>
     <string name="edit_qty_forbidden">Manual quantity edit is disabled in settings</string>
     <string name="edit_qty_title">Quantity</string>
-    <string name="edit_qty_hint">Digits only</string>
-    <string name="edit_qty_bad">Enter a number from 0 to 9,999,999</string>
+    <string name="edit_qty_hint">E.g. 12 or 1.5</string>
+    <string name="edit_qty_bad">Enter a number, e.g. 12 or 1.5</string>
     <string name="edit_same">The quantity has not changed</string>
     <string name="edit_reset_title">Reset the line?</string>
-    <string name="edit_reset_msg_fmt">%1$s\nCounted: %2$d. The line count will become 0.</string>
+    <string name="edit_reset_msg_fmt">%1$s\nCounted: %2$s. The line count will become 0.</string>
     <string name="last_set_qty">Quantity set</string>
     <string name="last_reset">Line reset</string>
     <string name="last_edit_undone">Edit undone</string>
@@ -215,9 +215,9 @@ Items in catalog: %4$d</string>
     <string name="sum_counts_fmt">Matched: %1$d of %2$d\nShortage: %3$d · Surplus: %4$d · Not in task: %5$d</string>
     <string name="sum_local">Based on this handheld only — no connection to the service</string>
     <string name="sum_none">No discrepancies</string>
-    <string name="sum_shortage_fmt">Shortage: %1$d of %2$d (−%3$d)</string>
-    <string name="sum_surplus_fmt">Surplus: %1$d, plan %2$d (+%3$d)</string>
-    <string name="sum_foreign_fmt">Not in the task: %1$d</string>
+    <string name="sum_shortage_fmt">Shortage: %1$s of %2$s (−%3$s)</string>
+    <string name="sum_surplus_fmt">Surplus: %1$s, plan %2$s (+%3$s)</string>
+    <string name="sum_foreign_fmt">Not in the task: %1$s</string>
     <string name="sum_more_fmt">…and %1$d more</string>
     <string name="sum_blocked">Cannot finish: there is a shortage and the \"Shortage\" setting blocks finishing. Count the remaining items.</string>
     <string name="sum_need_connection">No connection to the service. In a blind count only the service has the plan — the summary needs a connection.</string>
@@ -234,12 +234,15 @@ Items in catalog: %4$d</string>
     <string name="qty_mode_on">quantity entry</string>
     <string name="qty_add">Add</string>
     <string name="qty_cancelled">Scan not counted</string>
-    <string name="qty_bad">Enter a number from 1 to 9,999,999</string>
-    <string name="qty_pack_fmt">1 pack = %1$d pcs</string>
+    <string name="qty_bad">Enter a number above 0, e.g. 12 or 1.5</string>
+    <string name="qty_pack_fmt">1 pack = %1$s</string>
     <string name="pair_manual">QR does not scan? Enter the code</string>
     <string name="pair_code_title">Code from the panel</string>
     <string name="pair_code_hint">It is written under the QR. The terminal will find the service itself.</string>
     <string name="pair_code_ok">Connect</string>
     <string name="pair_code_bad">The code has 10 characters, e.g. 7K2MX-94TQA</string>
     <string name="pair_searching">Looking for the service on the Wi-Fi network…</string>
+    <string name="qty_bad_whole">Enter a whole number: fractions are only for kg, metres and litres</string>
+    <string name="qty_unit_fmt">How much, %1$s?</string>
+    <string name="unit_pcs">pcs</string>
 </resources>

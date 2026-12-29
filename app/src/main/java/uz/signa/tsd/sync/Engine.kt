@@ -65,7 +65,7 @@ data class OutEvent(
     val codeType: String?, val undoOf: String?, val timeUtcMs: Long,
     /** set_qty / reset_line: строка службы (или null — по товару item), qty — новое значение (set_qty). */
     val line: Long? = null, val item: Long? = null, val qty: Long = 0,
-    val units: Long = 1,
+    val units: Long = uz.signa.tsd.domain.Qty.ONE,
 )
 
 data class Rejection(val uuid: String, val seq: Long, val code: String, val messageKey: String?, val args: Map<String, String>)
@@ -165,10 +165,10 @@ class OutboxSender(
                     // Строка службы; у строки, добавленной на ТСД, id ещё нет — служба найдёт её по товару.
                     e.line?.let { o.put("line", it) }
                     e.item?.let { o.put("item", it) }
-                    if (e.kind == "set_qty") o.put("qty", e.qty.toString())
+                    if (e.kind == "set_qty") o.put("qty", uz.signa.tsd.domain.Qty.text(e.qty))
                 }
                 else -> {
-                    o.put("raw", e.raw).put("qty", e.units.toString())
+                    o.put("raw", e.raw).put("qty", uz.signa.tsd.domain.Qty.text(e.units))
                     e.codeType?.let { o.put("code_type", it) }
                 }
             }

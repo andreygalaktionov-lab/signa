@@ -33,7 +33,9 @@ import uz.signa.tsd.domain.DiscSummary
 import uz.signa.tsd.domain.EventKind
 import uz.signa.tsd.domain.FinishFlow
 import uz.signa.tsd.domain.OpPolicy
+import uz.signa.tsd.domain.Qty
 import uz.signa.tsd.domain.QtyInput
+import uz.signa.tsd.domain.Units
 import uz.signa.tsd.domain.SummarySource
 import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvDecision
@@ -84,7 +86,7 @@ class InventoryActivity : BaseActivity() {
         val data = r.data ?: return@registerForActivityResult
         if (r.resultCode != RESULT_OK) return@registerForActivityResult
         val codes = CameraActivity.codes(data)
-        if (codes.isNotEmpty()) handleBatch(codes)
+        if (codes.size == 1) handleScan(codes[0]) else if (codes.isNotEmpty()) handleBatch(codes)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -219,18 +221,32 @@ class InventoryActivity : BaseActivity() {
         // Окно количества открыто: следующий скан подтверждает введённое число. Неверное число — новый скан не берём.
         if (qtyPrompt.isOpen && !qtyPrompt.confirm()) { feedback.error(); return }
         val c = counter ?: run { early += code; return }
-        if (askQty && policy.canSetQty && code.source != SOURCE_BURST) {
-            val check = CodeInput.check(code)
+        val check = CodeInput.check(code)
+        // Мерный товар: «скан = +1 кг» неверен, поэтому вес или длину спрашиваем всегда, и это не «ручная правка».
+        val measured = check.ok && check.kind != CodeKind.Marking && c.catalog.needsQty(check.value!!)
+        if ((measured || askQty && policy.canSetQty) && code.source != SOURCE_BURST) {
             val item = check.value?.takeIf { check.ok && check.kind != CodeKind.Marking }?.let { c.catalog.find(it) }
             if (item != null && (c.foreignAllowed || c.line(item.id) != null)) {
                 feedback.ok()
                 val factor = c.catalog.factor(check.value!!)
-                qtyPrompt.show(item.name, if (factor > 1) getString(R.string.qty_pack_fmt, factor) else null,
-                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), item.name, null) }) { n -> record(code, n) }
+                val hint = when {
+                    measured -> getString(R.string.qty_unit_fmt, item.unit)
+                    factor != Qty.ONE -> getString(R.string.qty_pack_fmt, Qty.text(factor) + " " + item.unit.ifEmpty { getString(R.string.unit_pcs) })
+                    else -> null
+                }
+                qtyPrompt.show(item.name, hint, measured,
+                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), item.name, null); askNext() }) { n -> record(code, n); askNext() }
                 return
             }
         }
-        record(code, 1)
+        record(code, Qty.ONE)
+    }
+
+    /** Мерные товары из пачки камеры: по одному, с вопросом о количестве. */
+    private val toAsk = ArrayDeque<ScanCode>()
+
+    private fun askNext() {
+        if (!qtyPrompt.isOpen) toAsk.removeFirstOrNull()?.let { handleScan(it) }
     }
 
     /** Решение → запись → экран. [units] — сколько единиц этого штрихкода. */
@@ -267,8 +283,12 @@ class InventoryActivity : BaseActivity() {
     }
 
     /** Пачка с камеры: решения по порядку, запись — одной транзакцией. */
-    private fun handleBatch(codes: List<ScanCode>) {
-        val c = counter ?: run { early += codes; return }
+    private fun handleBatch(all: List<ScanCode>) {
+        val c = counter ?: run { early += all; return }
+        val (ask, codes) = all.partition { s -> CodeInput.check(s).let { it.ok && it.kind != CodeKind.Marking && c.catalog.needsQty(it.value!!) } }
+        toAsk += ask
+        askNext()
+        if (codes.isEmpty()) return
         val t = task ?: return
         val user = session?.userUuid ?: return
         val now = System.currentTimeMillis()
@@ -294,7 +314,7 @@ class InventoryActivity : BaseActivity() {
                 val counted = decisions.count { it.first is InvDecision.Count }
                 if (lastLine != null && counted > 0) {
                     currentItem = lastLine.itemId
-                    last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, counted), lastLine.name, countedText(lastLine))
+                    last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, counted.toString()), lastLine.name, countedText(lastLine))
                 } else lastDecision?.let { showDecision(it, null) }
                 renderStats()
                 renderList()
@@ -310,9 +330,9 @@ class InventoryActivity : BaseActivity() {
             is InvDecision.Count -> {
                 currentItem = d.item.id
                 val l = line ?: return
-                if (d.inTask) last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, d.qty), l.name, countedText(l))
+                if (d.inTask) last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, Qty.show(d.qty, l.unit)), l.name, countedText(l))
                 // «Товар не из задания: с предупреждением» — засчитан, но карточка жёлтая и звук предупреждения.
-                else last.show(LastCard.Style.WARN, getString(R.string.last_accepted_fmt, d.qty) + " · " + getString(R.string.last_foreign),
+                else last.show(LastCard.Style.WARN, getString(R.string.last_accepted_fmt, Qty.show(d.qty, l.unit)) + " · " + getString(R.string.last_foreign),
                     l.name, countedText(l) + " · " + getString(R.string.last_foreign_hint))
             }
             is InvDecision.Foreign -> {
@@ -335,7 +355,8 @@ class InventoryActivity : BaseActivity() {
     }
 
     private fun countedText(l: InvLine): String =
-        if (adapter.showPlan) getString(R.string.last_counted_fmt, l.fact, l.plan) else getString(R.string.last_counted_noplan_fmt, l.fact)
+        if (adapter.showPlan) getString(R.string.last_counted_fmt, Qty.text(l.fact), Qty.show(l.plan, l.unit))
+        else getString(R.string.last_counted_noplan_fmt, Qty.show(l.fact, l.unit))
 
     private fun beep(d: InvDecision) = when (d) {
         is InvDecision.Count -> if (d.inTask) feedback.ok() else feedback.warn()
@@ -349,7 +370,7 @@ class InventoryActivity : BaseActivity() {
         root.findViewById<TextView>(R.id.stat1_value).text = "${c.positionsCounted}/${c.positionsTotal}"
         root.findViewById<ProgressBar>(R.id.stat1_progress).progress =
             if (c.positionsTotal == 0) 0 else c.positionsCounted * 1000 / c.positionsTotal
-        root.findViewById<TextView>(R.id.stat2_value).text = c.pieces.toString()
+        root.findViewById<TextView>(R.id.stat2_value).text = Qty.text(c.pieces)
         root.findViewById<TextView>(R.id.stat3_value).text = c.unknownCount.toString()
     }
 
@@ -408,7 +429,7 @@ class InventoryActivity : BaseActivity() {
             r.onSuccess {
                 val line = c.commitUndo(u)
                 currentItem = u.itemId
-                if (u.kind == EventKind.SCAN) last.show(LastCard.Style.NEUTRAL, getString(R.string.last_undone), line?.name, line?.let { getString(R.string.last_undone_fmt, countedText(it), u.qty) })
+                if (u.kind == EventKind.SCAN) last.show(LastCard.Style.NEUTRAL, getString(R.string.last_undone), line?.name, line?.let { getString(R.string.last_undone_fmt, countedText(it), Qty.show(u.qty, it.unit)) })
                 else last.show(LastCard.Style.NEUTRAL, getString(R.string.last_edit_undone), line?.name, line?.let { countedText(it) })
                 renderStats()
                 renderList()
@@ -505,12 +526,13 @@ class InventoryActivity : BaseActivity() {
     /** Количество — только цифры (не свободный текст). Больше 7 знаков — отказ: так ловится штрихкод, введённый сканером-клавиатурой. */
     private fun askQty(l: InvLine) {
         val pad = (16 * resources.displayMetrics.density).toInt()
+        val fraction = Units.measured(l.unit) || l.fact % Qty.ONE != 0L
         val input = EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789")
-            setHint(R.string.edit_qty_hint)
+            inputType = QtyPrompt.numberType(fraction)
+            keyListener = android.text.method.DigitsKeyListener.getInstance(if (fraction) "0123456789.," else "0123456789")
+            if (fraction) setHint(R.string.edit_qty_hint)
             isSingleLine = true
-            setText(l.fact.toString())
+            setText(Qty.text(l.fact))
             selectAll()
         }
         val box = LinearLayout(this).apply { setPadding(pad + pad / 2, pad / 2, pad + pad / 2, 0); addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
@@ -519,8 +541,8 @@ class InventoryActivity : BaseActivity() {
         d.setOnShowListener {
             input.requestFocus()
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val qty = QtyInput.parse(input.text.toString())
-                if (qty == null) { input.error = getString(R.string.edit_qty_bad); return@setOnClickListener }
+                val qty = QtyInput.parse(input.text.toString(), fraction)
+                if (qty == null) { input.error = getString(if (fraction) R.string.edit_qty_bad else R.string.qty_bad_whole); return@setOnClickListener }
                 d.dismiss()
                 applyEdit(l, qty)
             }
@@ -530,7 +552,7 @@ class InventoryActivity : BaseActivity() {
     }
 
     private fun askReset(l: InvLine) {
-        AlertDialog.Builder(this).setTitle(R.string.edit_reset_title).setMessage(getString(R.string.edit_reset_msg_fmt, l.name, l.fact))
+        AlertDialog.Builder(this).setTitle(R.string.edit_reset_title).setMessage(getString(R.string.edit_reset_msg_fmt, l.name, Qty.show(l.fact, l.unit)))
             .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.edit_reset) { _, _ -> applyEdit(l, null) }.show()
     }
 
@@ -569,7 +591,7 @@ class InventoryActivity : BaseActivity() {
         val blind = paired && !adapter.showPlan
         AlertDialog.Builder(this)
             .setTitle(R.string.finish_title)
-            .setMessage(getString(R.string.finish_summary_fmt, c.positionsCounted, c.positionsTotal, c.pieces, if (adapter.showPlan) c.discrepancies else 0, c.unknownCount)
+            .setMessage(getString(R.string.finish_summary_fmt, c.positionsCounted, c.positionsTotal, Qty.text(c.pieces), if (adapter.showPlan) c.discrepancies else 0, c.unknownCount)
                 .let { if (!adapter.showPlan) it.lines().filterIndexed { i, _ -> i != 2 }.joinToString("\n") else it } +
                 "\n\n" + getString(if (blind) R.string.finish_ask_blind else R.string.finish_ask))
             .setNegativeButton(R.string.cancel, null)
@@ -616,10 +638,11 @@ class InventoryActivity : BaseActivity() {
         for (l in order.take(SUMMARY_SHOWN)) {
             val name = c.line(l.itemId)?.name ?: c.catalog.item(l.itemId)?.name ?: "#${l.itemId}"
             val plan = l.plan ?: 0
+            val unit = c.catalog.item(l.itemId)?.unit.orEmpty()
             val detail = when (l.kind) {
-                DiscKind.SHORTAGE -> getString(R.string.sum_shortage_fmt, l.fact, plan, plan - l.fact)
-                DiscKind.SURPLUS -> getString(R.string.sum_surplus_fmt, l.fact, plan, l.fact - plan)
-                DiscKind.FOREIGN -> getString(R.string.sum_foreign_fmt, l.fact)
+                DiscKind.SHORTAGE -> getString(R.string.sum_shortage_fmt, Qty.text(l.fact), Qty.show(plan, unit), Qty.show(plan - l.fact, unit))
+                DiscKind.SURPLUS -> getString(R.string.sum_surplus_fmt, Qty.text(l.fact), Qty.show(plan, unit), Qty.show(l.fact - plan, unit))
+                DiscKind.FOREIGN -> getString(R.string.sum_foreign_fmt, Qty.show(l.fact, unit))
             }
             text(name, size = 15f, top = pad / 2)
             text(detail, if (l.kind == DiscKind.FOREIGN) R.color.ink_2 else R.color.amber, 14f, 0)
@@ -672,7 +695,7 @@ class InventoryActivity : BaseActivity() {
 
     private fun openCamera() {
         val l = currentItem?.let { counter?.line(it) }
-        val target = if (l != null && l.plan > l.fact) (l.plan - l.fact).toInt() else 0
+        val target = if (l != null && l.plan > l.fact) ((l.plan - l.fact + Qty.ONE - 1) / Qty.ONE).toInt() else 0
         camera.launch(CameraActivity.intent(this, group = true, target = target))
     }
 
@@ -786,7 +809,7 @@ class LineAdapter : RecyclerView.Adapter<LineAdapter.Holder>() {
         val ctx = h.itemView.context
         h.name.text = l.name
         h.code.text = l.barcode
-        h.qty.text = if (showPlan) "${l.fact} / ${l.plan}" else l.fact.toString()
+        h.qty.text = if (showPlan) Qty.text(l.fact) + " / " + Qty.show(l.plan, l.unit) else Qty.show(l.fact, l.unit)
         h.qty.setTextColor(ctx.getColor(when {
             l.fact == 0L -> R.color.grey
             l.fact > l.plan -> R.color.amber

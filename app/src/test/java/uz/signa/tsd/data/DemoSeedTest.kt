@@ -37,7 +37,7 @@ class DemoSeedTest {
     @Test fun inventoryPlansAreDeterministic() {
         assertEquals(DemoSeed.TASK_LINES, DemoSeed.plans().size)
         assertEquals(DemoSeed.plans(), DemoSeed.plans())
-        assertTrue(DemoSeed.plans().all { it in 1..24 })
+        assertTrue(DemoSeed.plans().all { it / 1000 in 1..24 && it % 1000 == 0L })
     }
 
     @Test fun pinHashVerifiesAndRejects() {

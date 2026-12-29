@@ -1,5 +1,6 @@
 package uz.signa.tsd.sync
 
+import uz.signa.tsd.domain.Qty
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -216,16 +217,16 @@ class ServiceE2eTest {
         val code1 = t1.barcodes.first { it.item == l1[0].item && it.pkg == null }.value
         ev("scan", t1.uuid, picker.uuid, code1)
         ev("scan", t1.uuid, picker.uuid, code1)
-        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9) // запрещено настройкой — отказ
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9 * Qty.ONE) // запрещено настройкой — отказ
         step("flush forbidden set_qty") { sender.flush() }
         panelOp(panel, "all", "allow", "warn")
-        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5)
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5 * Qty.ONE)
         ev("reset_line", t1.uuid, picker.uuid, line = l1[1].lineId, item = l1[1].item) // обнулить — любой
         step("flush scans+edits #1") { sender.flush() }
         assertEquals(listOf("forbidden"), out.rejected.map { it.code })
         val f1 = tasks.get(t1.uuid, null)!!.itemLines().associateBy { it.item }
-        assertEquals(5L, f1[l1[0].item]!!.fact)
-        assertEquals(0L, f1[l1[1].item]!!.fact)
+        assertEquals(5 * Qty.ONE, f1[l1[0].item]!!.fact)
+        assertEquals(0 * Qty.ONE, f1[l1[1].item]!!.fact)
         val s1 = step("summary #1") { tasks.discrepancies(t1.uuid, policy, picker.uuid) }
         assertTrue(s1.fromService && !s1.blocked)
         assertTrue("task #1 must have a shortage", s1.shortage > 0)
