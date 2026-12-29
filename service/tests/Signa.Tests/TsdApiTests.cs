@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Dapper;
 using Signa.Emulator;
+using Signa.Service.Api;
 using Signa.Tests.Infrastructure;
 
 namespace Signa.Tests;
@@ -47,6 +48,34 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         await f.ScalarAsync<int>("update pairing_code set expires_at = now() - interval '1 second' where used_at is null");
         using var cExp = new TsdEmulator(expired);
         Assert.Equal("pairing_expired", (await cExp.PairAsync()).ErrorCode);
+    }
+
+    [Fact]
+    public async Task Pair_by_code_without_qr_proves_the_code_on_both_sides()
+    {
+        // Общий вектор с приложением (PairingCodeTest.kt).
+        Assert.Equal("71754677cd54b6843a1cef95021eccd9f5b44f7e4b79c3d1681418272eb2f306", Pairing.Proof("device", Pairing.Hash("7K2MX-94TQA"), new string('a', 64), "AAAA"));
+
+        var qr = await f.NewQrAsync();
+        var code = System.Text.RegularExpressions.Regex.Match(qr, "[?&]c=([^&]+)").Groups[1].Value;
+        using var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var pub = Convert.ToBase64String(ec.ExportSubjectPublicKeyInfo());
+        using var emu = new TsdEmulator(qr);
+        async Task<ApiReply> Send(string cert)
+        {
+            var body = new JsonObject { ["proof"] = Pairing.Proof("device", Pairing.Hash(code), cert, pub), ["public_key"] = pub };
+            using var req = emu.BuildRequest(HttpMethod.Post, "/api/v1/pair", Encoding.UTF8.GetBytes(body.ToJsonString()), sign: false);
+            return await emu.SendAsync(req);
+        }
+
+        // Компьютер посередине показал ТСД свой сертификат — доказательство к нашей службе не подходит.
+        Assert.Equal("pairing_expired", (await Send(new string('0', 64))).ErrorCode);
+
+        var ok = await Send(f.CertSha256);
+        Assert.True(ok.Ok, ok.Json.ToString());
+        Assert.Equal(Pairing.Proof("service", Pairing.Hash(code), f.CertSha256, pub), ok.Json.GetProperty("proof").GetString());
+        // Повтор тем же ключом — то же устройство.
+        Assert.Equal(ok.Json.GetProperty("device_uuid").GetString(), (await Send(f.CertSha256)).Json.GetProperty("device_uuid").GetString());
     }
 
     [Fact]

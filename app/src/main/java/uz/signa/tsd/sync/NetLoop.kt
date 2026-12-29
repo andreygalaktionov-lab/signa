@@ -13,6 +13,7 @@ import uz.signa.tsd.net.ApiClient
 import uz.signa.tsd.net.ApiError
 import uz.signa.tsd.net.KeystoreKey
 import uz.signa.tsd.net.OfflineException
+import uz.signa.tsd.net.ServiceFinder
 import uz.signa.tsd.scan.ScannerInput
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -35,6 +36,10 @@ object NetLoop {
     private const val KICK_DELAY_MS = 1_500L
     private const val SYNC_EVERY_MS = 30_000L
     private const val HEARTBEAT_EVERY_MS = 60_000L
+    /** Поиск службы в сети: после второго обрыва подряд, затем всё реже — выключенный компьютер не должен сажать батарею. */
+    private const val FIND_AFTER_FAILURES = 2
+    private const val FIND_MIN_MS = 60_000L
+    private const val FIND_MAX_MS = 15 * 60_000L
 
     private lateinit var app: Context
     private lateinit var repo: Repository
@@ -51,6 +56,8 @@ object NetLoop {
     @Volatile private var nextTryAt = 0L
     @Volatile private var lastSync = 0L
     @Volatile private var lastHeartbeat = 0L
+    @Volatile private var nextFindAt = 0L
+    @Volatile private var findPauseMs = FIND_MIN_MS
     @Volatile var state = NetState(false, null, 0, false, null)
         private set
 
@@ -176,12 +183,34 @@ object NetLoop {
             Conn.rememberHost(app, c.activeHost)
             backoff.reset()
             nextTryAt = 0
+            nextFindAt = 0
+            findPauseMs = FIND_MIN_MS
             markOnline()
         } catch (e: Throwable) {
             onError(e)
+            if (e is OfflineException && ticking != null) findService()
         } finally {
             lock.unlock()
         }
+    }
+
+    /** Адреса не отвечают: возможно, роутер дал компьютеру новый. Нашли свою службу — запомнить адрес и сразу продолжить обмен. */
+    private fun findService() {
+        val now = System.currentTimeMillis()
+        if (backoff.failures < FIND_AFTER_FAILURES || now < nextFindAt) return
+        val info = Conn.info(app) ?: return
+        val port = info.hosts.first().substringAfterLast(':').toIntOrNull() ?: ServiceFinder.DEFAULT_PORT
+        val found = ServiceFinder.find(port, info.fingerprint).firstOrNull()
+        nextFindAt = System.currentTimeMillis() + findPauseMs
+        findPauseMs = minOf(findPauseMs * 2, FIND_MAX_MS)
+        if (found == null || found.host in info.hosts) return
+        Log.i(TAG, "service found at a new address")
+        Conn.rememberHost(app, found.host)
+        client = null
+        backoff.reset()
+        nextTryAt = 0
+        diag("service_moved", JSONObject().put("host", found.host))
+        exec.execute { cycle(force = true) }
     }
 
     private fun heartbeat(c: ApiClient) {

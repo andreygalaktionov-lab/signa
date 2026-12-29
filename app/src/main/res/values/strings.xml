@@ -145,7 +145,7 @@
     <string name="pair_camera">Сканировать камерой</string>
     <string name="pair_not_qr">Это не QR подключения Signa. Откройте в панели «Устройства» → «Подключить ТСД».</string>
     <string name="pair_connecting_fmt">Подключение: %1$s…</string>
-    <string name="pair_offline">Служба не отвечает ни по одному адресу из QR. Проверьте Wi-Fi: ТСД и компьютер со службой должны быть в одной сети; порт 7443 открыт в брандмауэре.</string>
+    <string name="pair_offline">Служба не отвечает. Проверьте три вещи: компьютер включён; ТСД и компьютер подключены к одному роутеру; Wi-Fi не «гостевой».</string>
     <string name="pair_syncing">Подключено: %1$s. Загрузка пользователей и справочников…</string>
     <string name="pair_ready">Готово. Войдите по PIN.</string>
     <string name="pair_failed_fmt">Не подключено: %1$s</string>
@@ -252,4 +252,10 @@
     <string name="qty_cancelled">Скан не засчитан</string>
     <string name="qty_bad">Введите число от 1 до 9 999 999</string>
     <string name="qty_pack_fmt">1 упаковка = %1$d шт</string>
+    <string name="pair_manual">QR не сканируется? Ввести код</string>
+    <string name="pair_code_title">Код из панели</string>
+    <string name="pair_code_hint">Он написан под QR. Службу ТСД найдёт сам.</string>
+    <string name="pair_code_ok">Подключить</string>
+    <string name="pair_code_bad">В коде 10 знаков, например 7K2MX-94TQA</string>
+    <string name="pair_searching">Ищем службу в сети Wi-Fi…</string>
 </resources>

@@ -51,6 +51,7 @@ class ApiClient(
     private val readTimeoutMs: Int = 30_000,
 ) {
     private val hosts = hosts.toList()
+    private val fingerprint = fingerprint.lowercase().replace(":", "")
     private val tls: SSLSocketFactory = PinnedTls.socketFactory(fingerprint)
 
     /** Адрес, ответивший последним (с него начинается следующий запрос). */
@@ -59,9 +60,22 @@ class ApiClient(
 
     /** POST /api/v1/pair — без подписи. */
     fun pair(code: String, model: String, android: String, appVersion: String): JSONObject {
-        val body = JSONObject()
-            .put("code", code)
-            .put("public_key", java.util.Base64.getEncoder().encodeToString(key.publicKeySpki))
+        return pair(JSONObject().put("code", code), model, android, appVersion)
+    }
+
+    /** Подключение по коду без QR (ADR-0010): код не передаётся, служба в ответ доказывает, что тоже его знает. */
+    fun pairByProof(code: String, model: String, android: String, appVersion: String): JSONObject {
+        val pub = java.util.Base64.getEncoder().encodeToString(key.publicKeySpki)
+        val r = pair(JSONObject().put("proof", PairingCode.deviceProof(code, fingerprint, pub)), model, android, appVersion)
+        if (r.optString("proof") != PairingCode.serviceProof(code, fingerprint, pub)) {
+            deviceUuid = null
+            throw OfflineException("the service did not prove the code")
+        }
+        return r
+    }
+
+    private fun pair(body: JSONObject, model: String, android: String, appVersion: String): JSONObject {
+        body.put("public_key", java.util.Base64.getEncoder().encodeToString(key.publicKeySpki))
             .put("model", model).put("android", android).put("app_version", appVersion)
         val r = send("POST", "/api/v1/pair", body.toString().toByteArray(Charsets.UTF_8), sign = false) as JSONObject
         deviceUuid = r.getString("device_uuid")

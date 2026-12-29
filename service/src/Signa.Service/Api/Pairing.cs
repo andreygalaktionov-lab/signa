@@ -8,9 +8,9 @@ using Npgsql;
 
 namespace Signa.Service.Api;
 
-public sealed record PairRequest(string? Code, string? PublicKey, string? Model, string? Android, string? AppVersion);
+public sealed record PairRequest(string? Code, string? PublicKey, string? Model, string? Android, string? AppVersion, string? Proof = null);
 
-public sealed record PairResponse(Guid DeviceUuid, string Name, string ServerCertSha256, DateTimeOffset ServerTime);
+public sealed record PairResponse(Guid DeviceUuid, string Name, string ServerCertSha256, DateTimeOffset ServerTime, string? Proof = null);
 
 public sealed record PairingCode(string Code, DateTimeOffset ExpiresAt, string QrText, IReadOnlyList<string> Hosts);
 
@@ -59,20 +59,23 @@ public sealed class Pairing
         var who = ip ?? "?";
         if (_failures.TryGetValue(who, out var f) && f.Count >= MaxFailuresPerMinute && DateTime.UtcNow - f.Since < TimeSpan.FromMinutes(1))
             throw new ApiException(429, "too_many", "err.too_many");
-        if (string.IsNullOrWhiteSpace(req.Code)) throw ApiException.Validation("code", "code");
+        if (string.IsNullOrWhiteSpace(req.Code) && string.IsNullOrWhiteSpace(req.Proof)) throw ApiException.Validation("code", "code");
         byte[] key;
         try { key = Convert.FromBase64String(req.PublicKey ?? ""); }
         catch (FormatException) { throw ApiException.Validation("public_key", "public_key"); }
         if (!DeviceAuth.IsP256Spki(key)) throw ApiException.Validation("public_key", "public_key");
 
         await using var c = await ds.OpenConnectionAsync(ct);
+        var hash = string.IsNullOrWhiteSpace(req.Code) ? await FindByProofAsync(c, req, certSha256, ct) ?? throw Fail(who) : Hash(req.Code);
+        // Ответное доказательство: ТСД без QR ещё не знает, та ли это служба (ADR-0010).
+        var reply = string.IsNullOrWhiteSpace(req.Code) ? Proof("service", hash, certSha256, req.PublicKey!) : null;
         await using var tx = await c.BeginTransactionAsync(ct);
         await using var find = new NpgsqlCommand("""
             select p.id, p.used_at is not null, p.expires_at > now(), d.uuid, d.name, d.public_key
             from pairing_code p left join device d on d.id = p.device_id
             where p.code_hash = $1 for update of p
             """, c, tx);
-        find.Parameters.Add(new NpgsqlParameter { Value = Hash(req.Code) });
+        find.Parameters.Add(new NpgsqlParameter { Value = hash });
         long codeId;
         await using (var r = await find.ExecuteReaderAsync(ct))
         {
@@ -84,7 +87,7 @@ public sealed class Pairing
             {
                 // Ответ на первый pair потерялся, ТСД повторяет с тем же кодом и тем же ключом — то же устройство.
                 if (alive && !r.IsDBNull(3) && r.GetFieldValue<byte[]>(5).AsSpan().SequenceEqual(key))
-                    return new PairResponse(r.GetGuid(3), r.GetString(4), certSha256, DateTimeOffset.UtcNow);
+                    return new PairResponse(r.GetGuid(3), r.GetString(4), certSha256, DateTimeOffset.UtcNow, reply);
                 throw Fail(who);
             }
             if (!alive) throw Fail(who);
@@ -114,7 +117,22 @@ public sealed class Pairing
         }
         await tx.CommitAsync(ct);
         _failures.TryRemove(who, out _);
-        return new PairResponse(uuid, name, certSha256, DateTimeOffset.UtcNow);
+        return new PairResponse(uuid, name, certSha256, DateTimeOffset.UtcNow, reply);
+    }
+
+    /// <summary>HMAC-SHA256 от «кто, отпечаток сертификата, ключ ТСД» на хеше кода (ADR-0010, uz.signa.tsd.net.PairingCode).</summary>
+    public static string Proof(string who, string codeHash, string certSha256, string publicKey) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(codeHash), Encoding.UTF8.GetBytes($"{who}\n{certSha256}\n{publicKey}")));
+
+    private static async Task<string?> FindByProofAsync(NpgsqlConnection c, PairRequest req, string certSha256, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand("select code_hash from pairing_code where expires_at > now()", c);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        var given = Encoding.UTF8.GetBytes(req.Proof!);
+        while (await r.ReadAsync(ct))
+            if (CryptographicOperations.FixedTimeEquals(given, Encoding.UTF8.GetBytes(Proof("device", r.GetString(0), certSha256, req.PublicKey!))))
+                return r.GetString(0);
+        return null;
     }
 
     private ApiException Fail(string who)

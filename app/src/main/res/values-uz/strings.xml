@@ -131,7 +131,7 @@
     <string name="pair_camera">Kamera bilan skanerlash</string> <!-- TODO uz-review -->
     <string name="pair_not_qr">Bu Signa ulanish QR kodi emas. Panelda «Qurilmalar» → «TSDni ulash» ni oching.</string> <!-- TODO uz-review -->
     <string name="pair_connecting_fmt">Ulanmoqda: %1$s…</string> <!-- TODO uz-review -->
-    <string name="pair_offline">Xizmat QR dagi birorta manzilda javob bermayapti. Wi-Fi ni tekshiring: TSD va xizmat kompyuteri bitta tarmoqda boʻlishi kerak; 7443-port brandmauerda ochiq boʻlsin.</string> <!-- TODO uz-review -->
+    <string name="pair_offline">Xizmat javob bermayapti. Uch narsani tekshiring: kompyuter yoqilgan; TSD va kompyuter bitta routerga ulangan; Wi-Fi «mehmon» tarmogʻi emas.</string> <!-- TODO uz-review -->
     <string name="pair_syncing">Ulandi: %1$s. Foydalanuvchilar va maʼlumotnomalar yuklanmoqda…</string> <!-- TODO uz-review -->
     <string name="pair_ready">Tayyor. PIN bilan kiring.</string> <!-- TODO uz-review -->
     <string name="pair_failed_fmt">Ulanmadi: %1$s</string> <!-- TODO uz-review -->
@@ -237,4 +237,10 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="qty_cancelled">Skan hisobga olinmadi</string> <!-- TODO uz-review -->
     <string name="qty_bad">1 dan 9 999 999 gacha son kiriting</string> <!-- TODO uz-review -->
     <string name="qty_pack_fmt">1 qadoq = %1$d dona</string> <!-- TODO uz-review -->
+    <string name="pair_manual">QR skanerlanmayaptimi? Kodni kiriting</string> <!-- TODO uz-review -->
+    <string name="pair_code_title">Paneldagi kod</string> <!-- TODO uz-review -->
+    <string name="pair_code_hint">U QR kod ostida yozilgan. TSD xizmatni oʻzi topadi.</string> <!-- TODO uz-review -->
+    <string name="pair_code_ok">Ulash</string> <!-- TODO uz-review -->
+    <string name="pair_code_bad">Kodda 10 ta belgi bor, masalan 7K2MX-94TQA</string> <!-- TODO uz-review -->
+    <string name="pair_searching">Wi-Fi tarmogʻida xizmat qidirilmoqda…</string> <!-- TODO uz-review -->
 </resources>

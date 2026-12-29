@@ -130,7 +130,7 @@
     <string name="pair_camera">Scan with camera</string>
     <string name="pair_not_qr">This is not a Signa connection QR. Open Devices → Connect terminal in the panel.</string>
     <string name="pair_connecting_fmt">Connecting: %1$s…</string>
-    <string name="pair_offline">The service does not answer at any address from the QR. Check Wi-Fi: the terminal and the service PC must be on the same network; port 7443 must be open in the firewall.</string>
+    <string name="pair_offline">The service does not answer. Check three things: the PC is on; the terminal and the PC use the same router; the Wi-Fi is not a guest network.</string>
     <string name="pair_syncing">Connected: %1$s. Loading users and catalog…</string>
     <string name="pair_ready">Done. Sign in with your PIN.</string>
     <string name="pair_failed_fmt">Not connected: %1$s</string>
@@ -236,4 +236,10 @@ Items in catalog: %4$d</string>
     <string name="qty_cancelled">Scan not counted</string>
     <string name="qty_bad">Enter a number from 1 to 9,999,999</string>
     <string name="qty_pack_fmt">1 pack = %1$d pcs</string>
+    <string name="pair_manual">QR does not scan? Enter the code</string>
+    <string name="pair_code_title">Code from the panel</string>
+    <string name="pair_code_hint">It is written under the QR. The terminal will find the service itself.</string>
+    <string name="pair_code_ok">Connect</string>
+    <string name="pair_code_bad">The code has 10 characters, e.g. 7K2MX-94TQA</string>
+    <string name="pair_searching">Looking for the service on the Wi-Fi network…</string>
 </resources>

@@ -7,6 +7,8 @@ import uz.signa.tsd.net.SeqSource
 data class ConnInfo(val deviceUuid: String, val deviceName: String, val hosts: List<String>, val fingerprint: String)
 
 object Conn {
+    /** Каждый мёртвый адрес — это ожидание при обрыве, поэтому старые забываются. */
+    private const val MAX_HOSTS = 4
     private const val PREFS = "signa_conn"
     /** Номера запросов резервируются блоками: запись в настройки — раз в 1000 запросов, после перезапуска — с конца блока. */
     private const val SEQ_BLOCK = 1000L
@@ -33,7 +35,7 @@ object Conn {
     fun rememberHost(ctx: Context, host: String) {
         val i = info(ctx) ?: return
         if (i.hosts.first() == host) return
-        p(ctx).edit().putString("hosts", (listOf(host) + i.hosts.filter { it != host }).joinToString(",")).apply()
+        p(ctx).edit().putString("hosts", (listOf(host) + i.hosts.filter { it != host }).take(MAX_HOSTS).joinToString(",")).apply()
     }
 
     /** Отключение: устройство и адреса забываются; счётчик запросов — нет (он монотонен для приложения). */

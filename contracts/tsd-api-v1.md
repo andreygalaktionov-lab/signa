@@ -63,6 +63,7 @@ X-Signa-Sig:    base64(ECDSA_P256_SHA256( METHOD \n PATH?QUERY \n SEQ \n hex(sha
 | `GET /api/v1/app/version` | актуальная версия приложения `{ version_code, version_name, sha256, url }` — этап 5 |
 
 - `public_key` — SubjectPublicKeyInfo (DER) в base64 (`PublicKey.getEncoded()`), только P-256.
+- Без QR вместо `code` передаётся `proof`, в ответе — `proof` службы (ADR-0010); сам код в этом случае не передаётся.
 - Повтор `pair` с тем же кодом и тем же ключом, пока код не истёк, возвращает то же устройство.
 
 QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<код>&fp=<sha256 сертификата>`. Адресов может быть несколько (через запятую) — ТСД пробует по порядку. Код — 10 знаков Crockford base32, одноразовый, 10 минут; в панели он показан и текстом `XXXXX-XXXXX` для ручного ввода (ввод без учёта регистра, дефис и пробелы игнорируются, `O→0`, `I/L→1`).
