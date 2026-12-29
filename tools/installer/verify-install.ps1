@@ -94,8 +94,8 @@ Check 'pairing QR via localhost has LAN hosts' (($qr -ne '') -and ($qr -notmatch
 
 # 3. Пользователь -> обновление поверх -> пользователь на месте.
 $name = 'Verify ' + (Get-Random -Maximum 99999)
-try { Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/users/save -MaximumRedirection 0 -Headers @{ Origin = 'http://localhost:7080' } `
-    -Body @{ name = $name; role = 'picker'; pin = "$(Get-Random -Minimum 100000 -Maximum 999999)"; badge = ''; lang = 'ru'; active = '1' } | Out-Null } catch { }  # 302 на /users?saved=1
+$null = (Invoke-WebRequest -UseBasicParsing -WebSession $web -Method Post http://localhost:7080/users/save -Headers @{ Origin = 'http://localhost:7080' } `
+    -Body @{ name = $name; role = 'picker'; pin = "$(Get-Random -Minimum 100000 -Maximum 999999)"; badge = ''; lang = 'ru'; active = '1' })
 Check 'user created' ((Invoke-WebRequest -UseBasicParsing -WebSession $web http://localhost:7080/users).Content -match [regex]::Escape($name)) $name
 for ($i = 0; $i -lt 60 -and -not (Get-ChildItem "$env:ProgramData\Signa\backups\signa-*.dump" -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
 $copy = Get-ChildItem "$env:ProgramData\Signa\backups\signa-*.dump" | Sort-Object LastWriteTime | Select-Object -Last 1
