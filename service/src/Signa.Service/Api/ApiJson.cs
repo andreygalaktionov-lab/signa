@@ -39,6 +39,8 @@ public static class ApiJson
         }
     }
 
+    public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
+
     /// <summary>Количество — строкой («12.5»), без лишних нулей. При чтении принимается и строка, и число.</summary>
     private sealed class DecimalStringConverter : JsonConverter<decimal>
     {

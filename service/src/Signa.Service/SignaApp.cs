@@ -85,6 +85,7 @@ public static class SignaApp
         HealthService.Map(app);
         PanelEndpoints.Map(app, $"*:{options.PanelPort}");
         ApiEndpoints.Map(app, $"*:{options.ApiPort}");
+        ApiEndpoints.MapOneC(app, $"*:{options.ApiPort}");
 
         app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogInformation(
             "Signa {Version} started: panel http://localhost:{PanelPort}/, TSD API https://*:{ApiPort}/, data {DataRoot}",

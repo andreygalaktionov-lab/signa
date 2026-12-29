@@ -942,4 +942,49 @@
   <data name="bak.newer" xml:space="preserve">
     <value>Копия сделана более новой версией Signa. Сначала обновите Signa на этом компьютере. Данные не изменились.</value>
   </data>
+  <data name="onec.card" xml:space="preserve">
+    <value>Подключение 1С</value>
+  </data>
+  <data name="onec.hint" xml:space="preserve">
+    <value>1С сама обращается к Signa. Создайте ключ и введите его в расширении Signa в 1С вместе с адресом.</value>
+  </data>
+  <data name="onec.key.create" xml:space="preserve">
+    <value>Создать ключ</value>
+  </data>
+  <data name="onec.key.new" xml:space="preserve">
+    <value>Создать новый ключ</value>
+  </data>
+  <data name="onec.key.replace" xml:space="preserve">
+    <value>Новый ключ отключит прежний: его нужно будет сразу ввести в 1С.</value>
+  </data>
+  <data name="onec.key.ready" xml:space="preserve">
+    <value>Ключ создан. Скопируйте его сейчас: больше он показан не будет.</value>
+  </data>
+  <data name="onec.key" xml:space="preserve">
+    <value>Ключ</value>
+  </data>
+  <data name="onec.address" xml:space="preserve">
+    <value>Адрес</value>
+  </data>
+  <data name="onec.back" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="onec.waiting" xml:space="preserve">
+    <value>Ключ создан, но 1С ещё не обращалась.</value>
+  </data>
+  <data name="onec.last" xml:space="preserve">
+    <value>Последнее обращение 1С: {0}</value>
+  </data>
+  <data name="onec.pending" xml:space="preserve">
+    <value>Ждут отправки в 1С: {0}</value>
+  </data>
+  <data name="onec.errors" xml:space="preserve">
+    <value>1С не смогла принять: {0}. Откройте раздел «Задания».</value>
+  </data>
+  <data name="onec.task.error" xml:space="preserve">
+    <value>1С не смогла создать документ: {0}. Исправьте в 1С и нажмите там «Повторить».</value>
+  </data>
+  <data name="users.err.from_1c" xml:space="preserve">
+    <value>Этот кладовщик заведён в 1С. Измените его там, сюда он придёт сам.</value>
+  </data>
 </root>

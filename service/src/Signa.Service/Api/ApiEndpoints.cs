@@ -58,6 +58,26 @@ public static class ApiEndpoints
             Run(http, db, ds => DeviceApi.DiagnosticsAsync(ds, Dev(http), ApiJson.Read<DiagRequest>(Dev(http).Body), http.RequestAborted))));
     }
 
+    /// <summary>Обмен с 1С (contracts/onec-api-v1.md) — на том же порту, вход по ключу из панели.</summary>
+    public static void MapOneC(IEndpointRouteBuilder routes, string apiHost)
+    {
+        var g = routes.MapGroup("/api/1c/v1").RequireHost(apiHost);
+        // Ключ проверяется до чтения тела.
+        Task<IResult> Keyed(HttpContext http, Database db, Func<NpgsqlDataSource, Task<object>> handler) => Run(http, db, async ds =>
+        {
+            await OneCApi.AuthenticateAsync(http, ds);
+            return await handler(ds);
+        });
+        static async Task<T?> Body<T>(HttpContext http) => ApiJson.Read<T>(await DeviceAuth.ReadBodyAsync(http));
+
+        g.MapPost("/hello", (HttpContext http, Database db) => Keyed(http, db, async ds => await OneCApi.HelloAsync(ds, await Body<OneCHello>(http), http.RequestAborted)));
+        g.MapPost("/catalog", (HttpContext http, Database db) => Keyed(http, db, async ds => await OneCApi.CatalogAsync(ds, await Body<OneCCatalog>(http), http.RequestAborted)));
+        g.MapPost("/tasks", (HttpContext http, Database db) => Keyed(http, db, async ds => await OneCApi.TasksAsync(ds, await Body<OneCTasks>(http), http.RequestAborted)));
+        g.MapGet("/results", (HttpContext http, Database db, int? limit) => Keyed(http, db, ds => OneCApi.ResultsAsync(ds, limit, http.RequestAborted)));
+        g.MapGet("/results/{uuid:guid}", (HttpContext http, Database db, Guid uuid) => Keyed(http, db, ds => OneCApi.ResultAsync(ds, uuid, http.RequestAborted)));
+        g.MapPost("/results/{uuid:guid}", (HttpContext http, Database db, Guid uuid) => Keyed(http, db, async ds => await OneCApi.AckAsync(ds, uuid, await Body<OneCAck>(http), http.RequestAborted)));
+    }
+
     private static async Task<object> Wrap<T>(Task<T> t) => (await t)!;
 
     private static DeviceContext Dev(HttpContext http) => (DeviceContext)http.Items[DeviceKey]!;

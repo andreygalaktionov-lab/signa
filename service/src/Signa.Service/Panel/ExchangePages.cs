@@ -414,7 +414,8 @@ public static class ExchangePages
         await using var c = await ds.OpenConnectionAsync(ct);
         await using var b = new NpgsqlBatch(c);
         var h = new NpgsqlBatchCommand($$"""
-            select t.number, t.kind, t.doc_date, w.name, t.status, t.version, (t.settings->>'show_plan')::boolean, {{Signa.Service.Api.TaskApi.ShowPlanDefaultSql}}
+            select t.number, t.kind, t.doc_date, w.name, t.status, t.version, (t.settings->>'show_plan')::boolean, {{Signa.Service.Api.TaskApi.ShowPlanDefaultSql}},
+                   (select o.error_text from outbox o where o.task_id = t.id and o.state = 'error' limit 1)
             from task t left join warehouse w on w.id = t.warehouse_id where t.id = $1
             """);
         h.Parameters.Add(new NpgsqlParameter { Value = id });
@@ -453,6 +454,7 @@ public static class ExchangePages
         if (!r.IsDBNull(2)) sb.Append(" · ").Append(r.GetFieldValue<DateOnly>(2).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
         if (!r.IsDBNull(3)) sb.Append(" · ").Append(E(r.GetString(3)));
         sb.Append(" · ").Append(E(ExchangeText.Get("status." + r.GetString(4), lang))).Append("</p>");
+        if (!r.IsDBNull(8)) sb.Append(Notice(PanelText.Format("onec.task.error", lang, r.GetString(8)), true));
         if (kind == "inventory")
         {
             bool? own = r.IsDBNull(6) ? null : r.GetBoolean(6);

@@ -68,6 +68,7 @@ public static class PanelEndpoints
         SetupPage.Map(g);
         AuthPages.Map(g);
         BackupPages.Map(g);
+        OneCPages.Map(g);
         g.MapGet("/", async (HttpContext http, HealthService health, Signa.Service.Hosting.Database db, SignaOptions options, Signa.Service.Hosting.Backups backups) =>
         {
             var lang = ResolveLanguage(http, options);

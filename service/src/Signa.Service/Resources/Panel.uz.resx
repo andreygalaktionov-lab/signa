@@ -1188,4 +1188,49 @@
   <data name="bak.newer" xml:space="preserve">
     <value>Nusxa Signaning yangiroq versiyasida olingan. Avval shu kompyuterdagi Signani yangilang. Maʼlumotlar oʻzgarmadi.</value>
   </data>
+  <data name="onec.card" xml:space="preserve">
+    <value>1C ulanishi</value>
+  </data>
+  <data name="onec.hint" xml:space="preserve">
+    <value>1C Signaga oʻzi murojaat qiladi. Kalit yarating va uni manzil bilan birga 1C dagi Signa kengaytmasiga kiriting.</value>
+  </data>
+  <data name="onec.key.create" xml:space="preserve">
+    <value>Kalit yaratish</value>
+  </data>
+  <data name="onec.key.new" xml:space="preserve">
+    <value>Yangi kalit yaratish</value>
+  </data>
+  <data name="onec.key.replace" xml:space="preserve">
+    <value>Yangi kalit eskisini oʻchiradi: uni darhol 1C ga kiritish kerak boʻladi.</value>
+  </data>
+  <data name="onec.key.ready" xml:space="preserve">
+    <value>Kalit yaratildi. Uni hozir nusxalab oling: u boshqa koʻrsatilmaydi.</value>
+  </data>
+  <data name="onec.key" xml:space="preserve">
+    <value>Kalit</value>
+  </data>
+  <data name="onec.address" xml:space="preserve">
+    <value>Manzil</value>
+  </data>
+  <data name="onec.back" xml:space="preserve">
+    <value>Tayyor</value>
+  </data>
+  <data name="onec.waiting" xml:space="preserve">
+    <value>Kalit yaratilgan, lekin 1C hali murojaat qilmagan.</value>
+  </data>
+  <data name="onec.last" xml:space="preserve">
+    <value>1C oxirgi murojaati: {0}</value>
+  </data>
+  <data name="onec.pending" xml:space="preserve">
+    <value>1C ga yuborishni kutmoqda: {0}</value>
+  </data>
+  <data name="onec.errors" xml:space="preserve">
+    <value>1C qabul qila olmadi: {0}. “Topshiriqlar” boʻlimini oching.</value>
+  </data>
+  <data name="onec.task.error" xml:space="preserve">
+    <value>1C hujjat yarata olmadi: {0}. 1C da tuzating va oʻsha yerda “Takrorlash”ni bosing.</value>
+  </data>
+  <data name="users.err.from_1c" xml:space="preserve">
+    <value>Bu omborchi 1C da kiritilgan. Uni oʻsha yerda oʻzgartiring, bu yerga oʻzi keladi.</value>
+  </data>
 </root>

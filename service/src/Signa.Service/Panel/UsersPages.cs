@@ -81,7 +81,7 @@ public static class UsersPages
                     return Results.Redirect("/users?conflict=1", permanent: false, preserveMethod: false);
             }
             await using (var cmd = new NpgsqlCommand("""
-                with u as (update app_user set active = $2, updated_at = now() where id = $1 and not deleted and active <> $2 returning id)
+                with u as (update app_user set active = $2, updated_at = now() where id = $1 and not deleted and active <> $2 and ext_id is null returning id)
                 insert into audit_log (actor, action, details) select 'panel', $3, jsonb_build_object('user', u.id) from u
                 """, c, tx))
             {
@@ -103,11 +103,12 @@ public static class UsersPages
         bool hasPin = false, hasBadge = false;
         if (f.Id is { } existing)
         {
-            await using var q = new NpgsqlCommand("select pin_hash is not null, badge_hash is not null from app_user where id = $1 and not deleted for update", c, tx);
+            await using var q = new NpgsqlCommand("select pin_hash is not null, badge_hash is not null, ext_id is not null from app_user where id = $1 and not deleted for update", c, tx);
             q.Parameters.Add(new NpgsqlParameter { Value = existing });
             await using var r = await q.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) return ("users.not_found", false, false);
             (hasPin, hasBadge) = (r.GetBoolean(0), r.GetBoolean(1));
+            if (r.GetBoolean(2)) return ("users.err.from_1c", hasPin, hasBadge); // ведёт 1С: следующий обмен вернул бы всё назад
         }
         if (f.Name.Length == 0) return ("users.err.name", hasPin, hasBadge);
         if (f.Name.Length > MaxName) return ("users.err.name_long", hasPin, hasBadge);
@@ -118,7 +119,7 @@ public static class UsersPages
         if (f.Badge.Length > 64) return ("users.err.badge", hasPin, hasBadge);
 
         // Сериализация правок пользователей: проверка уникальности PIN и запись — без гонки двух вкладок панели.
-        await using (var lk = new NpgsqlCommand("select pg_advisory_xact_lock(hashtext('signa.app_user'))", c, tx)) await lk.ExecuteNonQueryAsync(ct);
+        await LockAsync(c, tx, ct);
         if (f.Active && f.Pin.Length > 0 && await PinTakenAsync(c, tx, f.Pin, f.Id, ct)) return ("users.err.pin_taken", hasPin, hasBadge);
         var badgeHash = f.Badge.Length > 0 ? PinHash.BadgeHash(f.Badge) : null;
         if (f.Active && badgeHash != null && await BadgeTakenAsync(c, tx, badgeHash, f.Id, ct)) return ("users.err.badge_taken", hasPin, hasBadge);
@@ -153,8 +154,14 @@ public static class UsersPages
         return (null, hasPin, hasBadge);
     }
 
+    internal static async Task LockAsync(NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct)
+    {
+        await using var lk = new NpgsqlCommand("select pg_advisory_xact_lock(hashtext('signa.app_user'))", c, tx);
+        await lk.ExecuteNonQueryAsync(ct);
+    }
+
     /// <summary>PIN совпадает с PIN другого действующего пользователя: PBKDF2 у каждого (их единицы, проверка — в панели, не на ТСД).</summary>
-    private static async Task<bool> PinTakenAsync(NpgsqlConnection c, NpgsqlTransaction tx, string pin, long? except, CancellationToken ct)
+    internal static async Task<bool> PinTakenAsync(NpgsqlConnection c, NpgsqlTransaction tx, string pin, long? except, CancellationToken ct)
     {
         foreach (var h in await OtherHashesAsync(c, tx, except, ct))
             if (PinHash.Verify(pin, h)) return true;

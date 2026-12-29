@@ -942,4 +942,49 @@
   <data name="bak.newer" xml:space="preserve">
     <value>The backup was made by a newer Signa version. Update Signa on this computer first. The data has not changed.</value>
   </data>
+  <data name="onec.card" xml:space="preserve">
+    <value>1C connection</value>
+  </data>
+  <data name="onec.hint" xml:space="preserve">
+    <value>1C contacts Signa by itself. Create a key and enter it with the address in the Signa extension in 1C.</value>
+  </data>
+  <data name="onec.key.create" xml:space="preserve">
+    <value>Create a key</value>
+  </data>
+  <data name="onec.key.new" xml:space="preserve">
+    <value>Create a new key</value>
+  </data>
+  <data name="onec.key.replace" xml:space="preserve">
+    <value>A new key turns the old one off: enter it in 1C right away.</value>
+  </data>
+  <data name="onec.key.ready" xml:space="preserve">
+    <value>The key is ready. Copy it now: it will not be shown again.</value>
+  </data>
+  <data name="onec.key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="onec.address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="onec.back" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="onec.waiting" xml:space="preserve">
+    <value>The key exists, but 1C has not connected yet.</value>
+  </data>
+  <data name="onec.last" xml:space="preserve">
+    <value>Last contact from 1C: {0}</value>
+  </data>
+  <data name="onec.pending" xml:space="preserve">
+    <value>Waiting for 1C: {0}</value>
+  </data>
+  <data name="onec.errors" xml:space="preserve">
+    <value>1C could not accept: {0}. Open “Tasks”.</value>
+  </data>
+  <data name="onec.task.error" xml:space="preserve">
+    <value>1C could not create the document: {0}. Fix it in 1C and press “Retry” there.</value>
+  </data>
+  <data name="users.err.from_1c" xml:space="preserve">
+    <value>This worker comes from 1C. Change them there and the update will arrive here.</value>
+  </data>
 </root>

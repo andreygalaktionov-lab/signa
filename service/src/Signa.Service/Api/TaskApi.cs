@@ -151,7 +151,7 @@ public static class TaskApi
         return new { uuid, status };
     }
 
-    /// <summary>Завершить: идемпотентно по uuid запроса. Результат — в outbox (target excel; позже — 1С).</summary>
+    /// <summary>Завершить: идемпотентно по uuid запроса. Результат — в outbox: задание из 1С забирает 1С (OneCApi), остальные — выгрузка в Excel.</summary>
     public static async Task<FinishResponse> FinishAsync(NpgsqlDataSource ds, DeviceContext dev, Guid uuid, FinishRequest? req, CancellationToken ct)
     {
         if (req == null || req.Uuid == Guid.Empty) throw ApiException.Validation("uuid", "uuid");
@@ -181,12 +181,12 @@ public static class TaskApi
             await using var f = new NpgsqlCommand("""
                 with t as (
                     update task set status = 'finished', finished_at = now(), finish_uuid = $2, finished_device_id = $3 where id = $1
-                    returning id, uuid, kind, number),
+                    returning id, uuid, kind, number, source),
                 x as (update task_executor set released_at = now() where task_id = $1 and released_at is null),
                 l as (update task_line set confirmed_at = now(), confirmed_user_id = (select id from app_user where uuid = $4)
                       where task_id = $1 and id = any($5))
                 insert into outbox (uuid, task_id, target, payload)
-                select $2, t.id, 'excel', jsonb_build_object('task', t.uuid, 'kind', t.kind, 'number', t.number, 'device', $3::bigint) from t
+                select $2, t.id, case when t.source = '1c' then '1c' else 'excel' end, jsonb_build_object('task', t.uuid, 'kind', t.kind, 'number', t.number, 'device', $3::bigint) from t
                 on conflict (uuid) do nothing
                 """, c, tx);
             f.Parameters.Add(new NpgsqlParameter { Value = id });

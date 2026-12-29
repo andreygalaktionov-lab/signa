@@ -242,7 +242,7 @@ public static class DevicesPages
         var showPlan = await ShowPlanDefaultAsync(ds, ct);
         Dictionary<string, OpSettings> ops;
         await using (var c = await ds.OpenConnectionAsync(ct)) ops = await OpSettings.LoadAllAsync(c, null, ct);
-        return RenderSettings(lang, notice, showPlan, ops);
+        return RenderSettings(lang, notice, showPlan, ops) + await OneCPages.SettingsCardAsync(ds, lang, ct);
     }
 
     private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops)
