@@ -78,7 +78,7 @@ public static class ExchangePages
                 var file = Importer(ds, o).Find(form["f"]);
                 if (file == null) return Notice(PanelText.Get("xl.not_found", opts.Lang), true);
                 var report = await Importer(ds, o).CommitAsync(kind, file, opts, http.RequestAborted);
-                return RenderReport(report, opts, committed: true);
+                return RenderReport(report, opts, committed: true) + $"<p><a class=\"btn ghost\" href=\"/setup\">{E(PanelText.Get("setup.back", opts.Lang))}</a></p>";
             });
         });
 

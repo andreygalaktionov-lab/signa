@@ -22,10 +22,6 @@
     <value>Qurilmalar</value>
     <comment>TODO uz-review</comment>
   </data>
-  <data name="nav.app" xml:space="preserve">
-    <value>TSD ilovasi</value>
-    <comment>TODO uz-review</comment>
-  </data>
   <data name="nav.users" xml:space="preserve">
     <value>Foydalanuvchilar</value>
     <comment>TODO uz-review</comment>
@@ -38,24 +34,8 @@
     <value>Almashinuv</value>
     <comment>TODO uz-review</comment>
   </data>
-  <data name="nav.catalog" xml:space="preserve">
-    <value>Maʼlumotnomalar</value>
-    <comment>TODO uz-review</comment>
-  </data>
   <data name="nav.settings" xml:space="preserve">
     <value>TSD sozlamalari</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="nav.maintenance" xml:space="preserve">
-    <value>Texnik xizmat</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="nav.license" xml:space="preserve">
-    <value>Litsenziya</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="nav.help" xml:space="preserve">
-    <value>Yordam</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.home" xml:space="preserve">
@@ -63,15 +43,11 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.setup" xml:space="preserve">
-    <value>Joriy etish roʻyxati: litsenziya, maʼlumotnomalar, ombor, foydalanuvchi, birinchi TSD, birinchi topshiriq.</value>
+    <value>Oʻrnatishdan birinchi skangacha besh qadam.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.devices" xml:space="preserve">
     <value>Ulangan TSDlar, band litsenziyalar, QR-kod orqali ulash, almashtirish va oʻchirish.</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="desc.app" xml:space="preserve">
-    <value>TSD ilovasini QR-kod orqali yuklab olish, versiyalar, oʻrnatish boʻyicha yoʻriqnoma.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.users" xml:space="preserve">
@@ -86,24 +62,8 @@
     <value>Tovarlar va topshiriqlarni Exceldan yuklash, shablonlar, yigʻilgan shtrixkodlarni eksport qilish. 1C bilan almashinuv 1C kengaytmasi bilan birga paydo boʻladi.</value>
     <comment>TODO uz-review</comment>
   </data>
-  <data name="desc.catalog" xml:space="preserve">
-    <value>Maʼlumotnomalar nusxasida tovarni nomi, artikuli yoki shtrix-kodi boʻyicha qidirish.</value>
-    <comment>TODO uz-review</comment>
-  </data>
   <data name="desc.settings" xml:space="preserve">
     <value>Darajalar boʻyicha TSD sozlamalari va skaner modellari.</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="desc.maintenance" xml:space="preserve">
-    <value>Zaxira nusxa, xizmatni yangilash, tarmoq, jurnal va qoʻllab-quvvatlash uchun paket.</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="desc.license" xml:space="preserve">
-    <value>Mijoz, TSDlar soni, oʻrnatish IDsi, litsenziya faylini yuklash.</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="desc.help" xml:space="preserve">
-    <value>Yoʻriqnomalar, koʻp uchraydigan xatolar, qoʻllab-quvvatlash kontaktlari.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="lang.label" xml:space="preserve">
@@ -120,10 +80,6 @@
   </data>
   <data name="lang.en" xml:space="preserve">
     <value>English</value>
-    <comment>TODO uz-review</comment>
-  </data>
-  <data name="placeholder" xml:space="preserve">
-    <value>Boʻlim ishlab chiqilmoqda.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="home.question" xml:space="preserve">
@@ -944,6 +900,94 @@
   </data>
   <data name="dev.app.missing" xml:space="preserve">
     <value>TSD ilovasi fayli xizmat papkasida topilmadi (app\signa-tsd.apk). Signa oʻrnatuvchisini qayta ishga tushiring — u faylni tiklaydi, maʼlumotlar saqlanadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.done" xml:space="preserve">
+    <value>Tayyor: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.ok" xml:space="preserve">
+    <value>Tayyor</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.back" xml:space="preserve">
+    <value>Birinchi qadamlarga</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.unfinished" xml:space="preserve">
+    <value>Ozgina qoldi: birinchi qadamlarni bajaring va skanlashni boshlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="dev.pair.done" xml:space="preserve">
+    <value>TSD ulandi — davom etish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.items.title" xml:space="preserve">
+    <value>Tovarlarni Exceldan yuklang</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.items.hint" xml:space="preserve">
+    <value>Kod, nomi va shtrix-kod kerak. Tovarlar barcha TSDlarda oʻzi paydo boʻladi. Fayl boʻlmasa, bu qadamni oʻtkazib yuboring: shtrix-kodlarni tovarlarsiz ham yigʻish mumkin.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.items.template" xml:space="preserve">
+    <value>Namunani yuklab olish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.user.title" xml:space="preserve">
+    <value>Omborchini qoʻshing</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.user.hint" xml:space="preserve">
+    <value>U TSDga shu PIN bilan kiradi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.user.name" xml:space="preserve">
+    <value>Ismi</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.user.pin" xml:space="preserve">
+    <value>PIN, 4–6 ta raqam</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.user.save" xml:space="preserve">
+    <value>Qoʻshish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.app.title" xml:space="preserve">
+    <value>Ilovani TSDga oʻrnating</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.app.hint" xml:space="preserve">
+    <value>TSD shu kompyuter bilan bitta Wi-Fi tarmogʻida boʻlishi kerak. TSDda kamera yoki brauzerni oching, QR-kodni skanlang, faylni yuklab oling va «Oʻrnatish»ni bosing. Android soʻrasa, shu manbadan oʻrnatishga ruxsat bering.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.pair.title" xml:space="preserve">
+    <value>TSDni ulang</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.pair.hint" xml:space="preserve">
+    <value>TSDda Signa ilovasini oching, quyidagi tugmani bosing va ekrandagi QR-kodni skanlang.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.pair.button" xml:space="preserve">
+    <value>Ulash uchun QR-kodni koʻrsatish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.work.title" xml:space="preserve">
+    <value>Ishni boshlang</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.work.hint" xml:space="preserve">
+    <value>TSDda PIN kiriting va shtrix-kod yigʻishni tanlang — skanlash mumkin. Inventarizatsiya uchun avval topshiriqni Exceldan yuklang. Natija «Topshiriqlar» boʻlimidan yuklab olinadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.work.task" xml:space="preserve">
+    <value>Inventarizatsiyani yuklash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="setup.work.result" xml:space="preserve">
+    <value>Natijalarni koʻrish</value>
     <comment>TODO uz-review</comment>
   </data>
 </root>

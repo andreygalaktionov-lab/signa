@@ -47,6 +47,8 @@ class LoginActivity : BaseActivity() {
         setupKeypad()
         renderDots(false)
         setupServer()
+        // Не подключён — сразу экран «отсканируйте QR из панели»; «Назад» оставляет демо-режим.
+        if (!paired && savedInstanceState == null) startActivity(Intent(this, PairActivity::class.java))
     }
 
     private fun setupServer() {

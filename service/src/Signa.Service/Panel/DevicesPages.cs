@@ -218,7 +218,7 @@ public static class DevicesPages
         sb.Append("<details class=\"small\"><summary>").Append(T("dev.pair.text")).Append("</summary><code class=\"fp\">")
           .Append(E(code.QrText)).Append("</code></details>");
         sb.Append("<p class=\"small\">").Append(T("status.cert")).Append(": <code class=\"fp\">").Append(E(CertificateStore.Pretty(certSha256)))
-          .Append("</code></p><p><a class=\"btn ghost\" href=\"/devices\">").Append(T("dev.back")).Append("</a></p>");
+          .Append("</code></p><p><a class=\"btn\" href=\"/setup\">").Append(T("dev.pair.done")).Append("</a> <a class=\"btn ghost\" href=\"/devices\">").Append(T("dev.back")).Append("</a></p>");
         return sb.ToString();
     }
 

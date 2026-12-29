@@ -439,6 +439,29 @@ public sealed class TsdApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     // ------------------------------------------------------------------ сбор ШК
 
     [Fact]
+    public async Task First_steps_page_leads_from_user_to_paired_device()
+    {
+        async Task<string> Page(string p) => await f.Panel.GetStringAsync(f.PanelUrl(p));
+        var name = "Шаг " + Guid.NewGuid().ToString("N")[..6];
+        var req = new HttpRequestMessage(HttpMethod.Post, f.PanelUrl("/users/save"))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["next"] = "setup", ["name"] = name, ["role"] = "picker", ["lang"] = "ru", ["active"] = "1", ["pin"] = Random.Shared.Next(100_000, 999_999).ToString(),
+            }),
+        };
+        req.Headers.Add("Origin", f.PanelUrl(""));
+        var saved = await f.Panel.SendAsync(req);
+        Assert.Equal("/setup", saved.Headers.Location?.ToString());
+        using var emu = await f.PairedAsync();
+        var html = await Page("/setup");
+        Assert.Equal(5, html.Split("<details class=\"step").Length - 1);
+        Assert.True(html.Split("class=\"step done\"").Length - 1 >= 3); // кладовщик, приложение, подключение
+        Assert.DoesNotContain("setup.", html); // все тексты есть в словаре
+        Assert.DoesNotContain("class=\"btn\" href=\"/setup\"", await Page("/")); // готово — «Главная» не напоминает
+    }
+
+    [Fact]
     public async Task Collection_document_lookup_search_and_bind()
     {
         var s = await f.SeedAsync();

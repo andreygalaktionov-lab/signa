@@ -18,9 +18,6 @@
   <data name="nav.devices" xml:space="preserve">
     <value>Devices</value>
   </data>
-  <data name="nav.app" xml:space="preserve">
-    <value>Terminal app</value>
-  </data>
   <data name="nav.users" xml:space="preserve">
     <value>Users</value>
   </data>
@@ -30,32 +27,17 @@
   <data name="nav.exchange" xml:space="preserve">
     <value>Exchange</value>
   </data>
-  <data name="nav.catalog" xml:space="preserve">
-    <value>Catalogs</value>
-  </data>
   <data name="nav.settings" xml:space="preserve">
     <value>Terminal settings</value>
-  </data>
-  <data name="nav.maintenance" xml:space="preserve">
-    <value>Maintenance</value>
-  </data>
-  <data name="nav.license" xml:space="preserve">
-    <value>License</value>
-  </data>
-  <data name="nav.help" xml:space="preserve">
-    <value>Help</value>
   </data>
   <data name="desc.home" xml:space="preserve">
     <value>Status of the service, database, exchange, disk and backup; what needs to be done.</value>
   </data>
   <data name="desc.setup" xml:space="preserve">
-    <value>Rollout checklist: license, catalogs, warehouse, user, first terminal, first task.</value>
+    <value>Five steps from installation to the first scan.</value>
   </data>
   <data name="desc.devices" xml:space="preserve">
     <value>Connected terminals, license slots, QR pairing, replacing and disabling.</value>
-  </data>
-  <data name="desc.app" xml:space="preserve">
-    <value>Download the terminal app by QR code, versions, installation guide.</value>
   </data>
   <data name="desc.users" xml:space="preserve">
     <value>Operators and administrators: role, PIN, language, badges.</value>
@@ -66,20 +48,8 @@
   <data name="desc.exchange" xml:space="preserve">
     <value>Loading items and tasks from Excel, templates, export of collected barcodes. 1C exchange comes with the 1C extension.</value>
   </data>
-  <data name="desc.catalog" xml:space="preserve">
-    <value>Search items by name, article or barcode in the catalog copy.</value>
-  </data>
   <data name="desc.settings" xml:space="preserve">
     <value>Terminal settings by level and scanner models.</value>
-  </data>
-  <data name="desc.maintenance" xml:space="preserve">
-    <value>Backup, service update, network, log and support package.</value>
-  </data>
-  <data name="desc.license" xml:space="preserve">
-    <value>Customer, number of terminals, installation ID, license file upload.</value>
-  </data>
-  <data name="desc.help" xml:space="preserve">
-    <value>Guides, common errors, support contacts.</value>
   </data>
   <data name="lang.label" xml:space="preserve">
     <value>Language</value>
@@ -92,9 +62,6 @@
   </data>
   <data name="lang.en" xml:space="preserve">
     <value>English</value>
-  </data>
-  <data name="placeholder" xml:space="preserve">
-    <value>This section is under construction.</value>
   </data>
   <data name="home.question" xml:space="preserve">
     <value>Is everything working</value>
@@ -710,5 +677,71 @@
   </data>
   <data name="dev.app.missing" xml:space="preserve">
     <value>The TSD app file was not found in the service folder (app\signa-tsd.apk). Run the Signa setup again: it restores the file, data is kept.</value>
+  </data>
+  <data name="setup.done" xml:space="preserve">
+    <value>Done: {0}</value>
+  </data>
+  <data name="setup.ok" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="setup.back" xml:space="preserve">
+    <value>Back to first steps</value>
+  </data>
+  <data name="setup.unfinished" xml:space="preserve">
+    <value>Almost there: finish the first steps and start scanning.</value>
+  </data>
+  <data name="dev.pair.done" xml:space="preserve">
+    <value>Terminal connected — next</value>
+  </data>
+  <data name="setup.items.title" xml:space="preserve">
+    <value>Load items from Excel</value>
+  </data>
+  <data name="setup.items.hint" xml:space="preserve">
+    <value>Code, name and barcode are needed. Items appear on all terminals by themselves. No file? Skip this step: barcodes can be collected without items.</value>
+  </data>
+  <data name="setup.items.template" xml:space="preserve">
+    <value>Download a sample</value>
+  </data>
+  <data name="setup.user.title" xml:space="preserve">
+    <value>Add a warehouse worker</value>
+  </data>
+  <data name="setup.user.hint" xml:space="preserve">
+    <value>The worker signs in on the terminal with this PIN.</value>
+  </data>
+  <data name="setup.user.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="setup.user.pin" xml:space="preserve">
+    <value>PIN, 4–6 digits</value>
+  </data>
+  <data name="setup.user.save" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="setup.app.title" xml:space="preserve">
+    <value>Install the app on the terminal</value>
+  </data>
+  <data name="setup.app.hint" xml:space="preserve">
+    <value>The terminal must be on the same Wi-Fi as this computer. Open the camera or browser on the terminal, scan the QR, download the file and tap Install. If Android asks, allow installs from this source.</value>
+  </data>
+  <data name="setup.pair.title" xml:space="preserve">
+    <value>Connect the terminal</value>
+  </data>
+  <data name="setup.pair.hint" xml:space="preserve">
+    <value>Open Signa on the terminal, press the button below and scan the QR on the screen.</value>
+  </data>
+  <data name="setup.pair.button" xml:space="preserve">
+    <value>Show the connection QR</value>
+  </data>
+  <data name="setup.work.title" xml:space="preserve">
+    <value>Start working</value>
+  </data>
+  <data name="setup.work.hint" xml:space="preserve">
+    <value>Enter the PIN on the terminal and choose barcode collection, then scan. For a stock count, load a task from Excel first. Download results in Tasks.</value>
+  </data>
+  <data name="setup.work.task" xml:space="preserve">
+    <value>Load a stock count</value>
+  </data>
+  <data name="setup.work.result" xml:space="preserve">
+    <value>See results</value>
   </data>
 </root>

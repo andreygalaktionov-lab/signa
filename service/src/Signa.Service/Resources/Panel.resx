@@ -18,9 +18,6 @@
   <data name="nav.devices" xml:space="preserve">
     <value>Устройства</value>
   </data>
-  <data name="nav.app" xml:space="preserve">
-    <value>Приложение ТСД</value>
-  </data>
   <data name="nav.users" xml:space="preserve">
     <value>Пользователи</value>
   </data>
@@ -30,32 +27,17 @@
   <data name="nav.exchange" xml:space="preserve">
     <value>Обмен</value>
   </data>
-  <data name="nav.catalog" xml:space="preserve">
-    <value>Справочники</value>
-  </data>
   <data name="nav.settings" xml:space="preserve">
     <value>Настройки ТСД</value>
-  </data>
-  <data name="nav.maintenance" xml:space="preserve">
-    <value>Обслуживание</value>
-  </data>
-  <data name="nav.license" xml:space="preserve">
-    <value>Лицензия</value>
-  </data>
-  <data name="nav.help" xml:space="preserve">
-    <value>Справка</value>
   </data>
   <data name="desc.home" xml:space="preserve">
     <value>Состояние службы, базы, обмена, диска и бэкапа; что нужно сделать.</value>
   </data>
   <data name="desc.setup" xml:space="preserve">
-    <value>Чек-лист внедрения: лицензия, справочники, склад, пользователь, первое ТСД, первое задание.</value>
+    <value>Пять шагов от установки до первого скана.</value>
   </data>
   <data name="desc.devices" xml:space="preserve">
     <value>Подключённые ТСД, занятые лицензии, подключение по QR-коду, замена и отключение.</value>
-  </data>
-  <data name="desc.app" xml:space="preserve">
-    <value>Скачивание приложения ТСД по QR-коду, версии, инструкция по установке.</value>
   </data>
   <data name="desc.users" xml:space="preserve">
     <value>Кладовщики и администраторы: роль, PIN, язык, бейджи.</value>
@@ -66,20 +48,8 @@
   <data name="desc.exchange" xml:space="preserve">
     <value>Загрузка товаров и заданий из Excel, шаблоны, выгрузка собранных штрихкодов. Обмен с 1С появится вместе с расширением 1С.</value>
   </data>
-  <data name="desc.catalog" xml:space="preserve">
-    <value>Поиск товара по названию, артикулу или штрихкоду в копии справочников.</value>
-  </data>
   <data name="desc.settings" xml:space="preserve">
     <value>Настройки ТСД по уровням и модели сканеров.</value>
-  </data>
-  <data name="desc.maintenance" xml:space="preserve">
-    <value>Бэкап, обновление службы, сеть, журнал и пакет для поддержки.</value>
-  </data>
-  <data name="desc.license" xml:space="preserve">
-    <value>Клиент, число ТСД, ID установки, загрузка файла лицензии.</value>
-  </data>
-  <data name="desc.help" xml:space="preserve">
-    <value>Инструкции, частые ошибки, контакты поддержки.</value>
   </data>
   <data name="lang.label" xml:space="preserve">
     <value>Язык</value>
@@ -92,9 +62,6 @@
   </data>
   <data name="lang.en" xml:space="preserve">
     <value>English</value>
-  </data>
-  <data name="placeholder" xml:space="preserve">
-    <value>Раздел в разработке.</value>
   </data>
   <data name="home.question" xml:space="preserve">
     <value>Всё ли работает</value>
@@ -710,5 +677,71 @@
   </data>
   <data name="dev.app.missing" xml:space="preserve">
     <value>Файл приложения для ТСД не найден в папке службы (app\signa-tsd.apk). Запустите установщик Signa ещё раз — он вернёт файл, данные не пострадают.</value>
+  </data>
+  <data name="setup.done" xml:space="preserve">
+    <value>Готово: {0}</value>
+  </data>
+  <data name="setup.ok" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="setup.back" xml:space="preserve">
+    <value>К первым шагам</value>
+  </data>
+  <data name="setup.unfinished" xml:space="preserve">
+    <value>Осталось немного: пройдите первые шаги, и можно сканировать.</value>
+  </data>
+  <data name="dev.pair.done" xml:space="preserve">
+    <value>ТСД подключился — дальше</value>
+  </data>
+  <data name="setup.items.title" xml:space="preserve">
+    <value>Загрузите товары из Excel</value>
+  </data>
+  <data name="setup.items.hint" xml:space="preserve">
+    <value>Нужны код, наименование и штрихкод. Товары сами появятся на всех ТСД. Нет файла — пропустите шаг: собирать штрихкоды можно и без товаров.</value>
+  </data>
+  <data name="setup.items.template" xml:space="preserve">
+    <value>Скачать образец</value>
+  </data>
+  <data name="setup.user.title" xml:space="preserve">
+    <value>Добавьте кладовщика</value>
+  </data>
+  <data name="setup.user.hint" xml:space="preserve">
+    <value>По этому PIN он войдёт на ТСД.</value>
+  </data>
+  <data name="setup.user.name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="setup.user.pin" xml:space="preserve">
+    <value>PIN, 4–6 цифр</value>
+  </data>
+  <data name="setup.user.save" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="setup.app.title" xml:space="preserve">
+    <value>Установите приложение на ТСД</value>
+  </data>
+  <data name="setup.app.hint" xml:space="preserve">
+    <value>ТСД должен быть в той же сети Wi-Fi, что и этот компьютер. Откройте на ТСД камеру или браузер, отсканируйте QR, скачайте файл и нажмите «Установить». Если Android спросит, разрешите установку из этого источника.</value>
+  </data>
+  <data name="setup.pair.title" xml:space="preserve">
+    <value>Подключите ТСД</value>
+  </data>
+  <data name="setup.pair.hint" xml:space="preserve">
+    <value>Откройте Signa на ТСД, нажмите кнопку ниже и отсканируйте QR с экрана.</value>
+  </data>
+  <data name="setup.pair.button" xml:space="preserve">
+    <value>Показать QR для подключения</value>
+  </data>
+  <data name="setup.work.title" xml:space="preserve">
+    <value>Начните работу</value>
+  </data>
+  <data name="setup.work.hint" xml:space="preserve">
+    <value>На ТСД введите PIN и выберите «Сбор штрихкодов» — можно сканировать. Для инвентаризации сначала загрузите задание из Excel. Результат скачивается в разделе «Задания».</value>
+  </data>
+  <data name="setup.work.task" xml:space="preserve">
+    <value>Загрузить инвентаризацию</value>
+  </data>
+  <data name="setup.work.result" xml:space="preserve">
+    <value>Посмотреть результаты</value>
   </data>
 </root>

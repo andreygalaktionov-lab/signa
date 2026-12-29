@@ -7,7 +7,7 @@ namespace Signa.Service.Panel;
 
 /// <summary>
 /// Оболочка веб-панели: страницы рендерятся на сервере простой строкой, без фреймворка — открываются мгновенно.
-/// Разделы — по docs/spec/web-panel.md; пока это заглушки, кроме «Главной».
+/// Разделы — по docs/spec/web-panel.md; в меню только то, что работает (заглушек нет).
 /// </summary>
 public static class PanelEndpoints
 {
@@ -16,9 +16,8 @@ public static class PanelEndpoints
     /// <summary>Разделы панели в порядке меню: адрес и ключ словаря.</summary>
     public static readonly (string Slug, string Key)[] Sections =
     [
-        ("", "home"), ("setup", "setup"), ("devices", "devices"), ("app", "app"), ("users", "users"),
-        ("tasks", "tasks"), ("exchange", "exchange"), ("catalog", "catalog"), ("settings", "settings"),
-        ("maintenance", "maintenance"), ("license", "license"), ("help", "help"),
+        ("", "home"), ("setup", "setup"), ("exchange", "exchange"), ("tasks", "tasks"), ("devices", "devices"),
+        ("users", "users"), ("settings", "settings"),
     ];
 
     private static readonly Lazy<byte[]> Css = new(() =>
@@ -66,17 +65,15 @@ public static class PanelEndpoints
         DevicesPages.Map(g);
         UsersPages.Map(g);
         AppDownload.Map(g);
-        foreach (var (slug, key) in Sections.Where(s => s.Key is not ("exchange" or "tasks" or "devices" or "settings" or "users")))
+        SetupPage.Map(g);
+        g.MapGet("/", async (HttpContext http, HealthService health, Signa.Service.Hosting.Database db, SignaOptions options) =>
         {
-            g.MapGet("/" + slug, async (HttpContext http, HealthService health, SignaOptions options) =>
-            {
-                var lang = ResolveLanguage(http, options);
-                var body = key == "home"
-                    ? RenderHome(await health.CheckAsync(http.RequestAborted), lang, options)
-                    : $"<p class=\"placeholder\">{E(PanelText.Get("placeholder", lang))}</p>";
-                return Html(Layout(lang, key, http.Request.Path, body));
-            });
-        }
+            var lang = ResolveLanguage(http, options);
+            var body = RenderHome(await health.CheckAsync(http.RequestAborted), lang, options);
+            if (db.DataSource is { } ds && !(await SetupPage.LoadAsync(ds, http.RequestAborted)).Ready)
+                body = $"<p class=\"note\">{E(PanelText.Get("setup.unfinished", lang))}</p><p><a class=\"btn\" href=\"/setup\">{E(PanelText.Get("nav.setup", lang))}</a></p>" + body;
+            return Html(Layout(lang, "home", http.Request.Path, body));
+        });
     }
 
     /// <summary>Язык: ?lang= (запоминается в cookie) → cookie → язык по умолчанию из установщика → ru.</summary>

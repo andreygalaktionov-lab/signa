@@ -60,7 +60,7 @@ public static class UsersPages
                 saved = "ok";
                 return "";
             });
-            return saved != null ? Results.Redirect("/users?saved=1", permanent: false, preserveMethod: false) : page;
+            return saved != null ? Results.Redirect(form["next"] == "setup" ? "/setup" : "/users?saved=1", permanent: false, preserveMethod: false) : page;
         });
 
         g.MapPost("/users/{id:long}/active", async (HttpContext http, long id, Database db) =>

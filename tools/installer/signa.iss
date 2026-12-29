@@ -85,7 +85,7 @@ Source: "{#StageDir}\appsettings.json"; DestDir: "{app}"; Flags: onlyifdoesntexi
 Name: "{autoprograms}\Signa"; Filename: "http://localhost:{#PanelPort}/"; Comment: "{cm:ShortcutComment}"
 
 [Run]
-Filename: "http://localhost:{#PanelPort}/"; Description: "{cm:OpenPanel}"; Flags: shellexec postinstall nowait skipifsilent
+Filename: "http://localhost:{#PanelPort}/setup"; Description: "{cm:OpenPanel}"; Flags: shellexec postinstall nowait skipifsilent
 
 [Code]
 var
