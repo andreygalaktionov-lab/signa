@@ -1,3 +1,4 @@
+using Signa.Service.Panel;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -146,7 +147,7 @@ public sealed class ServiceEndToEndTests : IDisposable
                 Assert.Contains($"signa_lang={lang}", string.Join(";", resp.Headers.GetValues("Set-Cookie")));
             }
 
-            foreach (var slug in new[] { "setup", "app", "users", "tasks", "exchange", "catalog", "settings", "maintenance", "license", "help" })
+            foreach (var (slug, _) in PanelEndpoints.Sections)
                 Assert.Equal(HttpStatusCode.OK, (await http.GetAsync($"http://127.0.0.1:{_panelPort}/{slug}")).StatusCode);
 
             Assert.Equal("text/css", (await http.GetAsync($"http://127.0.0.1:{_panelPort}/panel.css")).Content.Headers.ContentType?.MediaType);
