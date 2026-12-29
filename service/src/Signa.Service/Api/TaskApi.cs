@@ -15,7 +15,7 @@ public sealed record TaskListItem(
 
 /// <param name="Added">true — строка добавлена сканом («товар не из задания»); у строк документа поля нет.</param>
 public sealed record TaskLineOut(long Id, long Item, long? Variant, long? Package, decimal? Plan, decimal Fact, bool Removed, bool? Added = null);
-public sealed record ItemOut(long Id, string Code, string? Article, string Name, string? Unit, bool UsesMarking);
+public sealed record ItemOut(long Id, string Code, string? Article, string Name, string? Unit, bool UsesMarking, bool? Measured);
 public sealed record PackageOut(long Id, long Item, string Name, decimal Factor);
 public sealed record BarcodeOut(long Id, string Value, long Item, long? Package);
 public sealed record ExecutorOut(string Device, string? User);
@@ -298,7 +298,7 @@ public static class TaskApi
             from task t join task_line l on l.task_id = t.id where t.uuid = $1 order by l.line_no
             """);
         Add("""
-            select i.id, i.code, i.article, i.name, i.unit_name, i.uses_marking from item i
+            select i.id, i.code, i.article, i.name, i.unit_name, i.uses_marking, i.measured from item i
             where i.id in (select l.item_id from task t join task_line l on l.task_id = t.id where t.uuid = $1) order by i.id
             """);
         Add("""
@@ -329,7 +329,7 @@ public static class TaskApi
             rawLines.Add((r.GetInt64(0), r.GetInt64(1), N(r, 2), N(r, 3), r.IsDBNull(4) ? null : r.GetDecimal(4), r.GetDecimal(5), r.GetBoolean(6), r.GetBoolean(7)));
         var items = new List<ItemOut>();
         await r.NextResultAsync(ct);
-        while (await r.ReadAsync(ct)) items.Add(new ItemOut(r.GetInt64(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetBoolean(5)));
+        while (await r.ReadAsync(ct)) items.Add(new ItemOut(r.GetInt64(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetBoolean(5), r.IsDBNull(6) ? null : r.GetBoolean(6)));
         var packages = new List<PackageOut>();
         await r.NextResultAsync(ct);
         while (await r.ReadAsync(ct)) packages.Add(new PackageOut(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetDecimal(3)));

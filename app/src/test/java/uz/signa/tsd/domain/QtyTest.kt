@@ -15,8 +15,8 @@ class QtyTest {
         assertEquals("1.5", Qty.text(1_500))
         assertEquals("0.005", Qty.text(5))
         assertEquals("-1.25", Qty.text(-1_250))
-        assertEquals("1.5 кг", Qty.show(1_500, "кг"))
-        assertEquals("3", Qty.show(3_000, "шт"))
+        assertEquals("1.5 кг", Qty.show(1_500, MeasureUnit("кг")))
+        assertEquals("3", Qty.show(3_000, MeasureUnit("шт")))
         assertEquals(10_000_000_000_000L, Qty.times(9_999_999_999L + 1, 1_000_000)) // без переполнения Long
     }
 
@@ -26,7 +26,7 @@ class QtyTest {
     }
 
     @Test fun measuredItemAsksQtyAndPackageDoesNot() {
-        val cat = Catalog(listOf(CatalogItem(1, "1", "", "Сахар", false, "", "кг"), CatalogItem(2, "2", "", "Сок", false, "", "шт")),
+        val cat = Catalog(listOf(CatalogItem(1, "1", "", "Сахар", false, "", MeasureUnit("кг")), CatalogItem(2, "2", "", "Сок", false, "", MeasureUnit("шт"))),
             mapOf("4601234567893" to 1L, "4780000000014" to 1L, "4780000000021" to 2L), mapOf("4780000000014" to 25 * Qty.ONE))
         assertTrue(cat.needsQty("4601234567893"))
         assertFalse("a 25 kg bag adds 25 at once", cat.needsQty("4780000000014"))
@@ -38,6 +38,17 @@ class QtyTest {
         assertEquals("1.5 кг", Qty.show(line.fact, line.unit))
         assertEquals(1_500L, c.draft(d, "4601234567893", "keyboard", 0, 0).units)
         assertEquals(26_500L, c.commit(c.decide(BarcodeValidator.check("4780000000014"), Ids.uuid()))!!.fact)
+    }
+
+    /** Признак из 1С главнее названия: «упак» может быть мерной, а «м» у штучного товара — нет. */
+    @Test fun unitFlagFrom1cBeatsTheName() {
+        val items = Parse.fullTask(JSONObject(
+            """{"uuid":"t","version":1,"kind":"inventory","number":"1","status":"new","lines":[],"packages":[],"items":[
+               {"id":1,"code":"1","name":"Кабель","unit":"бухта","measured":true},{"id":2,"code":"2","name":"Рулетка","unit":"м","measured":false},
+               {"id":3,"code":"3","name":"Сахар","unit":"кг"},{"id":4,"code":"4","name":"Соль","unit":"кг","measured":null}]}""")).items
+        assertEquals(listOf(true, false, null, null), items.map { it.measured })
+        assertEquals(listOf(true, false, true, true), items.map { MeasureUnit.of(it.unit, it.measured).measured })
+        assertEquals("1.5 бухта", Qty.show(1_500, MeasureUnit.of("бухта", true)))
     }
 
     @Test fun taskAndPackageKeepFractions() {

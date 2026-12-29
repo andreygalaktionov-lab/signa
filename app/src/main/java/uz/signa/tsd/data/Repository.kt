@@ -13,6 +13,7 @@ import uz.signa.tsd.domain.EventDraft
 import uz.signa.tsd.domain.EventKind
 import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvLine
+import uz.signa.tsd.domain.MeasureUnit
 import uz.signa.tsd.domain.OpPolicy
 import uz.signa.tsd.domain.Qty
 import uz.signa.tsd.domain.SeqAllocator
@@ -157,7 +158,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     @WorkerThread
     fun catalog(): Catalog {
         catalogCache?.let { return it }
-        val items = dao.catalog().map { CatalogItem(it.id, it.code, it.article, it.name, it.usesMarking, it.barcode.orEmpty(), it.unit) }
+        val items = dao.catalog().map { CatalogItem(it.id, it.code, it.article, it.name, it.usesMarking, it.barcode.orEmpty(), MeasureUnit.of(it.unit, it.measured)) }
         val codes = HashMap<String, Long>()
         val factors = HashMap<String, Long>()
         for (b in dao.barcodes()) {
@@ -184,7 +185,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     fun loadInventory(taskId: Long): InventoryData {
         val task = dao.task(taskId) ?: error("task $taskId")
         val lines = dao.lines(taskId).map {
-            InvLine(it.itemId, it.name, it.article, it.barcode.orEmpty(), it.lineNo, it.plan, it.fact, it.foreign, it.extLineId, it.editable, it.unit)
+            InvLine(it.itemId, it.name, it.article, it.barcode.orEmpty(), it.lineNo, it.plan, it.fact, it.foreign, it.extLineId, it.editable, MeasureUnit.of(it.unit, it.measured))
         }
         val undo = dao.undoable(taskId, UNDO_DEPTH).reversed().map { Undoable(it.uuid, it.itemId!!, it.lineDelta, it.markKey, it.kind) }
         return InventoryData(task, lines, catalog(), dao.countedMarks(taskId), undo, dao.unknownValues(taskId), opPolicy(task.kind))
@@ -204,7 +205,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     fun applyTake(t: FullTask): Long {
         var id = 0L
         db.runInTransaction {
-            dao.insertItems(t.items.map { ItemEntity(it.id, it.code, it.article, it.name, it.usesMarking, it.unit) })
+            dao.insertItems(t.items.map { ItemEntity(it.id, it.code, it.article, it.name, it.usesMarking, it.unit, it.measured) })
             dao.insertPackages(t.packages.map { PackageEntity(it.id, it.item, it.name, it.factor) })
             val factor = t.packages.associate { it.id to it.factor }
             dao.insertBarcodes(t.barcodes.map { BarcodeEntity(it.value, it.item, it.pkg?.let { p -> factor[p] } ?: Qty.ONE, it.pkg) })
@@ -246,7 +247,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         val catalog = catalog()
         val entries = dao.collected(task.id).map { r ->
             val item = r.itemId?.let { catalog.item(it) }
-            CollectEntry(r.value, r.codeType.orEmpty(), item?.id, item?.name, r.n, item?.unit.orEmpty())
+            CollectEntry(r.value, r.codeType.orEmpty(), item?.id, item?.name, r.n, item?.unit ?: MeasureUnit.NONE)
         }
         return CollectData(task, catalog, entries)
     }
@@ -359,7 +360,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         }
         for (c in page.tasks.chunked(CHUNK)) parts += { for (t in c) applyTaskHeader(t) }
         for (c in page.items.chunked(CHUNK)) parts += {
-            dao.insertItems(c.filter { !it.deleted }.map { ItemEntity(it.id, it.code, it.article, it.name, it.usesMarking, it.unit) })
+            dao.insertItems(c.filter { !it.deleted }.map { ItemEntity(it.id, it.code, it.article, it.name, it.usesMarking, it.unit, it.measured) })
             c.filter { it.deleted }.map { it.id }.takeIf { it.isNotEmpty() }?.let { dao.deleteItems(it) }
         }
         for (c in page.packages.chunked(CHUNK)) parts += {

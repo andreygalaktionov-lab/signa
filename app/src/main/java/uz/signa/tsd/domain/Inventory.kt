@@ -19,7 +19,7 @@ data class InvLine(
      * ТСД). Товар со строками в упаковках (короб × 12 и т. п.) — нельзя: правка службы относится к одной строке.
      */
     val editable: Boolean = true,
-    val unit: String = "",
+    val unit: MeasureUnit = MeasureUnit.NONE,
 ) {
     val done: Boolean get() = fact == plan && plan > 0
     val over: Boolean get() = fact > plan

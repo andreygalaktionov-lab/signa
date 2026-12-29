@@ -18,15 +18,23 @@ object Qty {
     fun text(q: Long): String = if (q % ONE == 0L) (q / ONE).toString() else BigDecimal.valueOf(q, 3).stripTrailingZeros().toPlainString()
 
     /** Для экрана: у мерного товара — с единицей («1.5 кг»); у штучного единица ничего не добавляет. */
-    fun show(q: Long, unit: String): String = if (Units.measured(unit)) text(q) + " " + unit else text(q)
+    fun show(q: Long, unit: MeasureUnit): String = if (unit.measured) text(q) + " " + unit.name else text(q)
 
     /** Произведение двух количеств (коэффициент × число упаковок). */
     fun times(a: Long, b: Long): Long =
         if (a % ONE == 0L && b == ONE) a else BigDecimal.valueOf(a, 3).multiply(BigDecimal.valueOf(b, 3)).let(::of)
 }
 
+/** Единица товара. [measured] — признак из 1С; без него (товары из Excel) решает название. */
+data class MeasureUnit(val name: String, val measured: Boolean = Units.measured(name)) {
+    companion object {
+        val NONE = MeasureUnit("")
+        fun of(name: String, measured: Boolean?) = MeasureUnit(name, measured ?: Units.measured(name))
+    }
+}
+
 /**
- * Единица товара — из Excel, позже из 1С; только она решает, бывает ли количество дробным (решение владельца 29.12.2026).
+ * Единица товара — из Excel или из 1С; только она решает, бывает ли количество дробным (решение владельца 29.12.2026).
  * Тот же список мерных единиц — у службы (CellParse.BaseUnits).
  */
 object Units {

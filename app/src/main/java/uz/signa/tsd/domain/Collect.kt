@@ -4,7 +4,7 @@ import uz.signa.tsd.codes.CodeCheck
 import uz.signa.tsd.codes.CodeKind
 
 /** Собранный код: value — что уйдёт в справочник (для кода маркировки — GTIN), count — сколько собрано, в тысячных (Qty). */
-data class CollectEntry(val value: String, val type: String, val itemId: Long?, val itemName: String?, val count: Long, val unit: String = "")
+data class CollectEntry(val value: String, val type: String, val itemId: Long?, val itemName: String?, val count: Long, val unit: MeasureUnit = MeasureUnit.NONE)
 
 sealed interface CollectDecision {
     val uuid: String
@@ -63,7 +63,7 @@ class CollectSession(val catalog: Catalog, entries: Collection<CollectEntry> = e
         if (d is CollectDecision.Rejected) return null
         val old = byValue[value]
         val e = old?.copy(count = old.count + d.units)
-            ?: CollectEntry(value, d.check.type ?: "", item?.id, item?.name, d.units, item?.unit.orEmpty())
+            ?: CollectEntry(value, d.check.type ?: "", item?.id, item?.name, d.units, item?.unit ?: MeasureUnit.NONE)
         byValue[value] = e
         undoStack.addLast(d)
         return e

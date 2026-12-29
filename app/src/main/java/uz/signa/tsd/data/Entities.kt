@@ -29,6 +29,8 @@ data class ItemEntity(
     val usesMarking: Boolean,
     /** Единица товара («шт», «кг»); пусто — не указана. */
     @ColumnInfo(defaultValue = "") val unit: String = "",
+    /** Мерная ли единица — признак из 1С; null — неизвестно, решает название (Units.measured). */
+    val measured: Boolean? = null,
 )
 
 /**

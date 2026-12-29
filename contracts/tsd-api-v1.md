@@ -85,10 +85,11 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 `scope=catalog` — полная копия справочника, если ТСД держит его у себя (решение — после замеров на ТСД):
 ```json
 { "cursor": "…", "has_more": true, "scope": "catalog", "server_time": "…",
-  "items":    [{ "id": 501, "code": "00-0501", "article": "A-17", "name": "Сок Bahor 1 л", "unit": "шт", "uses_marking": false, "deleted": false }],
+  "items":    [{ "id": 501, "code": "00-0501", "article": "A-17", "name": "Сок Bahor 1 л", "unit": "шт", "uses_marking": false, "deleted": false, "measured": false }],
   "packages": [{ "id": 2, "item": 501, "name": "короб", "factor": "12", "deleted": false }],
   "barcodes": [{ "id": 77, "value": "4780000005019", "item": 501, "package": null, "deleted": false }] }
 ```
+- `measured` — мерная ли единица товара: признак из 1С, главнее названия. Нет поля (товары из Excel) — ТСД решает по названию единицы.
 - Строка, изменённая позже, приходит снова в последнем состоянии; удаление — `deleted: true`.
 - Настройка без строки в `settings` — значение по умолчанию. `warehouse.timezone` по умолчанию `Asia/Tashkent`; `tsd.show_plan_default` (true/false) по умолчанию `false`.
 - Настройки операции (этап 4b, панель «Настройки»): `scope = "op:<вид задания>"`, значение — строка JSON. Сейчас в панели только `op:inventory`:
@@ -121,7 +122,7 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
   "status": "in_progress", "multi_executor": true,
   "settings": { "show_plan": false, "foreign": "allow", "qty_input": "scan_plus_one" },
   "lines":    [{ "id": 991, "item": 501, "package": null, "fact": "4", "removed": false }],
-  "items":    [{ "id": 501, "code": "00-0501", "article": "A-17", "name": "Сок Bahor 1 л", "unit": "шт", "uses_marking": true }],
+  "items":    [{ "id": 501, "code": "00-0501", "article": "A-17", "name": "Сок Bahor 1 л", "unit": "шт", "uses_marking": true, "measured": false }],
   "packages": [{ "id": 2, "item": 501, "name": "короб", "factor": "12" }],
   "barcodes": [{ "id": 77, "value": "4780000005019", "item": 501, "package": null }, { "id": 78, "value": "4780000005026", "item": 501, "package": 2 }],
   "executors": [{ "device": "ТСД-3", "user": "Алишер" }]

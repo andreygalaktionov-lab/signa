@@ -154,7 +154,7 @@ class CollectActivity : BaseActivity() {
                 val item = s.catalog.find(value)
                 val name = item?.name ?: shortCode(value)
                 val measured = s.catalog.needsQty(value)
-                qtyPrompt.show(name, if (measured) getString(R.string.qty_unit_fmt, item?.unit) else null, measured,
+                qtyPrompt.show(name, if (measured) getString(R.string.qty_unit_fmt, item?.unit?.name) else null, measured,
                     onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), name, null); askNext() }) { n ->
                     handle(listOf(code), n)
                     askNext()

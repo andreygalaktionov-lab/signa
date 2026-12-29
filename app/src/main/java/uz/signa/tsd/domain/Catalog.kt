@@ -9,7 +9,7 @@ import uz.signa.tsd.scan.ScanCode
 /** Товар справочника (данные из Excel/1С — названия не переводятся). */
 data class CatalogItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val barcode: String,
     /** Единица товара («шт», «кг»); пусто — не указана. */
-    val unit: String = "")
+    val unit: MeasureUnit = MeasureUnit.NONE)
 
 /**
  * Справочник в памяти: штрихкод (barcode.value, канонический вид — как CodeCheck.value) → товар. Поиск скана — одно
@@ -26,7 +26,7 @@ class Catalog(items: Collection<CatalogItem>, barcodes: Map<String, Long>, facto
     fun factor(value: String): Long = factorByValue[value] ?: Qty.ONE
 
     /** Мерный товар по штрихкоду самого товара: количество надо спросить. Мешок 25 кг — упаковка, он прибавляет 25 сразу. */
-    fun needsQty(value: String): Boolean = factor(value) == Qty.ONE && find(value)?.let { Units.measured(it.unit) } == true
+    fun needsQty(value: String): Boolean = factor(value) == Qty.ONE && find(value)?.unit?.measured == true
     val size: Int get() = byId.size
 
     /** Поиск по названию, артикулу, коду или штрихкоду (без учёта регистра; для «Найти товар»). */

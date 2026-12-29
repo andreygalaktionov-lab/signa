@@ -173,7 +173,8 @@ public sealed class ServiceEndToEndTests : IDisposable
             var health = await WaitHealthyAsync(http, $"http://127.0.0.1:{_panelPort}/health");
             Assert.Equal(fingerprint, health.GetProperty("tls").GetProperty("cert_sha256").GetString());
             Assert.Equal(new EmbeddedMigrationSource().Load()[^1].Version, health.GetProperty("db").GetProperty("schema_version").GetInt32());
-            Assert.Empty(Directory.Exists(Path.Combine(_root, "backups")) ? Directory.GetFiles(Path.Combine(_root, "backups")) : []);
+            // Суточная копия к этому времени может уже быть; копии «перед обновлением» быть не должно.
+            Assert.Empty(Directory.Exists(Path.Combine(_root, "backups")) ? Directory.GetFiles(Path.Combine(_root, "backups"), "pre-migrate-*") : []);
         }
         finally
         {

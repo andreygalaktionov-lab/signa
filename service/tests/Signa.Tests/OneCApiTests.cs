@@ -68,9 +68,9 @@ public sealed class OneCApiTests(ApiFixture f) : IClassFixture<ApiFixture>
             users = new[] { new { @ref = user, name = "Каримов А.", pin = "482913", lang = "uz" } },
             items = new object[]
             {
-                new { @ref = juice, code = "1", name = "Сок", unit = "шт", packages = new[] { new { @ref = pack, name = "короб", factor = "12" } },
+                new { @ref = juice, code = "1", name = "Сок", unit = "шт", measured = false, packages = new[] { new { @ref = pack, name = "короб", factor = "12" } },
                       barcodes = new object[] { new { value = ean }, new { value = box, package = pack } } },
-                Item(sugar, "Сахар", [eanSugar], "кг", measured: true), Item(extra, "Чай", [eanExtra]),
+                Item(sugar, "Сахар " + sugar, [eanSugar], "кг", measured: true), Item(extra, "Чай", [eanExtra]),
             },
         });
         Assert.Empty(Errors(catalog));
@@ -92,6 +92,12 @@ public sealed class OneCApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         emu.Scan(task, eanExtra, user: picker);
         emu.Scan(task, "4600000000008", user: picker);
         await emu.FlushAsync();
+
+        // Мерность из 1С доходит до ТСД и в задании.
+        static bool Measured(IEnumerable<JsonElement> list, string name) => list.Last(i => i.GetProperty("name").GetString() == name).GetProperty("measured").GetBoolean();
+        var inTask = (await emu.GetAsync($"/api/v1/tasks/{task}")).Json.GetProperty("items").EnumerateArray().ToList();
+        var inCatalog = (await emu.SyncAsync("catalog")).SelectMany(p => p.GetProperty("items").EnumerateArray()).ToList();
+        Assert.Equal((true, false, true), (Measured(inTask, "Сахар " + sugar), Measured(inTask, "Сок"), Measured(inCatalog, "Сахар " + sugar)));
 
         // План в 1С изменили, пока считают: факт сохраняется.
         var upd = One(await Post(http, "tasks", Task("30")));

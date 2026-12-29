@@ -15,7 +15,7 @@ data class SUser(val uuid: String, val name: String, val role: String, val pinHa
 data class SWarehouse(val id: Long, val name: String, val deleted: Boolean)
 data class SSetting(val key: String, val scope: String, val valueJson: String)
 data class STask(val uuid: String, val kind: String, val number: String, val date: String?, val warehouse: Long?, val status: String, val version: Int)
-data class SItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val deleted: Boolean, val unit: String = "")
+data class SItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val deleted: Boolean, val unit: String = "", val measured: Boolean? = null)
 /** factor — в тысячных (Qty). */
 data class SPackage(val id: Long, val item: Long, val name: String, val factor: Long, val deleted: Boolean)
 data class SBarcode(val id: Long, val value: String, val item: Long, val pkg: Long?, val deleted: Boolean)
@@ -139,7 +139,8 @@ object Parse {
             it.optJSONArray("executors")?.let { e -> (0 until e.length()).map { k -> e.getString(k) } }.orEmpty(), it.optBoolean("multi_executor"))
     }
 
-    private fun item(it: JSONObject) = SItem(it.getLong("id"), it.optString("code"), it.str("article").orEmpty(), it.optString("name"), it.optBoolean("uses_marking"), it.optBoolean("deleted"), it.str("unit").orEmpty())
+    private fun item(it: JSONObject) = SItem(it.getLong("id"), it.optString("code"), it.str("article").orEmpty(), it.optString("name"), it.optBoolean("uses_marking"), it.optBoolean("deleted"), it.str("unit").orEmpty(),
+        if (it.isNull("measured")) null else it.getBoolean("measured"))
     private fun pkg(it: JSONObject) = SPackage(it.getLong("id"), it.getLong("item"), it.optString("name"), factor(it.dec("factor")), it.optBoolean("deleted"))
     private fun barcode(it: JSONObject) = SBarcode(it.getLong("id"), it.getString("value"), it.getLong("item"), it.optLongOrNull("package"), it.optBoolean("deleted"))
 

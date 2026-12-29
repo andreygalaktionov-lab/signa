@@ -11,7 +11,7 @@ public sealed record SyncSetting(string Key, string Scope, JsonElement Value);
 public sealed record SyncPreset(long Id, string Vendor, string? ModelPattern, JsonElement Actions, JsonElement Extras, bool Confirmed, bool Deleted);
 public sealed record SyncTask(Guid Uuid, string Kind, string Number, DateOnly? Date, long? Warehouse, string? Counterparty, string Status,
     int Version, bool MultiExecutor);
-public sealed record SyncItem(long Id, string Code, string? Article, string Name, string? Unit, bool UsesMarking, bool Deleted);
+public sealed record SyncItem(long Id, string Code, string? Article, string Name, string? Unit, bool UsesMarking, bool Deleted, bool? Measured);
 public sealed record SyncPackage(long Id, long Item, string Name, decimal Factor, bool Deleted);
 
 public sealed record SyncResponse(string Cursor, bool HasMore, string Scope, DateTimeOffset ServerTime)
@@ -97,14 +97,14 @@ public static class SyncApi
         }
         else
         {
-            Add("select id, code, article, name, unit_name, uses_marking, deleted from item where id = any($1) order by rev_xid, rev", "item");
+            Add("select id, code, article, name, unit_name, uses_marking, deleted, measured from item where id = any($1) order by rev_xid, rev", "item");
             Add("select id, item_id, name, factor, deleted from package where id = any($1) order by rev_xid, rev", "package");
             Add("select id, value, item_id, package_id, deleted from barcode where id = any($1) order by rev_xid, rev", "barcode");
             await using var r = await b.ExecuteReaderAsync(ct);
             var items = new List<SyncItem>();
             while (await r.ReadAsync(ct))
                 items.Add(new SyncItem(r.GetInt64(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetString(3),
-                    r.IsDBNull(4) ? null : r.GetString(4), r.GetBoolean(5), r.GetBoolean(6)));
+                    r.IsDBNull(4) ? null : r.GetString(4), r.GetBoolean(5), r.GetBoolean(6), r.IsDBNull(7) ? null : r.GetBoolean(7)));
             await r.NextResultAsync(ct);
             var packages = new List<SyncPackage>();
             while (await r.ReadAsync(ct)) packages.Add(new SyncPackage(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetDecimal(3), r.GetBoolean(4)));

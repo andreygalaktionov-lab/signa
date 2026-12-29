@@ -35,11 +35,11 @@ import uz.signa.tsd.domain.FinishFlow
 import uz.signa.tsd.domain.OpPolicy
 import uz.signa.tsd.domain.Qty
 import uz.signa.tsd.domain.QtyInput
-import uz.signa.tsd.domain.Units
 import uz.signa.tsd.domain.SummarySource
 import uz.signa.tsd.domain.Ids
 import uz.signa.tsd.domain.InvDecision
 import uz.signa.tsd.domain.InvLine
+import uz.signa.tsd.domain.MeasureUnit
 import uz.signa.tsd.domain.InventoryCounter
 import uz.signa.tsd.i18n.Settings
 import uz.signa.tsd.metrics.DrawProbe
@@ -230,8 +230,8 @@ class InventoryActivity : BaseActivity() {
                 feedback.ok()
                 val factor = c.catalog.factor(check.value!!)
                 val hint = when {
-                    measured -> getString(R.string.qty_unit_fmt, item.unit)
-                    factor != Qty.ONE -> getString(R.string.qty_pack_fmt, Qty.text(factor) + " " + item.unit.ifEmpty { getString(R.string.unit_pcs) })
+                    measured -> getString(R.string.qty_unit_fmt, item.unit.name)
+                    factor != Qty.ONE -> getString(R.string.qty_pack_fmt, Qty.text(factor) + " " + item.unit.name.ifEmpty { getString(R.string.unit_pcs) })
                     else -> null
                 }
                 qtyPrompt.show(item.name, hint, measured,
@@ -526,7 +526,7 @@ class InventoryActivity : BaseActivity() {
     /** Количество — только цифры (не свободный текст). Больше 7 знаков — отказ: так ловится штрихкод, введённый сканером-клавиатурой. */
     private fun askQty(l: InvLine) {
         val pad = (16 * resources.displayMetrics.density).toInt()
-        val fraction = Units.measured(l.unit) || l.fact % Qty.ONE != 0L
+        val fraction = l.unit.measured || l.fact % Qty.ONE != 0L
         val input = EditText(this).apply {
             inputType = QtyPrompt.numberType(fraction)
             keyListener = android.text.method.DigitsKeyListener.getInstance(if (fraction) "0123456789.," else "0123456789")
@@ -638,7 +638,7 @@ class InventoryActivity : BaseActivity() {
         for (l in order.take(SUMMARY_SHOWN)) {
             val name = c.line(l.itemId)?.name ?: c.catalog.item(l.itemId)?.name ?: "#${l.itemId}"
             val plan = l.plan ?: 0
-            val unit = c.catalog.item(l.itemId)?.unit.orEmpty()
+            val unit = c.catalog.item(l.itemId)?.unit ?: MeasureUnit.NONE
             val detail = when (l.kind) {
                 DiscKind.SHORTAGE -> getString(R.string.sum_shortage_fmt, Qty.text(l.fact), Qty.show(plan, unit), Qty.show(plan - l.fact, unit))
                 DiscKind.SURPLUS -> getString(R.string.sum_surplus_fmt, Qty.text(l.fact), Qty.show(plan, unit), Qty.show(l.fact - plan, unit))
