@@ -65,6 +65,9 @@ public sealed class DeviceAuth
 
     public void Forget(Guid device) => _keys.TryRemove(device, out _);
 
+    /// <summary>База восстановлена из копии: подключённые устройства могли стать другими.</summary>
+    public void ForgetAll() => _keys.Clear();
+
     public async Task<DeviceContext> AuthenticateAsync(HttpContext http, NpgsqlDataSource ds)
     {
         var h = http.Request.Headers;

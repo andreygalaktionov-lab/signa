@@ -35,7 +35,7 @@ public sealed class EmbeddedPostgres(PostgresOptions options, ILogger<EmbeddedPo
 
     public void ValidateBinaries()
     {
-        foreach (var name in new[] { "initdb", "pg_ctl", "postgres", "pg_dump" })
+        foreach (var name in new[] { "initdb", "pg_ctl", "postgres", "pg_dump", "pg_restore" })
         {
             if (!File.Exists(Exe(name)))
                 throw new EmbeddedPostgresException(
@@ -175,6 +175,18 @@ public sealed class EmbeddedPostgres(PostgresOptions options, ILogger<EmbeddedPo
             throw new EmbeddedPostgresException($"pg_dump failed (exit {r.ExitCode}): {r.Output.Trim()}");
         }
         File.Move(tmp, file, overwrite: true);
+    }
+
+    /// <summary>Разворачивает копию pg_dump -Fc в пустую базу: целиком или никак.</summary>
+    public async Task RestoreAsync(string database, string file, CancellationToken ct = default)
+    {
+        var r = await ProcessRunner.RunAsync(Exe("pg_restore"),
+        [
+            "-h", "127.0.0.1", "-p", options.Port.ToString(), "-U", options.Superuser,
+            "-d", database, "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", file,
+        ], new Dictionary<string, string> { ["PGPASSWORD"] = ReadPassword() }, TimeSpan.FromHours(1), ct);
+        if (r.ExitCode != 0)
+            throw new EmbeddedPostgresException($"pg_restore failed (exit {r.ExitCode}): {r.Output.Trim()}");
     }
 
     private async Task WaitReadyAsync(CancellationToken ct)

@@ -17,7 +17,7 @@ public static class PanelEndpoints
     public static readonly (string Slug, string Key)[] Sections =
     [
         ("", "home"), ("setup", "setup"), ("exchange", "exchange"), ("tasks", "tasks"), ("devices", "devices"),
-        ("users", "users"), ("settings", "settings"),
+        ("users", "users"), ("backups", "backups"), ("settings", "settings"),
     ];
 
     private static readonly Lazy<byte[]> Css = new(() =>
@@ -66,10 +66,12 @@ public static class PanelEndpoints
         UsersPages.Map(g);
         AppDownload.Map(g);
         SetupPage.Map(g);
-        g.MapGet("/", async (HttpContext http, HealthService health, Signa.Service.Hosting.Database db, SignaOptions options) =>
+        AuthPages.Map(g);
+        BackupPages.Map(g);
+        g.MapGet("/", async (HttpContext http, HealthService health, Signa.Service.Hosting.Database db, SignaOptions options, Signa.Service.Hosting.Backups backups) =>
         {
             var lang = ResolveLanguage(http, options);
-            var body = RenderHome(await health.CheckAsync(http.RequestAborted), lang, options);
+            var body = RenderHome(await health.CheckAsync(http.RequestAborted), lang, options, BackupPages.HomeRow(backups, lang));
             if (db.DataSource is { } ds && !(await SetupPage.LoadAsync(ds, http.RequestAborted)).Ready)
                 body = $"<p class=\"note\">{E(PanelText.Get("setup.unfinished", lang))}</p><p><a class=\"btn\" href=\"/setup\">{E(PanelText.Get("nav.setup", lang))}</a></p>" + body;
             return Html(Layout(lang, "home", http.Request.Path, body));
@@ -113,7 +115,7 @@ public static class PanelEndpoints
 
     private static string E(string s) => WebUtility.HtmlEncode(s);
 
-    internal static string Layout(string lang, string active, string path, string body)
+    internal static string Layout(string lang, string active, string path, string body, bool menu = true)
     {
         var t = (string k) => E(PanelText.Get(k, lang));
         var sb = new StringBuilder(4096);
@@ -129,18 +131,18 @@ public static class PanelEndpoints
               .Append(l == lang ? " aria-current=\"true\"" : "").Append(" hreflang=\"").Append(l).Append("\">")
               .Append(t("lang." + l)).Append("</a>");
         }
-        sb.Append("</nav></header><div class=\"wrap\"><nav class=\"menu\">");
-        foreach (var (slug, key) in Sections)
+        sb.Append("</nav></header><div class=\"wrap\">").Append(menu ? "<nav class=\"menu\">" : "");
+        foreach (var (slug, key) in menu ? Sections : [])
         {
             sb.Append("<a href=\"/").Append(slug).Append('"').Append(key == active ? " aria-current=\"page\"" : "")
               .Append('>').Append(t("nav." + key)).Append("</a>");
         }
-        sb.Append("</nav><main><h1>").Append(t("nav." + active)).Append("</h1><p class=\"desc\">")
+        sb.Append(menu ? "</nav>" : "").Append("<main><h1>").Append(t("nav." + active)).Append("</h1><p class=\"desc\">")
           .Append(t("desc." + active)).Append("</p>").Append(body).Append("</main></div></body></html>");
         return sb.ToString();
     }
 
-    private static string RenderHome(HealthReport h, string lang, SignaOptions options)
+    private static string RenderHome(HealthReport h, string lang, SignaOptions options, string backupRow)
     {
         string T(string k) => E(PanelText.Get(k, lang));
         string F(string k, params object[] a) => E(PanelText.Format(k, lang, a));
@@ -167,6 +169,7 @@ public static class PanelEndpoints
           .Append("\"></span>").Append(F("unit.gb", Math.Round(h.Disk.FreeBytes / 1073741824.0, 1))).Append("</td><td>")
           .Append(h.Disk.Ok ? "" : T("disk.low")).Append("</td></tr>");
 
+        sb.Append(backupRow);
         sb.Append("<tr><th>").Append(T("status.cert")).Append("</th><td colspan=\"2\"><code class=\"fp\">")
           .Append(E(CertificateStore.Pretty(h.Tls.CertSha256))).Append("</code><br><small>")
           .Append(T("status.cert.hint")).Append("</small></td></tr></table>");

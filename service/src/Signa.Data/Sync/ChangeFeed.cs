@@ -52,6 +52,26 @@ public static class ChangeFeed
 
     public const int MaxLimit = 5000;
 
+    /// <summary>
+    /// После восстановления из копии (ADR-0011): отметки изменений принадлежат прежней базе. На другом компьютере счётчик
+    /// транзакций начинается заново, все строки оказались бы «из будущего», и ТСД молча не получили бы ничего. Все строки
+    /// помечаются изменёнными сейчас: ТСД загрузят справочник заново.
+    /// </summary>
+    public static async Task ResetAsync(NpgsqlDataSource ds, CancellationToken ct = default)
+    {
+        await using (var c = await ds.OpenConnectionAsync(ct))
+        await using (var tx = await c.BeginTransactionAsync(ct))
+        {
+            // replica — без триггеров: rev (порядок изменений) остаётся прежним.
+            var sql = "set local session_replication_role = replica;" + string.Concat(Tables.Select(t => $"update {t} set rev_xid = pg_current_xact_id();"));
+            await using (var cmd = new NpgsqlCommand(sql, c, tx) { CommandTimeout = 600 }) await cmd.ExecuteNonQueryAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        await using var analyze = ds.CreateCommand("analyze");
+        analyze.CommandTimeout = 600;
+        await analyze.ExecuteNonQueryAsync(ct);
+    }
+
     public static async Task<ChangePage> ReadAsync(
         NpgsqlConnection connection, SyncCursor since, int limit,
         IReadOnlyCollection<string>? tables = null, CancellationToken ct = default)
@@ -62,14 +82,14 @@ public static class ChangeFeed
             throw new ArgumentException("Unknown table in change feed request", nameof(tables));
 
         // Граница и строки — в одном запросе, значит в одном снимке: всё, что ниже границы, в этом снимке уже видно.
-        var sb = new StringBuilder("with h as (select pg_snapshot_xmin(pg_current_snapshot()) as hi) select h.hi::text, u.t, u.id, u.x::text, u.rev from h left join lateral (");
+        var sb = new StringBuilder("with h as (select pg_snapshot_xmin(pg_current_snapshot()) as hi, $1::xid8 > pg_snapshot_xmax(pg_current_snapshot()) as foreign_cursor) select h.hi::text, u.t, u.id, u.x::text, u.rev, h.foreign_cursor from h left join lateral (");
         var first = true;
         foreach (var t in list)
         {
             if (!first) sb.Append(" union all ");
             first = false;
             sb.Append("(select '").Append(t).Append("' as t, id, rev_xid as x, rev from ").Append(t)
-              .Append(" where (rev_xid, rev) > ($1::xid8, $2) and rev_xid < h.hi order by rev_xid, rev limit $3)");
+              .Append(" where (rev_xid, rev) > (case when h.foreign_cursor then '0'::xid8 else $1::xid8 end, case when h.foreign_cursor then 0 else $2 end) and rev_xid < h.hi order by rev_xid, rev limit $3)");
         }
         sb.Append(" order by x, rev limit $3) u on true order by u.x, u.rev");
 
@@ -80,11 +100,13 @@ public static class ChangeFeed
 
         var changes = new List<ChangeRef>(Math.Min(limit + 1, 1024));
         ulong hi = 0, lastXid = 0;
+        var foreign = false; // курсор от другой базы (ADR-0011): отдаём всё сначала
         await using (var r = await cmd.ExecuteReaderAsync(ct))
         {
             while (await r.ReadAsync(ct))
             {
                 hi = ulong.Parse(r.GetString(0), CultureInfo.InvariantCulture);
+                foreign = r.GetBoolean(5);
                 if (r.IsDBNull(1)) break; // изменений нет
                 if (changes.Count == limit) return new ChangePage(changes, new SyncCursor(lastXid, changes[^1].Rev), true);
                 lastXid = ulong.Parse(r.GetString(3), CultureInfo.InvariantCulture);
@@ -93,7 +115,7 @@ public static class ChangeFeed
         }
         // Всё ниже границы отдано: следующий запрос начнётся с неё (курсор не уходит назад, если граница не сдвинулась).
         var next = new SyncCursor(hi, 0);
-        if (next.CompareTo(since) < 0) next = since;
+        if (!foreign && next.CompareTo(since) < 0) next = since;
         return new ChangePage(changes, next, false);
     }
 }

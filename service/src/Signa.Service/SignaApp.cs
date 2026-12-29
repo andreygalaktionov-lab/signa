@@ -67,6 +67,10 @@ public static class SignaApp
         builder.Services.AddHostedService<DatabaseBootstrapper>();
         builder.Services.AddSingleton<DeviceAuth>();
         builder.Services.AddSingleton<Pairing>();
+        var password = new PanelPassword(options.SecretsDir);
+        builder.Services.AddSingleton(password);
+        builder.Services.AddSingleton<Backups>();
+        builder.Services.AddHostedService<BackupSchedule>();
 
         var app = builder.Build();
         app.Use(async (http, next) =>
@@ -74,7 +78,7 @@ public static class SignaApp
             http.Response.Headers.XContentTypeOptions = "nosniff";
             http.Response.Headers["Referrer-Policy"] = "no-referrer";
             http.Response.Headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
-            await PanelEndpoints.LanOnly(http, next, options.PanelPort, options);
+            await PanelEndpoints.LanOnly(http, () => AuthPages.Require(http, next, options.PanelPort, password), options.PanelPort, options);
         });
 
         // /health — на обоих портах: панель показывает состояние, ТСД проверяет связь.

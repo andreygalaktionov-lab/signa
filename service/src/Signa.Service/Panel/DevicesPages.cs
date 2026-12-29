@@ -276,6 +276,7 @@ public static class DevicesPages
               .Append(Select(OpSettings.ForeignKey, op.Foreign)).Append("<p><button type=\"submit\">").Append(T("set.tz.save"))
               .Append("</button></p></form></section>");
         }
+        sb.Append(AuthPages.SettingsCard(lang));
         return sb.ToString();
     }
 

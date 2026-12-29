@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   1. dotnet publish службы (Release, win-x64, self-contained) в out\stage.
-  2. PostgreSQL: bin\*.dll + initdb, pg_ctl, postgres, pg_dump; lib и share (без документации, переводов и pgxs).
+  2. PostgreSQL: bin\*.dll + initdb, pg_ctl, postgres, pg_dump, pg_restore; lib и share (без документации, переводов и pgxs).
   3. APK приложения ТСД -> app\signa-tsd.apk и app\version.json (версия из output-metadata.json, SHA-256, размер).
   4. Inno Setup (ISCC) -> out\Signa-Setup-<версия>.exe.
   Время файлов в stage выставляется по последнему коммиту: повторная сборка того же коммита даёт тот же набор файлов.
@@ -44,7 +44,7 @@ if (-not $Iscc) {
     if (-not $Iscc) { throw 'Inno Setup 6 not found: winget install JRSoftware.InnoSetup (see tools/installer/README.md)' }
 }
 if (-not (Test-Path $Dotnet)) { throw "dotnet not found: $Dotnet" }
-foreach ($exe in 'initdb', 'pg_ctl', 'postgres', 'pg_dump') {
+foreach ($exe in 'initdb', 'pg_ctl', 'postgres', 'pg_dump', 'pg_restore') {
     if (-not (Test-Path "$PgRoot\bin\$exe.exe")) { throw "PostgreSQL binaries not found: $PgRoot\bin\$exe.exe" }
 }
 if (-not $NoApk -and -not (Test-Path $Apk)) { throw "APK not found: $Apk (build the app or pass -NoApk)" }
@@ -65,7 +65,7 @@ Step "PostgreSQL from $PgRoot"
 $pg = Join-Path $stage 'pgsql'
 New-Item -ItemType Directory -Force "$pg\bin" | Out-Null
 Copy-Item "$PgRoot\bin\*.dll" "$pg\bin"
-foreach ($exe in 'initdb', 'pg_ctl', 'postgres', 'pg_dump') { Copy-Item "$PgRoot\bin\$exe.exe" "$pg\bin" }
+foreach ($exe in 'initdb', 'pg_ctl', 'postgres', 'pg_dump', 'pg_restore') { Copy-Item "$PgRoot\bin\$exe.exe" "$pg\bin" }
 # lib: модули сервера (pg_trgm, plpgsql и т. п.); без pgxs (сборка расширений) и статических .lib.
 robocopy "$PgRoot\lib" "$pg\lib" /E /XD pgxs /XF *.lib *.pdb /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy lib failed ($LASTEXITCODE)" }

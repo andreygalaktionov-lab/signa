@@ -750,4 +750,196 @@
   <data name="xl.preview.sample" xml:space="preserve">
     <value>Первые строки файла</value>
   </data>
+  <data name="nav.login" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="desc.login" xml:space="preserve">
+    <value>Введите пароль панели.</value>
+  </data>
+  <data name="nav.password" xml:space="preserve">
+    <value>Придумайте пароль</value>
+  </data>
+  <data name="desc.password" xml:space="preserve">
+    <value>С этим паролем вы будете открывать панель Signa. Запишите его.</value>
+  </data>
+  <data name="auth.password" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="auth.login" xml:space="preserve">
+    <value>Войти</value>
+  </data>
+  <data name="auth.new" xml:space="preserve">
+    <value>Новый пароль, не короче {0} символов</value>
+  </data>
+  <data name="auth.old" xml:space="preserve">
+    <value>Текущий пароль</value>
+  </data>
+  <data name="auth.save" xml:space="preserve">
+    <value>Сохранить и продолжить</value>
+  </data>
+  <data name="auth.short" xml:space="preserve">
+    <value>Пароль слишком короткий: нужно не меньше {0} символов.</value>
+  </data>
+  <data name="auth.wrong" xml:space="preserve">
+    <value>Пароль не подошёл. Проверьте раскладку клавиатуры.</value>
+  </data>
+  <data name="auth.locked" xml:space="preserve">
+    <value>Слишком много попыток. Подождите минуту и попробуйте снова.</value>
+  </data>
+  <data name="auth.first.remote" xml:space="preserve">
+    <value>Пароль ещё не придуман. Откройте панель на том компьютере, где установлена Signa, и придумайте его там.</value>
+  </data>
+  <data name="auth.forgot" xml:space="preserve">
+    <value>Забыли пароль?</value>
+  </data>
+  <data name="auth.forgot.hint" xml:space="preserve">
+    <value>На компьютере, где установлена Signa, удалите этот файл (нужны права администратора Windows) и откройте панель там же: она предложит придумать новый пароль. Данные не пострадают.</value>
+  </data>
+  <data name="auth.card" xml:space="preserve">
+    <value>Пароль на панель</value>
+  </data>
+  <data name="auth.card.hint" xml:space="preserve">
+    <value>После смены пароля на других компьютерах нужно будет войти заново. ТСД это не касается.</value>
+  </data>
+  <data name="auth.change" xml:space="preserve">
+    <value>Сменить пароль</value>
+  </data>
+  <data name="auth.changed" xml:space="preserve">
+    <value>Пароль изменён.</value>
+  </data>
+  <data name="auth.logout" xml:space="preserve">
+    <value>Выйти</value>
+  </data>
+  <data name="nav.backups" xml:space="preserve">
+    <value>Резервные копии</value>
+  </data>
+  <data name="desc.backups" xml:space="preserve">
+    <value>Копия всех данных Signa. Делается сама раз в сутки, пока компьютер включён.</value>
+  </data>
+  <data name="bak.none" xml:space="preserve">
+    <value>Копий пока нет</value>
+  </data>
+  <data name="bak.last" xml:space="preserve">
+    <value>Последняя: {0}</value>
+  </data>
+  <data name="bak.open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="bak.make" xml:space="preserve">
+    <value>Сделать копию сейчас</value>
+  </data>
+  <data name="bak.ok.made" xml:space="preserve">
+    <value>Копия готова.</value>
+  </data>
+  <data name="bak.ok.saved" xml:space="preserve">
+    <value>Сохранено.</value>
+  </data>
+  <data name="bak.ok.uploaded" xml:space="preserve">
+    <value>Файл загружен. Теперь выберите его в списке ниже и нажмите «Восстановить».</value>
+  </data>
+  <data name="bak.ok.restored" xml:space="preserve">
+    <value>Данные восстановлены из копии. ТСД сами загрузят справочник заново.</value>
+  </data>
+  <data name="bak.details" xml:space="preserve">
+    <value>Подробности</value>
+  </data>
+  <data name="bak.busy" xml:space="preserve">
+    <value>Уже идёт копирование или восстановление. Подождите, пока оно закончится.</value>
+  </data>
+  <data name="bak.failed" xml:space="preserve">
+    <value>Не получилось. Данные не изменились.</value>
+  </data>
+  <data name="bak.last_failed" xml:space="preserve">
+    <value>Последняя копия не удалась. Проверьте, есть ли место на диске.</value>
+  </data>
+  <data name="bak.second.title" xml:space="preserve">
+    <value>Копия на другой диск</value>
+  </data>
+  <data name="bak.second.hint" xml:space="preserve">
+    <value>Если сломается диск этого компьютера, пропадут и копии на нём. Укажите папку на другом диске или на флешке, и каждая копия будет ложиться ещё и туда.</value>
+  </data>
+  <data name="bak.second.label" xml:space="preserve">
+    <value>Папка на другом диске</value>
+  </data>
+  <data name="bak.second.save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="bak.second.path" xml:space="preserve">
+    <value>Укажите папку целиком, вместе с буквой диска, например D:\Signa.</value>
+  </data>
+  <data name="bak.second.same" xml:space="preserve">
+    <value>Это та же папка, где копии лежат сейчас. Выберите другой диск.</value>
+  </data>
+  <data name="bak.second.denied" xml:space="preserve">
+    <value>Служба Signa не может записать в эту папку. Проверьте, что диск подключён, или выберите другую папку.</value>
+  </data>
+  <data name="bak.second.failed" xml:space="preserve">
+    <value>Копия не попала на второй диск. Проверьте, что он подключён.</value>
+  </data>
+  <data name="bak.list" xml:space="preserve">
+    <value>Копии на этом компьютере</value>
+  </data>
+  <data name="bak.when" xml:space="preserve">
+    <value>Когда</value>
+  </data>
+  <data name="bak.kind" xml:space="preserve">
+    <value>Почему сделана</value>
+  </data>
+  <data name="bak.size" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="bak.mb" xml:space="preserve">
+    <value>{0} МБ</value>
+  </data>
+  <data name="bak.kind.daily" xml:space="preserve">
+    <value>Обычная</value>
+  </data>
+  <data name="bak.kind.update" xml:space="preserve">
+    <value>Перед обновлением Signa</value>
+  </data>
+  <data name="bak.kind.restore" xml:space="preserve">
+    <value>Перед восстановлением</value>
+  </data>
+  <data name="bak.kind.uploaded" xml:space="preserve">
+    <value>Загружена из файла</value>
+  </data>
+  <data name="bak.download" xml:space="preserve">
+    <value>Скачать</value>
+  </data>
+  <data name="bak.folder" xml:space="preserve">
+    <value>Папка с копиями:</value>
+  </data>
+  <data name="bak.restore.title" xml:space="preserve">
+    <value>Восстановить данные из копии</value>
+  </data>
+  <data name="bak.restore.hint" xml:space="preserve">
+    <value>Данные станут такими, какими были в момент копии. Всё, что сделано позже, уйдёт из работы, но сохранится отдельной копией «Перед восстановлением». На новом компьютере сначала загрузите файл копии, затем восстановите из него и заново подключите ТСД.</value>
+  </data>
+  <data name="bak.upload.label" xml:space="preserve">
+    <value>Файл копии (.dump)</value>
+  </data>
+  <data name="bak.upload" xml:space="preserve">
+    <value>Загрузить файл</value>
+  </data>
+  <data name="bak.restore.choose" xml:space="preserve">
+    <value>Из какой копии</value>
+  </data>
+  <data name="bak.restore.sure" xml:space="preserve">
+    <value>Да, заменить текущие данные этой копией</value>
+  </data>
+  <data name="bak.restore" xml:space="preserve">
+    <value>Восстановить</value>
+  </data>
+  <data name="bak.sure.need" xml:space="preserve">
+    <value>Поставьте галочку, что текущие данные можно заменить.</value>
+  </data>
+  <data name="bak.not_found" xml:space="preserve">
+    <value>Такой копии нет. Обновите страницу.</value>
+  </data>
+  <data name="bak.bad_file" xml:space="preserve">
+    <value>Это не копия Signa, или файл повреждён. Данные не изменились.</value>
+  </data>
+  <data name="bak.newer" xml:space="preserve">
+    <value>Копия сделана более новой версией Signa. Сначала обновите Signa на этом компьютере. Данные не изменились.</value>
+  </data>
 </root>

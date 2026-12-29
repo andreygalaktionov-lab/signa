@@ -750,4 +750,196 @@
   <data name="xl.preview.sample" xml:space="preserve">
     <value>First rows of the file</value>
   </data>
+  <data name="nav.login" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="desc.login" xml:space="preserve">
+    <value>Enter the panel password.</value>
+  </data>
+  <data name="nav.password" xml:space="preserve">
+    <value>Choose a password</value>
+  </data>
+  <data name="desc.password" xml:space="preserve">
+    <value>You will open the Signa panel with this password. Write it down.</value>
+  </data>
+  <data name="auth.password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="auth.login" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="auth.new" xml:space="preserve">
+    <value>New password, at least {0} characters</value>
+  </data>
+  <data name="auth.old" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="auth.save" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
+  <data name="auth.short" xml:space="preserve">
+    <value>The password is too short: use at least {0} characters.</value>
+  </data>
+  <data name="auth.wrong" xml:space="preserve">
+    <value>Wrong password. Check the keyboard layout.</value>
+  </data>
+  <data name="auth.locked" xml:space="preserve">
+    <value>Too many attempts. Wait a minute and try again.</value>
+  </data>
+  <data name="auth.first.remote" xml:space="preserve">
+    <value>No password has been set yet. Open the panel on the computer where Signa is installed and choose one there.</value>
+  </data>
+  <data name="auth.forgot" xml:space="preserve">
+    <value>Forgot the password?</value>
+  </data>
+  <data name="auth.forgot.hint" xml:space="preserve">
+    <value>On the computer where Signa is installed, delete this file (Windows administrator rights are needed) and open the panel there: it will ask for a new password. Your data is not affected.</value>
+  </data>
+  <data name="auth.card" xml:space="preserve">
+    <value>Panel password</value>
+  </data>
+  <data name="auth.card.hint" xml:space="preserve">
+    <value>After the change, other computers have to sign in again. TSDs are not affected.</value>
+  </data>
+  <data name="auth.change" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="auth.changed" xml:space="preserve">
+    <value>The password has been changed.</value>
+  </data>
+  <data name="auth.logout" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="nav.backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="desc.backups" xml:space="preserve">
+    <value>A copy of all Signa data. It is made automatically once a day while the computer is on.</value>
+  </data>
+  <data name="bak.none" xml:space="preserve">
+    <value>No backups yet</value>
+  </data>
+  <data name="bak.last" xml:space="preserve">
+    <value>Latest: {0}</value>
+  </data>
+  <data name="bak.open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="bak.make" xml:space="preserve">
+    <value>Back up now</value>
+  </data>
+  <data name="bak.ok.made" xml:space="preserve">
+    <value>The backup is ready.</value>
+  </data>
+  <data name="bak.ok.saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="bak.ok.uploaded" xml:space="preserve">
+    <value>The file is uploaded. Now choose it in the list below and press “Restore”.</value>
+  </data>
+  <data name="bak.ok.restored" xml:space="preserve">
+    <value>The data has been restored. TSDs will reload the catalogue on their own.</value>
+  </data>
+  <data name="bak.details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="bak.busy" xml:space="preserve">
+    <value>A backup or restore is already running. Wait until it finishes.</value>
+  </data>
+  <data name="bak.failed" xml:space="preserve">
+    <value>It did not work. The data has not changed.</value>
+  </data>
+  <data name="bak.last_failed" xml:space="preserve">
+    <value>The latest backup failed. Check the free disk space.</value>
+  </data>
+  <data name="bak.second.title" xml:space="preserve">
+    <value>Copy to another disk</value>
+  </data>
+  <data name="bak.second.hint" xml:space="preserve">
+    <value>If this computer’s disk fails, the backups on it are lost too. Choose a folder on another disk or a flash drive, and every backup will be copied there as well.</value>
+  </data>
+  <data name="bak.second.label" xml:space="preserve">
+    <value>Folder on another disk</value>
+  </data>
+  <data name="bak.second.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="bak.second.path" xml:space="preserve">
+    <value>Enter the full folder path with the drive letter, for example D:\Signa.</value>
+  </data>
+  <data name="bak.second.same" xml:space="preserve">
+    <value>This is the folder where the backups already are. Choose another disk.</value>
+  </data>
+  <data name="bak.second.denied" xml:space="preserve">
+    <value>The Signa service cannot write to this folder. Check that the disk is connected or choose another folder.</value>
+  </data>
+  <data name="bak.second.failed" xml:space="preserve">
+    <value>The backup did not reach the second disk. Check that it is connected.</value>
+  </data>
+  <data name="bak.list" xml:space="preserve">
+    <value>Backups on this computer</value>
+  </data>
+  <data name="bak.when" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="bak.kind" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="bak.size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="bak.mb" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="bak.kind.daily" xml:space="preserve">
+    <value>Regular</value>
+  </data>
+  <data name="bak.kind.update" xml:space="preserve">
+    <value>Before a Signa update</value>
+  </data>
+  <data name="bak.kind.restore" xml:space="preserve">
+    <value>Before a restore</value>
+  </data>
+  <data name="bak.kind.uploaded" xml:space="preserve">
+    <value>Uploaded from a file</value>
+  </data>
+  <data name="bak.download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="bak.folder" xml:space="preserve">
+    <value>Backup folder:</value>
+  </data>
+  <data name="bak.restore.title" xml:space="preserve">
+    <value>Restore data from a backup</value>
+  </data>
+  <data name="bak.restore.hint" xml:space="preserve">
+    <value>The data goes back to the moment of the backup. Anything done later is removed from work but kept in a separate “Before a restore” backup. On a new computer, first upload the backup file, restore from it, then pair the TSDs again.</value>
+  </data>
+  <data name="bak.upload.label" xml:space="preserve">
+    <value>Backup file (.dump)</value>
+  </data>
+  <data name="bak.upload" xml:space="preserve">
+    <value>Upload file</value>
+  </data>
+  <data name="bak.restore.choose" xml:space="preserve">
+    <value>Which backup</value>
+  </data>
+  <data name="bak.restore.sure" xml:space="preserve">
+    <value>Yes, replace the current data with this backup</value>
+  </data>
+  <data name="bak.restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="bak.sure.need" xml:space="preserve">
+    <value>Tick the box to confirm that the current data can be replaced.</value>
+  </data>
+  <data name="bak.not_found" xml:space="preserve">
+    <value>There is no such backup. Refresh the page.</value>
+  </data>
+  <data name="bak.bad_file" xml:space="preserve">
+    <value>This is not a Signa backup, or the file is damaged. The data has not changed.</value>
+  </data>
+  <data name="bak.newer" xml:space="preserve">
+    <value>The backup was made by a newer Signa version. Update Signa on this computer first. The data has not changed.</value>
+  </data>
 </root>

@@ -24,6 +24,13 @@ public sealed class Database
         Stage = DatabaseStage.Ready;
     }
 
+    /// <summary>База подменяется копией: для ТСД и панели — «запускается», сканы ждут на ТСД.</summary>
+    internal void SetRestoring()
+    {
+        Stage = DatabaseStage.Starting;
+        _dataSource = null;
+    }
+
     internal void SetFailed(string error)
     {
         Error = error;

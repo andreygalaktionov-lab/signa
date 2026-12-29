@@ -996,4 +996,196 @@
   <data name="xl.preview.sample" xml:space="preserve">
     <value>Faylning birinchi qatorlari</value>
   </data>
+  <data name="nav.login" xml:space="preserve">
+    <value>Kirish</value>
+  </data>
+  <data name="desc.login" xml:space="preserve">
+    <value>Panel parolini kiriting.</value>
+  </data>
+  <data name="nav.password" xml:space="preserve">
+    <value>Parol oʻylab toping</value>
+  </data>
+  <data name="desc.password" xml:space="preserve">
+    <value>Signa panelini shu parol bilan ochasiz. Uni yozib qoʻying.</value>
+  </data>
+  <data name="auth.password" xml:space="preserve">
+    <value>Parol</value>
+  </data>
+  <data name="auth.login" xml:space="preserve">
+    <value>Kirish</value>
+  </data>
+  <data name="auth.new" xml:space="preserve">
+    <value>Yangi parol, kamida {0} belgi</value>
+  </data>
+  <data name="auth.old" xml:space="preserve">
+    <value>Joriy parol</value>
+  </data>
+  <data name="auth.save" xml:space="preserve">
+    <value>Saqlash va davom etish</value>
+  </data>
+  <data name="auth.short" xml:space="preserve">
+    <value>Parol juda qisqa: kamida {0} belgi kerak.</value>
+  </data>
+  <data name="auth.wrong" xml:space="preserve">
+    <value>Parol notoʻgʻri. Klaviatura tilini tekshiring.</value>
+  </data>
+  <data name="auth.locked" xml:space="preserve">
+    <value>Urinishlar juda koʻp. Bir daqiqa kutib, qayta urinib koʻring.</value>
+  </data>
+  <data name="auth.first.remote" xml:space="preserve">
+    <value>Parol hali oʻrnatilmagan. Panelni Signa oʻrnatilgan kompyuterda oching va parolni oʻsha yerda oʻylab toping.</value>
+  </data>
+  <data name="auth.forgot" xml:space="preserve">
+    <value>Parolni unutdingizmi?</value>
+  </data>
+  <data name="auth.forgot.hint" xml:space="preserve">
+    <value>Signa oʻrnatilgan kompyuterda shu faylni oʻchiring (Windows administratori huquqi kerak) va panelni oʻsha yerda oching: yangi parol soʻraladi. Maʼlumotlar saqlanib qoladi.</value>
+  </data>
+  <data name="auth.card" xml:space="preserve">
+    <value>Panel paroli</value>
+  </data>
+  <data name="auth.card.hint" xml:space="preserve">
+    <value>Parol almashgach, boshqa kompyuterlarda qayta kirish kerak boʻladi. TSDlarga taʼsir qilmaydi.</value>
+  </data>
+  <data name="auth.change" xml:space="preserve">
+    <value>Parolni almashtirish</value>
+  </data>
+  <data name="auth.changed" xml:space="preserve">
+    <value>Parol almashtirildi.</value>
+  </data>
+  <data name="auth.logout" xml:space="preserve">
+    <value>Chiqish</value>
+  </data>
+  <data name="nav.backups" xml:space="preserve">
+    <value>Zaxira nusxalar</value>
+  </data>
+  <data name="desc.backups" xml:space="preserve">
+    <value>Signa maʼlumotlarining nusxasi. Kompyuter yoqilgan boʻlsa, har kuni oʻzi yaratiladi.</value>
+  </data>
+  <data name="bak.none" xml:space="preserve">
+    <value>Hali nusxa yoʻq</value>
+  </data>
+  <data name="bak.last" xml:space="preserve">
+    <value>Oxirgisi: {0}</value>
+  </data>
+  <data name="bak.open" xml:space="preserve">
+    <value>Ochish</value>
+  </data>
+  <data name="bak.make" xml:space="preserve">
+    <value>Hozir nusxa olish</value>
+  </data>
+  <data name="bak.ok.made" xml:space="preserve">
+    <value>Nusxa tayyor.</value>
+  </data>
+  <data name="bak.ok.saved" xml:space="preserve">
+    <value>Saqlandi.</value>
+  </data>
+  <data name="bak.ok.uploaded" xml:space="preserve">
+    <value>Fayl yuklandi. Endi uni quyidagi roʻyxatdan tanlab, “Tiklash” tugmasini bosing.</value>
+  </data>
+  <data name="bak.ok.restored" xml:space="preserve">
+    <value>Maʼlumotlar nusxadan tiklandi. TSDlar maʼlumotnomani oʻzi qayta yuklaydi.</value>
+  </data>
+  <data name="bak.details" xml:space="preserve">
+    <value>Tafsilotlar</value>
+  </data>
+  <data name="bak.busy" xml:space="preserve">
+    <value>Nusxalash yoki tiklash davom etmoqda. Tugashini kuting.</value>
+  </data>
+  <data name="bak.failed" xml:space="preserve">
+    <value>Amalga oshmadi. Maʼlumotlar oʻzgarmadi.</value>
+  </data>
+  <data name="bak.last_failed" xml:space="preserve">
+    <value>Oxirgi nusxa olinmadi. Diskda joy borligini tekshiring.</value>
+  </data>
+  <data name="bak.second.title" xml:space="preserve">
+    <value>Boshqa diskka nusxa</value>
+  </data>
+  <data name="bak.second.hint" xml:space="preserve">
+    <value>Bu kompyuterning diski ishdan chiqsa, undagi nusxalar ham yoʻqoladi. Boshqa disk yoki fleshkadagi papkani koʻrsating: har bir nusxa u yerga ham yoziladi.</value>
+  </data>
+  <data name="bak.second.label" xml:space="preserve">
+    <value>Boshqa diskdagi papka</value>
+  </data>
+  <data name="bak.second.save" xml:space="preserve">
+    <value>Saqlash</value>
+  </data>
+  <data name="bak.second.path" xml:space="preserve">
+    <value>Papkani disk harfi bilan toʻliq koʻrsating, masalan D:\Signa.</value>
+  </data>
+  <data name="bak.second.same" xml:space="preserve">
+    <value>Bu nusxalar hozir turgan papka. Boshqa diskni tanlang.</value>
+  </data>
+  <data name="bak.second.denied" xml:space="preserve">
+    <value>Signa xizmati bu papkaga yoza olmaydi. Disk ulanganini tekshiring yoki boshqa papkani tanlang.</value>
+  </data>
+  <data name="bak.second.failed" xml:space="preserve">
+    <value>Nusxa ikkinchi diskka yozilmadi. Disk ulanganini tekshiring.</value>
+  </data>
+  <data name="bak.list" xml:space="preserve">
+    <value>Shu kompyuterdagi nusxalar</value>
+  </data>
+  <data name="bak.when" xml:space="preserve">
+    <value>Qachon</value>
+  </data>
+  <data name="bak.kind" xml:space="preserve">
+    <value>Sababi</value>
+  </data>
+  <data name="bak.size" xml:space="preserve">
+    <value>Hajmi</value>
+  </data>
+  <data name="bak.mb" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="bak.kind.daily" xml:space="preserve">
+    <value>Oddiy</value>
+  </data>
+  <data name="bak.kind.update" xml:space="preserve">
+    <value>Signa yangilanishidan oldin</value>
+  </data>
+  <data name="bak.kind.restore" xml:space="preserve">
+    <value>Tiklashdan oldin</value>
+  </data>
+  <data name="bak.kind.uploaded" xml:space="preserve">
+    <value>Fayldan yuklangan</value>
+  </data>
+  <data name="bak.download" xml:space="preserve">
+    <value>Yuklab olish</value>
+  </data>
+  <data name="bak.folder" xml:space="preserve">
+    <value>Nusxalar papkasi:</value>
+  </data>
+  <data name="bak.restore.title" xml:space="preserve">
+    <value>Maʼlumotlarni nusxadan tiklash</value>
+  </data>
+  <data name="bak.restore.hint" xml:space="preserve">
+    <value>Maʼlumotlar nusxa olingan paytdagi holatga qaytadi. Keyin qilingan ishlar “Tiklashdan oldin” nomli alohida nusxada saqlanadi. Yangi kompyuterda avval nusxa faylini yuklang, undan tiklang va TSDlarni qayta ulang.</value>
+  </data>
+  <data name="bak.upload.label" xml:space="preserve">
+    <value>Nusxa fayli (.dump)</value>
+  </data>
+  <data name="bak.upload" xml:space="preserve">
+    <value>Faylni yuklash</value>
+  </data>
+  <data name="bak.restore.choose" xml:space="preserve">
+    <value>Qaysi nusxadan</value>
+  </data>
+  <data name="bak.restore.sure" xml:space="preserve">
+    <value>Ha, joriy maʼlumotlarni shu nusxa bilan almashtirish</value>
+  </data>
+  <data name="bak.restore" xml:space="preserve">
+    <value>Tiklash</value>
+  </data>
+  <data name="bak.sure.need" xml:space="preserve">
+    <value>Joriy maʼlumotlarni almashtirishga rozilik belgisini qoʻying.</value>
+  </data>
+  <data name="bak.not_found" xml:space="preserve">
+    <value>Bunday nusxa yoʻq. Sahifani yangilang.</value>
+  </data>
+  <data name="bak.bad_file" xml:space="preserve">
+    <value>Bu Signa nusxasi emas yoki fayl buzilgan. Maʼlumotlar oʻzgarmadi.</value>
+  </data>
+  <data name="bak.newer" xml:space="preserve">
+    <value>Nusxa Signaning yangiroq versiyasida olingan. Avval shu kompyuterdagi Signani yangilang. Maʼlumotlar oʻzgarmadi.</value>
+  </data>
 </root>
