@@ -28,10 +28,10 @@
     <value>Обмен</value>
   </data>
   <data name="nav.settings" xml:space="preserve">
-    <value>Настройки ТСД</value>
+    <value>Настройки</value>
   </data>
   <data name="desc.home" xml:space="preserve">
-    <value>Состояние службы, базы, обмена, диска и бэкапа; что нужно сделать.</value>
+    <value>Работает ли Signa и что осталось сделать.</value>
   </data>
   <data name="desc.setup" xml:space="preserve">
     <value>Пять шагов от установки до первого скана.</value>
@@ -46,10 +46,10 @@
     <value>Задания, план и факт, выгрузка результата в Excel.</value>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Загрузка товаров и заданий из Excel, шаблоны, выгрузка собранных штрихкодов. Обмен с 1С появится вместе с расширением 1С.</value>
+    <value>Загрузка товаров и заданий из Excel, шаблоны, выгрузка собранных штрихкодов. 1С подключается в разделе «Настройки».</value>
   </data>
   <data name="desc.settings" xml:space="preserve">
-    <value>Настройки ТСД по уровням и модели сканеров.</value>
+    <value>Правила работы на ТСД, часовой пояс, пароль и подключение 1С.</value>
   </data>
   <data name="lang.label" xml:space="preserve">
     <value>Язык</value>

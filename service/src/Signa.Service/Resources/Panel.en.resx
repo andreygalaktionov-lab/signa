@@ -28,10 +28,10 @@
     <value>Exchange</value>
   </data>
   <data name="nav.settings" xml:space="preserve">
-    <value>Terminal settings</value>
+    <value>Settings</value>
   </data>
   <data name="desc.home" xml:space="preserve">
-    <value>Status of the service, database, exchange, disk and backup; what needs to be done.</value>
+    <value>Whether Signa is running and what is left to do.</value>
   </data>
   <data name="desc.setup" xml:space="preserve">
     <value>Five steps from installation to the first scan.</value>
@@ -46,10 +46,10 @@
     <value>Tasks, plan and counted quantities, result export to Excel.</value>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Loading items and tasks from Excel, templates, export of collected barcodes. 1C exchange comes with the 1C extension.</value>
+    <value>Loading items and tasks from Excel, templates, export of collected barcodes. 1C is connected in “Settings”.</value>
   </data>
   <data name="desc.settings" xml:space="preserve">
-    <value>Terminal settings by level and scanner models.</value>
+    <value>Terminal rules, time zone, password and 1C connection.</value>
   </data>
   <data name="lang.label" xml:space="preserve">
     <value>Language</value>

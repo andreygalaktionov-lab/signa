@@ -35,11 +35,11 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="nav.settings" xml:space="preserve">
-    <value>TSD sozlamalari</value>
+    <value>Sozlamalar</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.home" xml:space="preserve">
-    <value>Xizmat, baza, almashinuv, disk va zaxira nusxa holati; nima qilish kerak.</value>
+    <value>Signa ishlayaptimi va nima qilish qoldi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.setup" xml:space="preserve">
@@ -59,11 +59,11 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.exchange" xml:space="preserve">
-    <value>Tovarlar va topshiriqlarni Exceldan yuklash, shablonlar, yigʻilgan shtrixkodlarni eksport qilish. 1C bilan almashinuv 1C kengaytmasi bilan birga paydo boʻladi.</value>
+    <value>Tovarlar va topshiriqlarni Exceldan yuklash, shablonlar, yigʻilgan shtrixkodlarni eksport qilish. 1C “Sozlamalar” boʻlimida ulanadi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.settings" xml:space="preserve">
-    <value>Darajalar boʻyicha TSD sozlamalari va skaner modellari.</value>
+    <value>TSDda ishlash qoidalari, vaqt mintaqasi, parol va 1C ulanishi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="lang.label" xml:space="preserve">
