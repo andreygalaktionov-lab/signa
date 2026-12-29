@@ -75,7 +75,7 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.users" xml:space="preserve">
-    <value>Omborchilar, katta xodimlar va administratorlar: rol, PIN, til, beyjlar.</value>
+    <value>Omborchilar va administratorlar: rol, PIN, til, beyjlar.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="desc.tasks" xml:space="preserve">
@@ -695,7 +695,7 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="users.role.hint" xml:space="preserve">
-    <value>Katta omborchi qayta sanash qatorini nolga tushira oladi. Administrator bundan tashqari TSDni xizmatdan uzadi (TSDda oʻz PIN kodini kiritadi).</value>
+    <value>Administrator TSDni xizmatdan uza oladi (TSDda oʻz PIN kodini kiritadi). Qolgan huquqlar bir xil.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="users.pin" xml:space="preserve">
@@ -838,16 +838,12 @@
     <value>Taqiqlangan</value>
     <comment>TODO uz-review</comment>
   </data>
-  <data name="set.op.manual_qty.senior" xml:space="preserve">
-    <value>Katta va administrator</value>
-    <comment>TODO uz-review</comment>
-  </data>
   <data name="set.op.manual_qty.all" xml:space="preserve">
     <value>Hamma</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="set.op.manual_qty.hint" xml:space="preserve">
-    <value>TSD qatorida «Miqdorni kiritish» (faqat raqamlar). Huquqi yoʻq foydalanuvchiga bu amal koʻrsatilmaydi.</value>
+    <value>TSD qatorida «Miqdorni kiritish» (faqat raqamlar). Kim va qachon tahrirlagani topshiriq tarixida. «Taqiqlangan» boʻlsa, TSDda bu amal koʻrsatilmaydi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="set.op.shortage" xml:space="preserve">

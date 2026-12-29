@@ -4,7 +4,7 @@ using Npgsql;
 namespace Signa.Service.Api;
 
 /// <summary>Настройки операции (docs/spec/spec-operations.md «В веб-панели службы», уровень «Операция»).</summary>
-/// <param name="ManualQty">«Ручная правка количества» (set_qty): forbid — запрещена, senior — старший и администратор, all — все.</param>
+/// <param name="ManualQty">«Ручная правка количества» (set_qty): forbid — запрещена, all — все. Прежнее значение senior (до ADR-0009) читается как значение по умолчанию.</param>
 /// <param name="Shortage">«Недобор» при завершении: allow — разрешить, forbid — запретить завершение.</param>
 /// <param name="Foreign">«Товар не из задания»: forbid — скан не принимается, warn — принимается с предупреждением на ТСД.</param>
 public sealed record OpSettings(string ManualQty, string Shortage, string Foreign)
@@ -13,7 +13,7 @@ public sealed record OpSettings(string ManualQty, string Shortage, string Foreig
     public const string ShortageKey = "shortage";
     public const string ForeignKey = "foreign";
 
-    public static readonly string[] ManualQtyValues = ["forbid", "senior", "all"];
+    public static readonly string[] ManualQtyValues = ["forbid", "all"];
     public static readonly string[] ShortageValues = ["allow", "forbid"];
     public static readonly string[] ForeignValues = ["forbid", "warn"];
 
@@ -29,14 +29,14 @@ public sealed record OpSettings(string ManualQty, string Shortage, string Foreig
     /// <summary>
     /// По умолчанию. Инвентаризация: недобор разрешён (решение владельца 21.12.2026 — отступление от спецификации, где
     /// «с подтверждением»: недостача в пересчёте — нормальный результат, а не ошибка), товар не из задания — с
-    /// предупреждением. Отгрузка и приёмка — по спецификации; в панели пока не показаны.
+    /// предупреждением, количество правят все (ADR-0009: роли «Старший» нет). Отгрузка и приёмка — по спецификации; в панели пока не показаны.
     /// </summary>
     public static OpSettings Defaults(string kind) => kind switch
     {
-        "inventory" => new("senior", "allow", "warn"),
-        "shipment" => new("senior", "forbid", "forbid"),
-        "receipt" => new("senior", "allow", "warn"),
-        _ => new("senior", "allow", "warn"),
+        "inventory" => new("all", "allow", "warn"),
+        "shipment" => new("all", "forbid", "forbid"),
+        "receipt" => new("all", "allow", "warn"),
+        _ => new("all", "allow", "warn"),
     };
 
     public static string[] Values(string key) => key switch
@@ -83,13 +83,8 @@ public sealed record OpSettings(string ManualQty, string Shortage, string Foreig
     public static async Task<OpSettings> LoadAsync(NpgsqlConnection c, NpgsqlTransaction? tx, string kind, CancellationToken ct) =>
         (await LoadAllAsync(c, tx, ct)).TryGetValue(kind, out var s) ? s : Defaults(kind);
 
-    /// <summary>Может ли пользователь с ролью задать количество строки (set_qty).</summary>
-    public static bool CanSetQty(string manualQty, string? role) => manualQty switch
-    {
-        "all" => true,
-        "senior" => role is "senior" or "admin",
-        _ => false,
-    };
+    /// <summary>Можно ли задать количество строки (set_qty). От роли не зависит (ADR-0009).</summary>
+    public static bool CanSetQty(string manualQty) => manualQty == "all";
 
     /// <summary>
     /// Сохранить настройку из панели (строка появляется при первом изменении). Запись в audit_log, если значение

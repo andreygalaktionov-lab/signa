@@ -98,6 +98,8 @@ class BarcodeValidatorTest {
     }
 
     @Test fun datamatrixWithoutGs1IsRejectedAndSymbologyRulesApply() {
+        assertEquals(Reasons.TEXT, BarcodeValidator.check("PROMO").reason)
+        assertEquals(Reasons.TEXT, BarcodeValidator.check("HELLO_WORLD", Symbology.Code128).reason)
         assertEquals(Reasons.NOT_GS1, BarcodeValidator.check("SOME-LABEL-123", Symbology.DataMatrix).reason)
         assertEquals(Reasons.NOT_GS1, BarcodeValidator.check("\u001D9912345", Symbology.DataMatrix).reason)
         assertEquals(Reasons.LENGTH, BarcodeValidator.check("478000000501", Symbology.Ean13).reason)
@@ -192,7 +194,7 @@ class BarcodeValidatorTest {
 
     /** Где правила Signa сознательно расходятся с разбором VTcloud (как в тесте службы). */
     private val signaDiffers = mapOf(
-        "HELLO_WORLD" to "internal", "9912345" to "internal", "123456789" to "internal", "4601234567893X" to "internal",
+        "9912345" to "internal", "123456789" to "internal", "4601234567893X" to "internal",
         "00123" to "internal", "{SSCC1}" to "internal", "046087650000000028" to "internal", "00ABCDEFGHIJKLMNOPQR" to "internal",
     )
 

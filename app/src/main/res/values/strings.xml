@@ -191,7 +191,7 @@
     <string name="err_undo_foreign">Нельзя отменить скан другого ТСД</string>
     <string name="err_undo_invalid">Этот скан нельзя отменить</string>
     <string name="err_undo_already">Скан уже отменён</string>
-    <string name="err_forbidden">Недостаточно прав: нужна роль старшего</string>
+    <string name="err_forbidden">Недостаточно прав</string>
     <string name="err_not_found">Не найдено на службе</string>
     <string name="err_validation">Служба не приняла данные</string>
     <string name="err_bad_signature">Подпись ТСД не принята — подключите ТСД заново</string>
@@ -211,7 +211,6 @@
     <string name="edit_reset">Обнулить строку</string>
     <string name="edit_not_editable">Товар считается в упаковках — правка строки недоступна</string>
     <string name="edit_qty_forbidden">Ручная правка количества запрещена настройкой</string>
-    <string name="edit_qty_senior">Задать количество может старший или администратор</string>
     <string name="edit_qty_title">Количество</string>
     <string name="edit_qty_hint">Только цифры</string>
     <string name="edit_qty_bad">Введите число от 0 до 9 999 999</string>
@@ -236,7 +235,7 @@
     <string name="sum_surplus_fmt">Излишек: %1$d при плане %2$d (+%3$d)</string>
     <string name="sum_foreign_fmt">Не из задания: %1$d</string>
     <string name="sum_more_fmt">…и ещё %1$d</string>
-    <string name="sum_blocked">Завершить нельзя: есть недостача, а настройка «Недобор» запрещает завершение. Досчитайте товар или обратитесь к старшему.</string>
+    <string name="sum_blocked">Завершить нельзя: есть недостача, а настройка «Недобор» запрещает завершение. Досчитайте товар.</string>
     <string name="sum_need_connection">Нет связи со службой. При слепом пересчёте план есть только у службы — сводку можно получить только на связи.</string>
     <string name="btn_confirm_finish">Подтвердить и завершить</string>
     <string name="btn_back_to_count">Вернуться к счёту</string>

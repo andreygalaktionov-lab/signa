@@ -99,6 +99,8 @@ public sealed partial class BarcodeValidatorTests
     [Fact]
     public void Datamatrix_without_gs1_is_rejected_and_symbology_rules_apply()
     {
+        Assert.Equal(BarcodeValidator.Reasons.Text, BarcodeValidator.Check("PROMO").Reason);
+        Assert.Equal(BarcodeValidator.Reasons.Text, BarcodeValidator.Check("HELLO_WORLD", Symbology.Code128).Reason);
         Assert.Equal(BarcodeValidator.Reasons.NotGs1, BarcodeValidator.Check("SOME-LABEL-123", Symbology.DataMatrix).Reason);
         Assert.Equal(BarcodeValidator.Reasons.NotGs1, BarcodeValidator.Check("\u001D9912345", Symbology.DataMatrix).Reason);
         Assert.Equal(BarcodeValidator.Reasons.Length, BarcodeValidator.Check("478000000501", Symbology.Ean13).Reason);
@@ -150,7 +152,6 @@ public sealed partial class BarcodeValidatorTests
     /// </summary>
     private static readonly Dictionary<string, string> SignaDiffers = new()
     {
-        ["HELLO_WORLD"] = "internal",
         ["9912345"] = "internal",
         ["123456789"] = "internal",
         ["4601234567893X"] = "internal",

@@ -7,14 +7,15 @@ using Signa.Service.Security;
 namespace Signa.Service.Panel;
 
 /// <summary>
-/// «Пользователи» (docs/spec/web-panel.md §5): кладовщики, старшие, администраторы — имя, роль, PIN (4–6 цифр, хранится
+/// «Пользователи» (docs/spec/web-panel.md §5): кладовщики и администраторы — имя, роль, PIN (4–6 цифр, хранится
 /// медленным хешем PBKDF2), бейдж (необязательно), язык ТСД, действует/отключён. Изменения уходят на ТСД через sync
 /// (поток base, users): триггер rev на app_user. Отключённый пользователь приходит на ТСД как deleted.
 /// PIN уникален среди действующих: ТСД входит по одному PIN, без выбора имени.
 /// </summary>
 public static class UsersPages
 {
-    public static readonly string[] Roles = ["picker", "senior", "admin"];
+    /// <summary>Роли, которые можно выбрать. senior из старых баз показывается в списке, при правке становится picker (ADR-0009).</summary>
+    public static readonly string[] Roles = ["picker", "admin"];
     private const int MaxName = 100;
 
     public sealed record UserForm(long? Id, string Name, string Role, string Lang, bool Active, string Pin, string Badge, bool ClearBadge);

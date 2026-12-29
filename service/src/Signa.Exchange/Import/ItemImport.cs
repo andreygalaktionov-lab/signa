@@ -201,7 +201,7 @@ internal static class ItemImport
         report.Count("barcodes_new", bcNew);
         report.Count("barcodes_updated", bcUpd);
 
-        // Штрихкод уже у другого товара — ошибка строки (перепривязка — только старший, на ТСД или в панели).
+        // Штрихкод уже у другого товара — ошибка строки (перепривязка — позже, в панели).
         await using (var cmd = ImportSql.Command("""
             select r.row_no, r.barcode, i2.code
             from stg_row r

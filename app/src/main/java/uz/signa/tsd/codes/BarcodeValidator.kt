@@ -179,6 +179,7 @@ object BarcodeValidator {
 
     private fun checkInternal(s: String, rules: BarcodeRules): CodeCheck {
         if (!isPrintableAscii(s, allowGs = false)) return CodeCheck.reject(Reasons.TEXT)
+        if (s.none { isAsciiDigit(it) }) return CodeCheck.reject(Reasons.TEXT) // слово без единой цифры — текст, а не код (ADR-0009)
         if (s.length < rules.minLength || s.length > rules.maxLength) return CodeCheck.reject(Reasons.LENGTH)
         return CodeCheck(ok = true, kind = CodeKind.Internal, type = "internal", value = s)
     }

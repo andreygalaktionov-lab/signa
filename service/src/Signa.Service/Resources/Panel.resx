@@ -58,7 +58,7 @@
     <value>Скачивание приложения ТСД по QR-коду, версии, инструкция по установке.</value>
   </data>
   <data name="desc.users" xml:space="preserve">
-    <value>Кладовщики, старшие и администраторы: роль, PIN, язык, бейджи.</value>
+    <value>Кладовщики и администраторы: роль, PIN, язык, бейджи.</value>
   </data>
   <data name="desc.tasks" xml:space="preserve">
     <value>Задания, план и факт, выгрузка результата в Excel.</value>
@@ -523,7 +523,7 @@
     <value>Администратор</value>
   </data>
   <data name="users.role.hint" xml:space="preserve">
-    <value>Старший может обнулять строку пересчёта. Администратор, кроме того, отключает ТСД от службы (вводит свой PIN на ТСД).</value>
+    <value>Администратор может отключить ТСД от службы (вводит свой PIN на ТСД). В остальном права одинаковые.</value>
   </data>
   <data name="users.pin" xml:space="preserve">
     <value>PIN (4–6 цифр)</value>
@@ -630,14 +630,11 @@
   <data name="set.op.manual_qty.forbid" xml:space="preserve">
     <value>Запрещена</value>
   </data>
-  <data name="set.op.manual_qty.senior" xml:space="preserve">
-    <value>Старший и администратор</value>
-  </data>
   <data name="set.op.manual_qty.all" xml:space="preserve">
     <value>Все</value>
   </data>
   <data name="set.op.manual_qty.hint" xml:space="preserve">
-    <value>«Задать количество» в строке на ТСД (только цифры). Кому не положено — действие на ТСД не показывается.</value>
+    <value>«Задать количество» в строке на ТСД (только цифры). Кто и когда правил — в истории задания. «Запрещена» — действия на ТСД нет.</value>
   </data>
   <data name="set.op.shortage" xml:space="preserve">
     <value>Недобор (факт меньше плана)</value>

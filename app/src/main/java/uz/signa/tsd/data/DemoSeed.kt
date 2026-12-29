@@ -60,6 +60,6 @@ object DemoSeed {
 
     fun users(): List<UserEntity> = listOf(
         UserEntity("7b0e2a52-6d0f-4a8e-9a51-3f7d2c1b0a01", "Алишер Каримов", "picker", Pin.hash(DEMO_PIN), Pin.badgeHash(DEMO_BADGE), "ru"),
-        UserEntity("7b0e2a52-6d0f-4a8e-9a51-3f7d2c1b0a02", "Дилноза Юсупова", "senior", Pin.hash("5678"), null, "uz"),
+        UserEntity("7b0e2a52-6d0f-4a8e-9a51-3f7d2c1b0a02", "Дилноза Юсупова", "picker", Pin.hash("5678"), null, "uz"),
     )
 }

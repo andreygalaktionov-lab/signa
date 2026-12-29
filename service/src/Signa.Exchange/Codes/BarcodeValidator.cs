@@ -209,6 +209,7 @@ public static class BarcodeValidator
     private static CodeCheck CheckInternal(string s, BarcodeRules rules)
     {
         if (!IsPrintableAscii(s, allowGs: false)) return CodeCheck.Reject(Reasons.Text);
+        if (!s.Any(char.IsAsciiDigit)) return CodeCheck.Reject(Reasons.Text); // слово без единой цифры — текст, а не код (ADR-0009)
         if (s.Length < rules.MinLength || s.Length > rules.MaxLength) return CodeCheck.Reject(Reasons.Length);
         return new CodeCheck { Ok = true, Kind = CodeKind.Internal, Type = "internal", Value = s };
     }

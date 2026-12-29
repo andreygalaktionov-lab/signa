@@ -23,20 +23,20 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
     [Fact]
     public void Defaults_and_permissions()
     {
-        // Инвентаризация: правка — старший, недобор разрешён (решение владельца), товар не из задания — с предупреждением.
-        Assert.Equal(new OpSettings("senior", "allow", "warn"), OpSettings.Defaults("inventory"));
-        Assert.False(OpSettings.CanSetQty("senior", "picker"));
-        Assert.True(OpSettings.CanSetQty("senior", "senior") && OpSettings.CanSetQty("senior", "admin"));
-        Assert.True(OpSettings.CanSetQty("all", "picker") && OpSettings.CanSetQty("all", null));
-        Assert.False(OpSettings.CanSetQty("forbid", "admin"));
-        Assert.False(OpSettings.CanSetQty("unknown", "admin"));
+        // Инвентаризация: правка — все (ADR-0009), недобор разрешён (решение владельца), товар не из задания — с предупреждением.
+        Assert.Equal(new OpSettings("all", "allow", "warn"), OpSettings.Defaults("inventory"));
+        Assert.True(OpSettings.CanSetQty("all"));
+        Assert.False(OpSettings.CanSetQty("forbid"));
+        Assert.False(OpSettings.CanSetQty("unknown"));
+        // «Старший» из прежней базы читается как значение по умолчанию.
+        Assert.Equal("all", OpSettings.FromRows([("manual_qty", "op:inventory", "\"senior\"")])["inventory"].ManualQty);
 
         // Строки setting: неизвестное значение или испорченный JSON — по умолчанию; другая операция отдельно.
         var map = OpSettings.FromRows([
-            ("manual_qty", "op:inventory", "\"all\""), ("shortage", "op:inventory", "\"senior\""), ("foreign", "op:inventory", "nope"),
+            ("manual_qty", "op:inventory", "\"forbid\""), ("shortage", "op:inventory", "\"senior\""), ("foreign", "op:inventory", "nope"),
             ("shortage", "op:receipt", "\"forbid\""),
         ]);
-        Assert.Equal(new OpSettings("all", "allow", "warn"), map["inventory"]);
+        Assert.Equal(new OpSettings("forbid", "allow", "warn"), map["inventory"]);
         Assert.Equal("forbid", map["receipt"].Shortage);
         Assert.Equal("forbid", map["shipment"].Foreign);
     }
@@ -58,9 +58,9 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal([1L, 2L], a.Lines);
         Assert.Equal("surplus", lines.Single(l => l.Item == 2).Kind);
         Assert.Equal(("foreign", (decimal?)null, 2m), (lines.Single(l => l.Item == 4).Kind, lines.Single(l => l.Item == 4).Plan, lines.Single(l => l.Item == 4).Fact));
-        Assert.Null(Discrepancies.Blocked(new OpSettings("senior", "allow", "warn"), lines));
-        Assert.Equal("err.shortage_forbidden", Discrepancies.Blocked(new OpSettings("senior", "forbid", "warn"), lines));
-        Assert.Null(Discrepancies.Blocked(new OpSettings("senior", "forbid", "warn"), lines.Where(l => l.Kind != "shortage").ToList()));
+        Assert.Null(Discrepancies.Blocked(new OpSettings("all", "allow", "warn"), lines));
+        Assert.Equal("err.shortage_forbidden", Discrepancies.Blocked(new OpSettings("all", "forbid", "warn"), lines));
+        Assert.Null(Discrepancies.Blocked(new OpSettings("all", "forbid", "warn"), lines.Where(l => l.Kind != "shortage").ToList()));
     }
 
     [Fact]
@@ -72,25 +72,26 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
 
         var page = await (await f.Panel.GetAsync(f.PanelUrl("/settings"))).Content.ReadAsStringAsync();
         Assert.Contains("Ручная правка количества", page);
-        Assert.Contains("value=\"senior\" selected", page);
+        Assert.Contains("value=\"all\" selected", page);
+        Assert.DoesNotContain("senior", page);
         Assert.Contains("value=\"allow\" selected", page);
         Assert.Contains("value=\"warn\" selected", page);
         var en = await (await f.Panel.GetAsync(f.PanelUrl("/settings?lang=en"))).Content.ReadAsStringAsync();
         Assert.Contains("Block finishing", en);
 
-        Assert.Equal(HttpStatusCode.OK, (await SaveOp("all", "forbid", "forbid")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SaveOp("forbid", "forbid", "forbid")).StatusCode);
         try
         {
             var pages = await emu.SyncAsync();
             var settings = pages.SelectMany(p => p.TryGetProperty("settings", out var a) ? a.EnumerateArray() : Enumerable.Empty<JsonElement>())
                 .Where(x => x.GetProperty("scope").GetString() == "op:inventory")
                 .ToDictionary(x => x.GetProperty("key").GetString()!, x => x.GetProperty("value").GetString());
-            Assert.Equal("all", settings["manual_qty"]);
+            Assert.Equal("forbid", settings["manual_qty"]);
             Assert.Equal("forbid", settings["shortage"]);
             Assert.Equal("forbid", settings["foreign"]);
 
             var take = (await emu.TakeAsync(s.Task)).Json.GetProperty("settings");
-            Assert.Equal("all", take.GetProperty("manual_qty").GetString());
+            Assert.Equal("forbid", take.GetProperty("manual_qty").GetString());
             Assert.Equal("forbid", take.GetProperty("shortage").GetString());
             Assert.Equal("forbid", take.GetProperty("foreign").GetString());
             Assert.False(take.GetProperty("show_plan").GetBoolean());
@@ -99,22 +100,22 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             // Неизвестное значение и операция, которой нет в панели, не сохраняются.
             var bad = await (await SaveOp("everyone", "allow", "warn")).Content.ReadAsStringAsync();
             Assert.Contains("не сохранено", bad);
-            Assert.Equal("\"all\"", await f.ScalarAsync<string>("select value::text from setting where key = 'manual_qty' and scope = 'op:inventory'"));
+            Assert.Contains("не сохранено", await (await SaveOp("senior", "allow", "warn")).Content.ReadAsStringAsync()); // роли больше нет
+            Assert.Equal("\"forbid\"", await f.ScalarAsync<string>("select value::text from setting where key = 'manual_qty' and scope = 'op:inventory'"));
             Assert.False(await OpSettings.SaveAsync(f.Ds, "shipment", "shortage", "allow", default));
             Assert.Equal(0L, await f.ScalarAsync<long>("select count(*) from setting where scope = 'op:shipment'"));
         }
         finally
         {
-            await SaveOp("senior", "allow", "warn");
+            await SaveOp("all", "allow", "warn");
         }
     }
 
     [Fact]
-    public async Task Manual_qty_setting_is_enforced_by_role()
+    public async Task Manual_qty_setting_is_enforced()
     {
         var s = await f.SeedAsync();
         var picker = await f.UserAsync("picker");
-        var senior = await f.UserAsync("senior");
         var admin = await f.UserAsync("admin");
         using var emu = await f.PairedAsync();
         try
@@ -127,24 +128,15 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             emu.ResetLine(s.Task, s.LineA, picker); // обнулить можно при любой настройке
             Assert.Empty((await emu.FlushAsync()).Single().Json.RejectedCodes());
 
-            await SaveOp("senior", "allow", "warn");
-            emu.SetQty(s.Task, s.LineA, 4, picker);
-            emu.SetQty(s.Task, s.LineA, 5, null); // без пользователя — роли нет
-            emu.SetQty(s.Task, s.LineA, 6, admin);
-            r = (await emu.FlushAsync()).Single().Json;
-            Assert.Equal(["forbidden", "forbidden"], r.RejectedCodes());
-            Assert.Equal(6m, r.FactOf(s.LineA));
-
             await SaveOp("all", "allow", "warn");
             emu.SetQty(s.Task, s.LineA, 2, picker);
             r = (await emu.FlushAsync()).Single().Json;
             Assert.Empty(r.RejectedCodes());
             Assert.Equal(2m, r.FactOf(s.LineA));
-            _ = senior;
         }
         finally
         {
-            await SaveOp("senior", "allow", "warn");
+            await SaveOp("all", "allow", "warn");
         }
     }
 
@@ -152,14 +144,14 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
     public async Task Foreign_item_setting_and_edit_by_item()
     {
         var s = await f.SeedAsync();
-        var senior = await f.UserAsync("senior");
+        var other = await f.UserAsync("admin");
         var picker = await f.UserAsync("picker");
         using var emu = await f.PairedAsync();
         try
         {
             // С предупреждением: скан товара не из задания добавляет строку; правка по товару в той же пачке — на неё.
             emu.Scan(s.Task, s.EanC, user: picker);
-            emu.SetQtyByItem(s.Task, s.ItemC, 4, senior);
+            emu.SetQtyByItem(s.Task, s.ItemC, 4, other);
             emu.Scan(s.Task, s.EanC, user: picker);
             var r = (await emu.FlushAsync()).Single().Json;
             Assert.Empty(r.RejectedCodes());
@@ -174,13 +166,13 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             Assert.Equal(0m, (await emu.FlushAsync()).Single().Json.FactOf(lineC));
 
             // Запретить: новый товар не из задания не принимается ни сканом, ни правкой; уже добавленная строка — правится.
-            await SaveOp("senior", "allow", "forbid");
+            await SaveOp("all", "allow", "forbid");
             var itemD = await f.ScalarAsync<long>("insert into item (code, name, search_text) values (@c, 'Кофе', lower(@c)) returning id", new { c = "D-" + Guid.NewGuid().ToString("N")[..8] });
             var eanD = ApiFixture.NextEan();
             await f.ScalarAsync<int>("insert into barcode (value, item_id, source) values (@v, @i, 'excel') returning 1", new { v = eanD, i = itemD });
             emu.Scan(s.Task, eanD, user: picker);
-            emu.SetQtyByItem(s.Task, itemD, 1, senior);
-            emu.SetQtyByItem(s.Task, s.ItemC, 2, senior);
+            emu.SetQtyByItem(s.Task, itemD, 1, other);
+            emu.SetQtyByItem(s.Task, s.ItemC, 2, other);
             r = (await emu.FlushAsync()).Single().Json;
             Assert.Equal(["foreign_forbidden", "foreign_forbidden"], r.RejectedCodes());
             Assert.Equal(2m, r.FactOf(lineC));
@@ -188,7 +180,7 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
         }
         finally
         {
-            await SaveOp("senior", "allow", "warn");
+            await SaveOp("all", "allow", "warn");
         }
     }
 
@@ -196,12 +188,12 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
     public async Task Summary_and_finish_follow_shortage_setting_and_history_is_shown()
     {
         var s = await f.SeedAsync();
-        var senior = await f.UserAsync("senior");
+        var other = await f.UserAsync("admin");
         var picker = await f.UserAsync("picker");
         using var emu = await f.PairedAsync();
         try
         {
-            await SaveOp("senior", "forbid", "warn");
+            await SaveOp("all", "forbid", "warn");
             Assert.True((await emu.TakeAsync(s.Task, picker)).Ok);
             for (var i = 0; i < 12; i++) emu.Scan(s.Task, s.EanA, user: picker); // план 10 → излишек
             emu.Scan(s.Task, s.EanC, user: picker); // не из задания
@@ -229,8 +221,8 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             Assert.Equal("1", fin.Json.GetProperty("error").GetProperty("args").GetProperty("lines").GetString());
             Assert.Equal("in_progress", await f.ScalarAsync<string>("select status from task where id = @t", new { t = s.TaskId }));
 
-            // Старший задаёт количество B = 5 → недостачи нет, завершение проходит; подтверждённые строки сохраняются.
-            emu.SetQty(s.Task, s.LineB, 5, senior);
+            // Другой пользователь задаёт количество B = 5 → недостачи нет, завершение проходит; подтверждённые строки сохраняются.
+            emu.SetQty(s.Task, s.LineB, 5, other);
             Assert.Empty((await emu.FlushAsync()).Single().Json.RejectedCodes());
             sum = (await emu.DiscrepanciesAsync(s.Task)).Json;
             Assert.False(sum.TryGetProperty("blocked", out _));
@@ -250,7 +242,7 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             var card = await (await f.Panel.GetAsync(f.PanelUrl($"/tasks/{s.TaskId}"))).Content.ReadAsStringAsync();
             Assert.Contains("История правок", card);
             Assert.Contains("Задано количество", card);
-            Assert.Contains("Кладовщик senior", card);
+            Assert.Contains("Кладовщик admin", card);
             Assert.Contains(emu.Name!, card);
             Assert.Contains("подтверждено строк расхождений: 2", card);
             Assert.Contains("Показана сводка расхождений с планом", card);
@@ -260,7 +252,7 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
         }
         finally
         {
-            await SaveOp("senior", "allow", "warn");
+            await SaveOp("all", "allow", "warn");
         }
     }
 

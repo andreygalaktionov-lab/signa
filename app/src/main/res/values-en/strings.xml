@@ -176,7 +176,7 @@ Items in catalog: %4$d</string>
     <string name="err_undo_foreign">Cannot undo another terminal\'s scan</string>
     <string name="err_undo_invalid">This scan cannot be undone</string>
     <string name="err_undo_already">The scan is already undone</string>
-    <string name="err_forbidden">Not allowed: senior role required</string>
+    <string name="err_forbidden">Not allowed</string>
     <string name="err_not_found">Not found on the service</string>
     <string name="err_validation">The service rejected the data</string>
     <string name="err_bad_signature">Terminal signature rejected — connect the terminal again</string>
@@ -195,7 +195,6 @@ Items in catalog: %4$d</string>
     <string name="edit_reset">Reset line</string>
     <string name="edit_not_editable">The item is counted in packages — line editing is unavailable</string>
     <string name="edit_qty_forbidden">Manual quantity edit is disabled in settings</string>
-    <string name="edit_qty_senior">Only a senior or administrator can set the quantity</string>
     <string name="edit_qty_title">Quantity</string>
     <string name="edit_qty_hint">Digits only</string>
     <string name="edit_qty_bad">Enter a number from 0 to 9,999,999</string>
@@ -220,7 +219,7 @@ Items in catalog: %4$d</string>
     <string name="sum_surplus_fmt">Surplus: %1$d, plan %2$d (+%3$d)</string>
     <string name="sum_foreign_fmt">Not in the task: %1$d</string>
     <string name="sum_more_fmt">…and %1$d more</string>
-    <string name="sum_blocked">Cannot finish: there is a shortage and the \"Shortage\" setting blocks finishing. Count the remaining items or ask a senior.</string>
+    <string name="sum_blocked">Cannot finish: there is a shortage and the \"Shortage\" setting blocks finishing. Count the remaining items.</string>
     <string name="sum_need_connection">No connection to the service. In a blind count only the service has the plan — the summary needs a connection.</string>
     <string name="btn_confirm_finish">Confirm and finish</string>
     <string name="btn_back_to_count">Back to counting</string>

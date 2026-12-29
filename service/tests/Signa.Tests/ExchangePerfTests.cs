@@ -20,6 +20,36 @@ public sealed class ExchangePerfTests(PostgresFixture pg, ITestOutputHelper outp
 
     private static readonly ImportOptions Ru = new() { Lang = "ru" };
 
+    /// <summary>
+    /// «Проверить файл» откатывает загрузку, и autovacuum успевает записать статистику пустых таблиц до «Загрузить».
+    /// С такой статистикой план проверки штрихкодов уходил в вложенные циклы на десятки минут.
+    /// </summary>
+    [Fact]
+    public async Task Commit_after_preview_does_not_depend_on_stale_statistics()
+    {
+        await using var ds = await pg.CreateDatabaseAsync();
+        var svc = new ImportService(ds, Path.Combine(_dir, "inbox"));
+        const int rows = 60_000;
+        var path = await Xlsx.WriteAsync(_dir, "stale.xlsx",
+            new[] { new string?[] { "Код", "Наименование", "Упаковка", "Коэффициент", "Штрихкод" } }
+                .Concat(Enumerable.Range(1, rows).Select(i => i % 2 == 1
+                    ? new string?[] { $"S{(i + 1) / 2:D6}", $"Товар {i}", null, null, ExcelImportTests.Ean(i) }
+                    : new string?[] { $"S{(i + 1) / 2:D6}", null, "короб", "12", ExcelImportTests.Ean(i) })));
+        await using var f = File.OpenRead(path);
+        var file = await svc.StoreAsync(f, "stale.xlsx");
+        await svc.PreviewAsync(ImportKind.Items, file, Ru);
+        await using (var c = await ds.OpenConnectionAsync())
+            foreach (var table in new[] { "item", "barcode", "package", "item_variant" })
+                await c.ExecuteAsync("analyze " + table); // страницы есть, живых строк нет: reltuples = 0
+
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var sw = Stopwatch.StartNew();
+        var commit = await svc.CommitAsync(ImportKind.Items, file, Ru, limit.Token);
+        output.WriteLine($"commit {rows} rows after vacuum analyze of empty tables: {sw.ElapsedMilliseconds} ms");
+        Assert.Equal((rows, 0), (commit.Rows, commit.TotalErrors));
+        Assert.Equal(rows, commit.Counts["barcodes_new"]);
+    }
+
     /// <summary>Замер: 50 000 товаров × 2 штрихкода = 100 000 строк Товары.xlsx и инвентаризация на 20 000 строк.</summary>
     [Fact]
     public async Task Large_files_100k_barcodes()

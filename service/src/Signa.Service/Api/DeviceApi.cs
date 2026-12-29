@@ -143,7 +143,7 @@ public static class DeviceApi
 
     /// <summary>
     /// Привязка штрихкода к товару со «Сбора ШК»: идемпотентно по uuid; код проверяется фильтром, у кода маркировки
-    /// привязывается GTIN. ШК другого товара — barcode_taken (перепривязка — роль старшего, в панели; на ТСД — позже).
+    /// привязывается GTIN. ШК другого товара — barcode_taken (перепривязка — позже, в панели).
     /// </summary>
     public static async Task<BindResponse> BindAsync(NpgsqlDataSource ds, DeviceContext dev, BindRequest? req, CancellationToken ct)
     {

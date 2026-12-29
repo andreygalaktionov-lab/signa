@@ -6,19 +6,15 @@ package uz.signa.tsd.domain
  * незнакомое — по умолчанию (как в службе: OpSettings.Defaults).
  */
 data class OpPolicy(
-    /** «Ручная правка количества»: forbid / senior / all. */
-    val manualQty: String = SENIOR,
+    /** «Ручная правка количества»: forbid / all. Прежнее значение senior читается как «по умолчанию» (ADR-0009). */
+    val manualQty: String = ALL,
     /** «Недобор»: allow / forbid (запретить завершение). */
     val shortage: String = ALLOW,
     /** «Товар не из задания»: forbid / warn. */
     val foreign: String = WARN,
 ) {
-    /** «Задать количество» — по настройке и роли пользователя (picker / senior / admin). */
-    fun canSetQty(role: String?): Boolean = when (manualQty) {
-        ALL -> true
-        SENIOR -> role == "senior" || role == "admin"
-        else -> false
-    }
+    /** «Задать количество» — по настройке, от роли не зависит (ADR-0009). */
+    val canSetQty: Boolean get() = manualQty == ALL
 
     // «Обнулить строку» — любому пользователю без настройки (решение владельца, этап 4b); на службе видно, кто и с какого ТСД.
 
@@ -26,7 +22,6 @@ data class OpPolicy(
 
     companion object {
         const val FORBID = "forbid"
-        const val SENIOR = "senior"
         const val ALL = "all"
         const val ALLOW = "allow"
         const val WARN = "warn"
@@ -35,13 +30,13 @@ data class OpPolicy(
         fun metaKey(kind: String, key: String) = "op:$kind/$key"
 
         /**
-         * Из значений sync (JSON-строка с кавычками, как пришла). Инвентаризация по умолчанию: правка — старший,
+         * Из значений sync (JSON-строка с кавычками, как пришла). Инвентаризация по умолчанию: правка — все,
          * недобор разрешён, товар не из задания — с предупреждением.
          */
         fun of(manualQty: String?, shortage: String?, foreign: String?): OpPolicy {
             val d = OpPolicy()
             return OpPolicy(
-                manualQty = unquote(manualQty)?.takeIf { it in listOf(FORBID, SENIOR, ALL) } ?: d.manualQty,
+                manualQty = unquote(manualQty)?.takeIf { it in listOf(FORBID, ALL) } ?: d.manualQty,
                 shortage = unquote(shortage)?.takeIf { it in listOf(ALLOW, FORBID) } ?: d.shortage,
                 foreign = unquote(foreign)?.takeIf { it in listOf(FORBID, WARN) } ?: d.foreign,
             )

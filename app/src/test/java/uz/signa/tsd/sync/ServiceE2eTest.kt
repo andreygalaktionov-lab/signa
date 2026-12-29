@@ -168,11 +168,11 @@ class ServiceE2eTest {
     }
 
     /**
-     * Этап 4b против настоящей службы: обнуление строки кладовщиком, «Задать количество» — кладовщику отказ (настройка
-     * «старший»), старшему можно; сводка расхождений (план и при слепом пересчёте); завершение при «Недобор: разрешить»
-     * и при «Недобор: запретить» (отказ shortage_forbidden → правка старшим → завершение). Нужны: свежий QR
-     * (SIGNA_E2E_QR_4B), адрес панели (SIGNA_E2E_PANEL, например http://127.0.0.1:7080), PIN кладовщика (SIGNA_E2E_PIN) и
-     * старшего (SIGNA_E2E_SENIOR_PIN), два открытых задания инвентаризации с планом.
+     * Этап 4b против настоящей службы: обнуление строки и «Задать количество» любым пользователем, отказ при настройке
+     * «запрещена» (ADR-0009); сводка расхождений (план и при слепом пересчёте); завершение при «Недобор: разрешить»
+     * и при «Недобор: запретить» (отказ shortage_forbidden → правка → завершение). Нужны: свежий QR
+     * (SIGNA_E2E_QR_4B), адрес панели (SIGNA_E2E_PANEL, например http://127.0.0.1:7080), PIN кладовщика (SIGNA_E2E_PIN),
+     * два открытых задания инвентаризации с планом.
      */
     @Test
     fun stage4bEditsSummaryAndFinishModes() {
@@ -188,19 +188,15 @@ class ServiceE2eTest {
             log.append(String.format("%-36s %6.0f ms%n", name, (System.nanoTime() - t0) / 1e6))
             return r
         }
-        step("pair") { api.pair(qr.code, "JVM E2E 4b", "test", "0.3.0") }
-        panelOp(panel!!, "senior", "allow", "warn")
+        step("pair") { api.pair(qr.code, "JVM E2E 4b", "test", "0.4.0") }
+        panelOp(panel!!, "forbid", "allow", "warn")
         val sync = MemSync()
         step("sync base") { SyncEngine(api, sync, limit = 500).run("base") }
         val users = sync.users.values.filter { !it.deleted }
         val picker = users.single { Pin.verify(System.getenv("SIGNA_E2E_PIN")!!, it.pinHash.orEmpty()) }
-        val senior = users.single { Pin.verify(System.getenv("SIGNA_E2E_SENIOR_PIN")!!, it.pinHash.orEmpty()) }
         assertEquals("picker", picker.role)
-        assertTrue(senior.role == "senior" || senior.role == "admin")
         val policy = OpPolicy.of(sync.settings["manual_qty"], sync.settings["shortage"], sync.settings["foreign"])
-        // Права на ТСД: кладовщику «Задать количество» не показывается, старшему — да.
-        assertFalse(policy.canSetQty(picker.role))
-        assertTrue(policy.canSetQty(senior.role))
+        assertFalse(policy.canSetQty) // «запрещена» — действия на ТСД нет
 
         val tasks = TaskService(api)
         val open = tasks.list("inventory")
@@ -220,8 +216,10 @@ class ServiceE2eTest {
         val code1 = t1.barcodes.first { it.item == l1[0].item && it.pkg == null }.value
         ev("scan", t1.uuid, picker.uuid, code1)
         ev("scan", t1.uuid, picker.uuid, code1)
-        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9) // кладовщику — отказ
-        ev("set_qty", t1.uuid, senior.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5)
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 9) // запрещено настройкой — отказ
+        step("flush forbidden set_qty") { sender.flush() }
+        panelOp(panel, "all", "allow", "warn")
+        ev("set_qty", t1.uuid, picker.uuid, line = l1[0].lineId, item = l1[0].item, qty = 5)
         ev("reset_line", t1.uuid, picker.uuid, line = l1[1].lineId, item = l1[1].item) // обнулить — любой
         step("flush scans+edits #1") { sender.flush() }
         assertEquals(listOf("forbidden"), out.rejected.map { it.code })
@@ -236,7 +234,7 @@ class ServiceE2eTest {
         assertEquals("finished", out.done[t1.uuid])
 
         // --- Задание 2: «Недобор: запретить».
-        panelOp(panel, "senior", "forbid", "warn")
+        panelOp(panel, "all", "forbid", "warn")
         step("sync base (setting changed)") { SyncEngine(api, sync, limit = 500).run("base") }
         val policy2 = OpPolicy.of(sync.settings["manual_qty"], sync.settings["shortage"], sync.settings["foreign"])
         assertEquals("forbid", policy2.shortage)
@@ -248,11 +246,11 @@ class ServiceE2eTest {
         out.finishes += PendingFinish(t2.uuid, UUID.randomUUID().toString(), picker.uuid, s2.confirmedLineIds)
         step("finish #2 (forbid, rejected)") { sender.flush() }
         assertEquals("shortage_forbidden", out.done[t2.uuid])
-        // Старший задаёт количество по строкам с недостачей = план → завершение проходит.
+        // Кладовщик задаёт количество по строкам с недостачей = план → завершение проходит.
         for (d in s2.lines.filter { it.kind == uz.signa.tsd.domain.DiscKind.SHORTAGE }) {
-            ev("set_qty", t2.uuid, senior.uuid, line = d.lineIds.single(), item = d.itemId, qty = d.plan!!)
+            ev("set_qty", t2.uuid, picker.uuid, line = d.lineIds.single(), item = d.itemId, qty = d.plan!!)
         }
-        step("flush senior set_qty #2") { sender.flush() }
+        step("flush set_qty #2") { sender.flush() }
         val s2b = tasks.discrepancies(t2.uuid, policy2, picker.uuid)
         assertFalse(s2b.blocked)
         assertEquals(0, s2b.shortage)
@@ -260,7 +258,7 @@ class ServiceE2eTest {
         step("finish #2 (forbid, no shortage)") { sender.flush() }
         assertEquals("finished", out.done[t2.uuid])
 
-        panelOp(panel, "senior", "allow", "warn")
+        panelOp(panel, "all", "allow", "warn")
         println("E2E 4b device ${api.deviceUuid}: tasks ${t1.number}, ${t2.number}\n$log")
     }
 

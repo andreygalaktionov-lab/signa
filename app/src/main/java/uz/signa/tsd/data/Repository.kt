@@ -195,10 +195,6 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         setting(OpPolicy.metaKey(kind, "manual_qty")), setting(OpPolicy.metaKey(kind, "shortage")), setting(OpPolicy.metaKey(kind, "foreign")),
     )
 
-    /** Роль пользователя по копии со службы (роль могли сменить в панели после входа); нет — роль из сессии. */
-    @WorkerThread
-    fun role(userUuid: String, fallback: String?): String? = dao.user(userUuid)?.role ?: fallback
-
     /**
      * Задание, взятое на службе (take): товары, упаковки и штрихкоды задания — в справочник ТСД; строки — по товару в
      * базовых единицах, факт = факт службы + ещё не отправленные изменения этого ТСД. Одной транзакцией.

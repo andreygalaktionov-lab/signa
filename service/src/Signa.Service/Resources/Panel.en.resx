@@ -58,7 +58,7 @@
     <value>Download the terminal app by QR code, versions, installation guide.</value>
   </data>
   <data name="desc.users" xml:space="preserve">
-    <value>Pickers, seniors and administrators: role, PIN, language, badges.</value>
+    <value>Operators and administrators: role, PIN, language, badges.</value>
   </data>
   <data name="desc.tasks" xml:space="preserve">
     <value>Tasks, plan and counted quantities, result export to Excel.</value>
@@ -523,7 +523,7 @@
     <value>Administrator</value>
   </data>
   <data name="users.role.hint" xml:space="preserve">
-    <value>A senior can reset a count line. An administrator can also disconnect a terminal from the service (enters their PIN on the terminal).</value>
+    <value>An administrator can disconnect a terminal from the service (enters their PIN on the terminal). Otherwise the rights are the same.</value>
   </data>
   <data name="users.pin" xml:space="preserve">
     <value>PIN (4–6 digits)</value>
@@ -630,14 +630,11 @@
   <data name="set.op.manual_qty.forbid" xml:space="preserve">
     <value>Forbidden</value>
   </data>
-  <data name="set.op.manual_qty.senior" xml:space="preserve">
-    <value>Senior and administrator</value>
-  </data>
   <data name="set.op.manual_qty.all" xml:space="preserve">
     <value>Everyone</value>
   </data>
   <data name="set.op.manual_qty.hint" xml:space="preserve">
-    <value>"Set quantity" on a handheld line (digits only). Users without the right do not see the action.</value>
+    <value>"Set quantity" on a handheld line (digits only). Who edited and when is in the task history. If forbidden, the action is not shown on the handheld.</value>
   </data>
   <data name="set.op.shortage" xml:space="preserve">
     <value>Shortage (count below plan)</value>

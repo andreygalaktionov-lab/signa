@@ -28,22 +28,21 @@ class PolicyTest {
     }
 
     @Test fun policyDefaultsAndParsingFromSync() {
-        // Как в службе: инвентаризация — правка старшим, недобор разрешён, товар не из задания — с предупреждением.
-        assertEquals(OpPolicy("senior", "allow", "warn"), OpPolicy.of(null, null, null))
+        // Как в службе: инвентаризация — правка всем, недобор разрешён, товар не из задания — с предупреждением.
+        assertEquals(OpPolicy("all", "allow", "warn"), OpPolicy.of(null, null, null))
         assertEquals(OpPolicy("all", "forbid", "forbid"), OpPolicy.of("\"all\"", "\"forbid\"", "\"forbid\""))
         // Незнакомое значение, не строка JSON или вариант «с подтверждением старшего», которого больше нет, — по умолчанию.
-        assertEquals(OpPolicy("senior", "allow", "warn"), OpPolicy.of("\"everyone\"", "\"senior\"", "true"))
+        assertEquals(OpPolicy("all", "allow", "warn"), OpPolicy.of("\"everyone\"", "\"senior\"", "true"))
+        // «Старший» из прежних версий панели — тоже по умолчанию: такой роли больше нет (ADR-0009).
+        assertEquals("all", OpPolicy.of("\"senior\"", null, null).manualQty)
+        assertEquals("forbid", OpPolicy.of("\"forbid\"", null, null).manualQty)
         assertEquals("op:inventory/manual_qty", OpPolicy.metaKey("inventory", "manual_qty"))
     }
 
-    @Test fun setQtyPermissionByRole() {
-        val senior = OpPolicy(manualQty = "senior")
-        assertFalse(senior.canSetQty("picker"))
-        assertFalse(senior.canSetQty(null))
-        assertTrue(senior.canSetQty("senior"))
-        assertTrue(senior.canSetQty("admin"))
-        assertTrue(OpPolicy(manualQty = "all").canSetQty("picker"))
-        assertFalse(OpPolicy(manualQty = "forbid").canSetQty("admin"))
+    @Test fun setQtyPermissionBySetting() {
+        assertTrue(OpPolicy().canSetQty)
+        assertTrue(OpPolicy(manualQty = "all").canSetQty)
+        assertFalse(OpPolicy(manualQty = "forbid").canSetQty)
     }
 
     @Test fun qtyInputIsDigitsOnly() {

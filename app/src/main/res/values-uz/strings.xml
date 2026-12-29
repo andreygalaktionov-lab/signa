@@ -177,7 +177,7 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="err_undo_foreign">Boshqa TSD skanini bekor qilib boʻlmaydi</string> <!-- TODO uz-review -->
     <string name="err_undo_invalid">Bu skanni bekor qilib boʻlmaydi</string> <!-- TODO uz-review -->
     <string name="err_undo_already">Skan allaqachon bekor qilingan</string> <!-- TODO uz-review -->
-    <string name="err_forbidden">Huquq yetarli emas: katta omborchi roli kerak</string> <!-- TODO uz-review -->
+    <string name="err_forbidden">Huquq yetarli emas</string> <!-- TODO uz-review -->
     <string name="err_not_found">Xizmatda topilmadi</string> <!-- TODO uz-review -->
     <string name="err_validation">Xizmat maʼlumotlarni qabul qilmadi</string> <!-- TODO uz-review -->
     <string name="err_bad_signature">TSD imzosi qabul qilinmadi — TSDni qayta ulang</string> <!-- TODO uz-review -->
@@ -196,7 +196,6 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="edit_reset">Qatorni nollash</string> <!-- TODO uz-review -->
     <string name="edit_not_editable">Tovar qadoqlarda sanaladi — qatorni tahrirlab boʻlmaydi</string> <!-- TODO uz-review -->
     <string name="edit_qty_forbidden">Miqdorni qoʻlda tahrirlash sozlamada taqiqlangan</string> <!-- TODO uz-review -->
-    <string name="edit_qty_senior">Miqdorni faqat katta yoki administrator kirita oladi</string> <!-- TODO uz-review -->
     <string name="edit_qty_title">Miqdor</string> <!-- TODO uz-review -->
     <string name="edit_qty_hint">Faqat raqamlar</string> <!-- TODO uz-review -->
     <string name="edit_qty_bad">0 dan 9 999 999 gacha son kiriting</string> <!-- TODO uz-review -->
@@ -221,7 +220,7 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="sum_surplus_fmt">Ortiqcha: %1$d, reja %2$d (+%3$d)</string> <!-- TODO uz-review -->
     <string name="sum_foreign_fmt">Topshiriqda yoʻq: %1$d</string> <!-- TODO uz-review -->
     <string name="sum_more_fmt">…yana %1$d ta</string> <!-- TODO uz-review -->
-    <string name="sum_blocked">Yakunlab boʻlmaydi: kamomad bor, «Kamomad» sozlamasi yakunlashni taqiqlaydi. Tovarni sanab chiqing yoki kattaga murojaat qiling.</string> <!-- TODO uz-review -->
+    <string name="sum_blocked">Yakunlab boʻlmaydi: kamomad bor, «Kamomad» sozlamasi yakunlashni taqiqlaydi. Tovarni sanab chiqing.</string> <!-- TODO uz-review -->
     <string name="sum_need_connection">Xizmat bilan aloqa yoʻq. Koʻr-koʻrona sanashda reja faqat xizmatda — xulosa uchun aloqa kerak.</string> <!-- TODO uz-review -->
     <string name="btn_confirm_finish">Tasdiqlash va yakunlash</string> <!-- TODO uz-review -->
     <string name="btn_back_to_count">Sanashga qaytish</string> <!-- TODO uz-review -->

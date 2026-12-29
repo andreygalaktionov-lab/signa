@@ -394,13 +394,10 @@ public static class ScanIngest
                     }
                     else
                     {
-                        // «Ручная правка количества»: запрещена / старший / все (настройка операции, по умолчанию старший).
-                        var role = e.User is { } su && users.TryGetValue(su, out var u) ? u.Role : null;
-                        if (!OpSettings.CanSetQty(Op(task).ManualQty, role))
+                        // «Ручная правка количества»: запрещена / все (настройка операции, по умолчанию все; ADR-0009).
+                        if (!OpSettings.CanSetQty(Op(task).ManualQty))
                         {
-                            row.Reject = Op(task).ManualQty == "forbid"
-                                ? Rej(e, "forbidden", "err.manual_qty_forbidden")
-                                : Rej(e, "forbidden", "err.forbidden", ("role", "senior"));
+                            row.Reject = Rej(e, "forbidden", "err.manual_qty_forbidden");
                             break;
                         }
                         if (e.Qty is not { } q || q < 0 || q > 1_000_000_000m || decimal.Round(q, 3) != q)

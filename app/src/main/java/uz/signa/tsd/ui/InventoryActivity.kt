@@ -416,27 +416,26 @@ class InventoryActivity : BaseActivity() {
     // ---------------------------------------------------------------- правка строки
 
     /**
-     * Действия со строкой (нажатие на строку): «Задать количество» — по настройке «Ручная правка количества» и роли
-     * (кому не положено — действия нет, вместо него подсказка); «Обнулить строку» — любому. Товар со строками в
+     * Действия со строкой (нажатие на строку): «Задать количество» — по настройке «Ручная правка количества»
+     * (запрещена — действия нет, вместо него подсказка); «Обнулить строку» — любому. Товар со строками в
      * упаковках не правится (правка службы относится к одной строке).
      */
     private fun showLineActions(l: InvLine) {
-        val s = session ?: return
-        repo.run({ repo.role(s.userUuid, s.role) to repo.opPolicy(Repository.KIND_INVENTORY) }) { r ->
+        if (session == null) return
+        repo.run({ repo.opPolicy(Repository.KIND_INVENTORY) }) { r ->
             if (isFinishing) return@run
-            val (role, p) = r.getOrNull() ?: return@run
+            val p = r.getOrNull() ?: return@run
             policy = p
             counter?.foreignAllowed = p.foreignAllowed
             val line = counter?.line(l.itemId) ?: return@run
-            val canSet = line.editable && p.canSetQty(role)
+            val canSet = line.editable && p.canSetQty
             val canReset = line.editable
             val pad = (16 * resources.displayMetrics.density).toInt()
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad + pad / 2, pad / 2, pad, 0) }
             box.addView(TextView(this).apply { text = countedText(line); setTextColor(getColor(R.color.ink)); textSize = 16f })
             val hint = when {
                 !line.editable -> R.string.edit_not_editable
-                !canSet && p.manualQty == OpPolicy.FORBID -> R.string.edit_qty_forbidden
-                !canSet -> R.string.edit_qty_senior
+                !canSet -> R.string.edit_qty_forbidden
                 else -> 0
             }
             if (hint != 0) box.addView(TextView(this).apply { setText(hint); setTextColor(getColor(R.color.ink_2)); setPadding(0, pad / 2, 0, 0) })

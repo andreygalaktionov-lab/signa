@@ -73,11 +73,11 @@ public sealed class Stage4Tests(ApiFixture f) : IClassFixture<ApiFixture>
         var badge = "SGU-" + tag;
 
         // Создание.
-        var create = await PostForm("/users/save", ("name", "Шахзод " + tag), ("role", "senior"), ("pin", pin), ("badge", badge), ("lang", "uz"), ("active", "1"));
+        var create = await PostForm("/users/save", ("name", "Шахзод " + tag), ("role", "admin"), ("pin", pin), ("badge", badge), ("lang", "uz"), ("active", "1"));
         Assert.Equal(HttpStatusCode.Redirect, create.StatusCode);
         var list = await (await f.Panel.GetAsync(f.PanelUrl("/users?lang=en"))).Content.ReadAsStringAsync();
         Assert.Contains("Шахзод " + tag, list);
-        Assert.Contains("Senior", list);
+        Assert.Contains("Administrator", list);
         var row = await f.ScalarAsync<long>("select id from app_user where name = @n", new { n = "Шахзод " + tag });
         var stored = await f.ScalarAsync<string>("select pin_hash from app_user where id = @row", new { row });
         Assert.StartsWith("pbkdf2$20000$", stored);
@@ -87,7 +87,7 @@ public sealed class Stage4Tests(ApiFixture f) : IClassFixture<ApiFixture>
 
         // На ТСД — через sync base: роль, хеш PIN, хеш бейджа, язык.
         var u = (await emu.SyncAsync()).SelectMany(p => p.GetProperty("users").EnumerateArray()).Last(x => x.GetProperty("name").GetString() == "Шахзод " + tag);
-        Assert.Equal("senior", u.GetProperty("role").GetString());
+        Assert.Equal("admin", u.GetProperty("role").GetString());
         Assert.Equal(stored, u.GetProperty("pin_hash").GetString());
         Assert.Equal(PinHash.BadgeHash(badge), u.GetProperty("badge_hash").GetString());
         Assert.Equal("uz", u.GetProperty("lang").GetString());
