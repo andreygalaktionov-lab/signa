@@ -19,8 +19,8 @@ android {
         applicationId = "uz.signa.tsd"
         minSdk = 26 // Urovo DT40 — Android 9 (API 28); 26 — с запасом
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
         buildConfigField("String", "MLKIT_VERSION", "\"$mlkitVersion\"")
         // ML Kit — нативная библиотека: только ARM (ТСД и телефоны), x86 удвоил бы APK.
         ndk {
