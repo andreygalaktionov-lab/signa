@@ -990,4 +990,10 @@
     <value>Natijalarni koʻrish</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="xl.preview.guessed" xml:space="preserve">
+    <value>Faylda ustun nomlari yoʻq, shuning uchun ularni oʻzimiz aniqladik. Birinchi qatorlarni tekshiring: shtrix-kod va nomi oʻz joyida boʻlsa, «Yuklash» tugmasini bosing.</value>
+  </data>
+  <data name="xl.preview.sample" xml:space="preserve">
+    <value>Faylning birinchi qatorlari</value>
+  </data>
 </root>

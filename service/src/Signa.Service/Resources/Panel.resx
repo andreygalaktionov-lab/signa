@@ -744,4 +744,10 @@
   <data name="setup.work.result" xml:space="preserve">
     <value>Посмотреть результаты</value>
   </data>
+  <data name="xl.preview.guessed" xml:space="preserve">
+    <value>В файле нет названий колонок, поэтому мы определили их сами. Сверьте первые строки: если штрихкод и наименование на своих местах, нажмите «Загрузить».</value>
+  </data>
+  <data name="xl.preview.sample" xml:space="preserve">
+    <value>Первые строки файла</value>
+  </data>
 </root>

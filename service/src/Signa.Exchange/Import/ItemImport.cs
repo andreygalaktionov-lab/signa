@@ -40,9 +40,16 @@ internal static class ItemImport
             "copy stg_row (row_no, code, variant, package, factor, barcode) from stdin (format binary)", ct))
         {
             w.Timeout = TimeSpan.FromSeconds(ImportSql.TimeoutSeconds);
+            report.Guessed = reader.Guessed;
             foreach (var r in reader.Rows(layout))
             {
                 report.Rows++;
+                if (report.Sample.Count < ImportReport.SampleSize)
+                {
+                    if (report.SampleColumns.Count == 0)
+                        report.SampleColumns.AddRange(layout.Columns.Select(x => x.Key).Where(reader.Map.ContainsKey));
+                    report.Sample.Add(report.SampleColumns.Select(k => r[k]).ToArray());
+                }
                 var code = r["code"];
                 var name = r["name"];
                 if (code == null)

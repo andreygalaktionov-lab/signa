@@ -128,6 +128,9 @@ public sealed class TableReader : IDisposable
     public IReadOnlyDictionary<string, int> Map => _map;
     public int HeaderRow { get; private set; }
     public IReadOnlyList<string?> HeaderCells { get; private set; } = [];
+    /// <summary>Заголовков не было: колонки узнаны по содержимому (ColumnGuess).</summary>
+    public bool Guessed { get; private set; }
+    private int _skipRows; // строки листа до данных, когда колонки узнаны по содержимому
 
     static TableReader() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -138,6 +141,77 @@ public sealed class TableReader : IDisposable
     }
 
     public static TableReader Open(string path, FileLayout layout, string lang)
+    {
+        var t = OpenRaw(path);
+        try
+        {
+            t.FindHeader(layout, lang);
+            return t;
+        }
+        catch (ImportFileException e) when (e.Key == "err.no_header" && layout == FileLayout.Items)
+        {
+            t.Dispose();
+            if (Guess(path, lang) is { } guessed) return guessed;
+            throw;
+        }
+        catch
+        {
+            t.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Первый лист, похожий на список товаров. Поток читается только вперёд, поэтому образец и данные — два открытия.</summary>
+    private static TableReader? Guess(string path, string lang)
+    {
+        var sheet = 0;
+        (Dictionary<string, int> Map, int HeaderRows)? found = null;
+        var skip = 0;
+        var width = 0;
+        using (var probe = OpenRaw(path))
+        {
+            do
+            {
+                var rows = new List<string?[]>();
+                var numbers = new List<int>();
+                while (rows.Count < ColumnGuess.SampleRows && probe.ReadRaw(out var n, out var cells))
+                {
+                    if (Array.TrueForAll(cells, string.IsNullOrWhiteSpace)) continue;
+                    rows.Add(cells);
+                    numbers.Add(n);
+                }
+                found = ColumnGuess.Items(rows);
+                if (found is { } f)
+                {
+                    skip = numbers[f.HeaderRows] - 1;
+                    width = rows.Max(r => r.Length);
+                    break;
+                }
+                sheet++;
+            } while (probe._reader.NextResult() && probe.ResetSheet());
+        }
+        if (found is not { } g) return null;
+
+        var t = OpenRaw(path);
+        for (var i = 0; i < sheet; i++)
+        {
+            t._reader.NextResult();
+            t.ResetSheet();
+        }
+        var names = new string?[width];
+        foreach (var kv in g.Map)
+        {
+            t._map[kv.Key] = kv.Value;
+            names[kv.Value] = ExchangeText.Get(FileLayout.Items.Column(kv.Key).TextKey, lang);
+        }
+        t.HeaderCells = names;
+        t.HeaderRow = skip;
+        t.Guessed = true;
+        t._skipRows = skip;
+        return t;
+    }
+
+    private static TableReader OpenRaw(string path)
     {
         DbDataReader reader;
         ExcelDataReader? excel = null;
@@ -166,17 +240,7 @@ public sealed class TableReader : IDisposable
             throw new ImportFileException("err.file", e.Message);
         }
 
-        var t = new TableReader(reader, excel);
-        try
-        {
-            t.FindHeader(layout, lang);
-        }
-        catch
-        {
-            t.Dispose();
-            throw;
-        }
-        return t;
+        return new TableReader(reader, excel);
     }
 
     /// <summary>Excel из 1С и «CSV (разделители — запятые)» в русской Windows часто сохраняют в cp1251.</summary>
@@ -283,7 +347,7 @@ public sealed class TableReader : IDisposable
         var count = 0;
         while (ReadRaw(out var number, out var cells))
         {
-            if (Array.TrueForAll(cells, string.IsNullOrWhiteSpace)) continue;
+            if (number <= _skipRows || Array.TrueForAll(cells, string.IsNullOrWhiteSpace)) continue;
             if (first)
             {
                 first = false;

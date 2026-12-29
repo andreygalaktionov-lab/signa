@@ -152,6 +152,55 @@ public sealed class ExcelImportTests(PostgresFixture pg) : IDisposable
         Assert.Equal((0, 1), (r2.Counts["items_new"], r2.Counts["items_updated"]));
     }
 
+    public static TheoryData<string, string?[][], string[]> Headerless => new()
+    {
+        { "штрихкод, наименование", [["4780000005019", "Сок 1 л"], ["4601234567893", "Сахар"]], ["barcode=0", "name=1"] },
+        { "наименование, штрихкод", [["Сок 1 л", "4780000005019"], ["Сахар", "4601234567893"]], ["barcode=1", "name=0"] },
+        { "с номером, внутренним кодом, единицей и ценой",
+            [["1", "00000501", "Сок 1 л", "шт", "4780000005019", "12500"], ["2", "00000502", "Сахар", "кг", "4601234567893", "9000"]],
+            ["barcode=4", "name=2", "package=3"] },
+        { "незнакомый заголовок и название отчёта", [["Прайс-лист", null], ["Полоска", "Описание"], ["4780000005019", "Сок 1 л"], ["4601234567893", "Сахар"]], ["barcode=0", "name=1"] },
+        { "первый товар без штрихкода", [["Пакет", null], ["Сок 1 л", "4780000005019"], ["Сахар", "4601234567893"]], ["barcode=1", "name=0"] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Headerless))]
+    public async Task Items_file_without_header_row_is_understood_by_content(string what, string?[][] rows, string[] expected)
+    {
+        var path = await Xlsx.WriteAsync(_dir, "nohead.xlsx", rows);
+        using var reader = TableReader.Open(path, FileLayout.Items, "ru");
+        Assert.True(reader.Guessed, what);
+        Assert.Equal(expected, reader.Map.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value));
+        var names = reader.Rows(FileLayout.Items).Select(r => r["name"]).ToList();
+        Assert.Contains("Сок 1 л", names);
+        Assert.DoesNotContain("Описание", names);
+        Assert.Equal(what.StartsWith("первый товар", StringComparison.Ordinal) ? 3 : 2, names.Count);
+    }
+
+    [Fact]
+    public async Task Headerless_file_loads_measured_unit_and_shows_sample_but_text_without_barcodes_is_rejected()
+    {
+        await using var ds = await pg.CreateDatabaseAsync();
+        var svc = Service(ds);
+        var path = await Xlsx.WriteAsync(_dir, "nohead2.xlsx", [["4601234567893", "Сахар", "кг"], ["4780000005019", "Сок 1 л", "шт"]]);
+        var file = await StoreAsync(svc, path);
+        var preview = await svc.PreviewAsync(ImportKind.Items, file, Ru);
+        Assert.True(preview.Guessed && preview.CanCommit);
+        Assert.Equal(["name", "package", "barcode"], preview.SampleColumns);
+        Assert.Equal("Сахар|кг|4601234567893", string.Join("|", preview.Sample[0]));
+        Assert.True((await svc.CommitAsync(ImportKind.Items, file, Ru)).Committed);
+        await using var c = await ds.OpenConnectionAsync();
+        Assert.Equal("кг", await c.ExecuteScalarAsync<string>("select unit_name from item where name = 'Сахар'"));
+        Assert.Equal(0L, await c.ExecuteScalarAsync<long>("select count(*) from package"));
+
+        var csv = Path.Combine(_dir, "nohead.csv");
+        await File.WriteAllTextAsync(csv, "4780000005019;Сок 1 л\n4601234567893;Сахар\n");
+        using (var reader = TableReader.Open(csv, FileLayout.Items, "ru")) Assert.Equal(2, reader.Rows(FileLayout.Items).Count());
+
+        var text = await Xlsx.WriteAsync(_dir, "text.xlsx", [["Привет", "Мир"], ["Ещё", "Текст"]]);
+        Assert.Equal("err.no_header", (await svc.PreviewAsync(ImportKind.Items, await StoreAsync(svc, text), Ru)).FileError!.Value.Key);
+    }
+
     [Fact]
     public async Task Delete_missing_marks_items_and_barcodes_deleted_only_when_asked()
     {

@@ -78,9 +78,11 @@ public static class CellParse
 
     public static string? Kind(string? s) => s == null ? null : KindNames.GetValueOrDefault(FileLayout.Normalize(s));
 
-    /// <summary>Названия базовой единицы: такая «упаковка» означает штуку, отдельной упаковки нет.</summary>
+    /// <summary>Названия базовой единицы, штучной или мерной: такая «упаковка» с коэффициентом 1 — единица товара, отдельной упаковки нет.</summary>
     private static readonly HashSet<string> BaseUnits = new(StringComparer.Ordinal)
-        { "шт", "штука", "штук", "ед", "dona", "pcs", "pc", "piece", "unit" };
+        { "шт", "штука", "штук", "ед", "dona", "pcs", "pc", "piece", "unit",
+          "кг", "килограмм", "kg", "kilogramm", "г", "гр", "грамм", "g", "gr", "gramm", "т", "тонна", "tonna",
+          "м", "метр", "m", "metr", "пм", "погм", "м2", "м3", "m2", "m3", "л", "литр", "l", "litr" };
 
     public static bool IsBaseUnit(string? s) => s != null && BaseUnits.Contains(FileLayout.Normalize(s));
 }

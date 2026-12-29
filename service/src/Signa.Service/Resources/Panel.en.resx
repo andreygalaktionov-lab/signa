@@ -744,4 +744,10 @@
   <data name="setup.work.result" xml:space="preserve">
     <value>See results</value>
   </data>
+  <data name="xl.preview.guessed" xml:space="preserve">
+    <value>The file has no column names, so we detected the columns ourselves. Check the first rows: if barcode and name are in the right place, press “Load”.</value>
+  </data>
+  <data name="xl.preview.sample" xml:space="preserve">
+    <value>First rows of the file</value>
+  </data>
 </root>

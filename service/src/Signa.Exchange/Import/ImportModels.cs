@@ -48,6 +48,12 @@ public sealed class ImportReport
     public int Warnings { get; set; }
     public SortedDictionary<string, int> Counts { get; } = new(StringComparer.Ordinal);
     public RowError? FileError { get; set; }
+    /// <summary>В файле не было понятных заголовков: колонки узнаны по содержимому, человек должен свериться с образцом.</summary>
+    public bool Guessed { get; set; }
+    /// <summary>Первые строки файла так, как их поняла служба: ключ колонки → значение.</summary>
+    public const int SampleSize = 5;
+    public List<string> SampleColumns { get; } = new();
+    public List<string?[]> Sample { get; } = new();
     public bool AlreadyLoaded { get; set; }
     public DateTimeOffset? LoadedAt { get; set; }
     public bool Committed { get; set; }

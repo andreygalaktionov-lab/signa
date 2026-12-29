@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Http.Features;
 using Npgsql;
 using Signa.Exchange;
+using Signa.Exchange.Excel;
 using Signa.Exchange.Export;
 using Signa.Exchange.Import;
 using Signa.Service.Hosting;
@@ -272,6 +273,22 @@ public static class ExchangePages
         if (r.ErrorRows > 0) sb.Append("<br><span class=\"bad\">").Append(F("xl.preview.error_rows", r.ErrorRows)).Append("</span>");
         if (r.Warnings > 0) sb.Append("<br><span class=\"warn\">").Append(F("xl.preview.warnings", r.Warnings)).Append("</span>");
         sb.Append("</p>");
+
+        if (!r.Committed && r.Sample.Count > 0)
+        {
+            if (r.Guessed) sb.Append(Notice(PanelText.Get("xl.preview.guessed", lang), false));
+            sb.Append("<table class=\"grid narrow\"><caption>").Append(T("xl.preview.sample")).Append("</caption><tr>");
+            foreach (var k in r.SampleColumns)
+                sb.Append("<th>").Append(E(ExchangeText.Get(FileLayout.Items.Column(k).TextKey, lang))).Append("</th>");
+            sb.Append("</tr>");
+            foreach (var row in r.Sample)
+            {
+                sb.Append("<tr>");
+                foreach (var v in row) sb.Append("<td>").Append(E(v ?? "")).Append("</td>");
+                sb.Append("</tr>");
+            }
+            sb.Append("</table>");
+        }
 
         if (!r.AlreadyLoaded || r.Committed)
         {
