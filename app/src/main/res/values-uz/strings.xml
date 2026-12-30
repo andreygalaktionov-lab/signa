@@ -246,4 +246,6 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="qty_bad_whole">Butun son kiriting: kasr son faqat kg, metr va litr uchun</string> <!-- TODO uz-review -->
     <string name="qty_unit_fmt">Qancha, %1$s?</string> <!-- TODO uz-review -->
     <string name="unit_pcs">dona</string> <!-- TODO uz-review -->
+    <string name="choice_title">Bu qaysi tovar?</string> <!-- TODO uz-review -->
+    <string name="choice_in_task">topshiriqda bor</string> <!-- TODO uz-review -->
 </resources>

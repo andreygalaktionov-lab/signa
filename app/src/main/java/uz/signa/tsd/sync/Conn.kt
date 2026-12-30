@@ -3,8 +3,11 @@ package uz.signa.tsd.sync
 import android.content.Context
 import uz.signa.tsd.net.SeqSource
 
-/** Подключение к службе: устройство, адреса, отпечаток сертификата. Одно место — SharedPreferences «signa_conn». */
-data class ConnInfo(val deviceUuid: String, val deviceName: String, val hosts: List<String>, val fingerprint: String)
+/**
+ * Подключение к службе: устройство, адреса, отпечаток сертификата. Одно место — SharedPreferences «signa_conn».
+ * [external] — внешний адрес из настроек панели (мобильный интернет), он есть и в [hosts].
+ */
+data class ConnInfo(val deviceUuid: String, val deviceName: String, val hosts: List<String>, val fingerprint: String, val external: String? = null)
 
 object Conn {
     /** Каждый мёртвый адрес — это ожидание при обрыве, поэтому старые забываются. */
@@ -20,8 +23,24 @@ object Conn {
         val uuid = pr.getString("device_uuid", null) ?: return null
         val hosts = pr.getString("hosts", "").orEmpty().split(',').filter { it.isNotBlank() }
         val fp = pr.getString("fp", null) ?: return null
-        if (hosts.isEmpty()) return null
-        return ConnInfo(uuid, pr.getString("device_name", "").orEmpty(), hosts, fp)
+        val ext = pr.getString("external", null)?.takeIf { it.isNotBlank() }
+        val all = withExternal(hosts, ext)
+        if (all.isEmpty()) return null
+        return ConnInfo(uuid, pr.getString("device_name", "").orEmpty(), all, fp, ext)
+    }
+
+    /** Внешний адрес — после адресов склада, если только он не ответил последним (тогда он уже первый в списке). */
+    fun withExternal(hosts: List<String>, external: String?): List<String> =
+        if (external == null || external in hosts) hosts else hosts + external
+
+    /** Внешний адрес из настроек службы (пусто — убрали): прежний забывается, чтобы не ждать его при обрывах. */
+    fun setExternal(ctx: Context, address: String?) {
+        val pr = p(ctx)
+        val next = address?.trim()?.takeIf { it.isNotEmpty() }
+        val old = pr.getString("external", null)
+        if (old == next) return
+        val hosts = pr.getString("hosts", "").orEmpty().split(',').filter { it.isNotBlank() && it != old }
+        pr.edit().putString("external", next).putString("hosts", hosts.ifEmpty { listOfNotNull(old) }.joinToString(",")).apply()
     }
 
     fun paired(ctx: Context): Boolean = info(ctx) != null
@@ -40,7 +59,7 @@ object Conn {
 
     /** Отключение: устройство и адреса забываются; счётчик запросов — нет (он монотонен для приложения). */
     fun clear(ctx: Context) {
-        p(ctx).edit().remove("device_uuid").remove("device_name").remove("hosts").remove("fp").commit()
+        p(ctx).edit().remove("device_uuid").remove("device_name").remove("hosts").remove("fp").remove("external").commit()
     }
 
     fun seqSource(ctx: Context): SeqSource {

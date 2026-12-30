@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.ResponseCompression;
 using Serilog;
 using Signa.Data.Migrations;
 using Signa.Service.Api;
@@ -72,6 +73,9 @@ public static class SignaApp
         builder.Services.AddSingleton<Backups>();
         builder.Services.AddHostedService<BackupSchedule>();
 
+        // ТСД в мобильном интернете: справочник сжимается в несколько раз. Панель не сжимаем — она в локальной сети.
+        builder.Services.AddResponseCompression(c => { c.EnableForHttps = true; c.Providers.Add<GzipCompressionProvider>(); });
+
         var app = builder.Build();
         app.Use(async (http, next) =>
         {
@@ -80,6 +84,18 @@ public static class SignaApp
             http.Response.Headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
             await PanelEndpoints.LanOnly(http, () => AuthPages.Require(http, next, options.PanelPort, password), options.PanelPort, options);
         });
+
+        // Порт API может быть открыт в интернет — ради ТСД. Обмен с 1С и состояние службы — только своей сети и VPN.
+        app.Use(async (http, next) =>
+        {
+            if (http.Connection.LocalPort == options.ApiPort && !NetworkFilter.ApiAllowed(http.Request.Path, http.Connection.RemoteIpAddress))
+            {
+                http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+            await next();
+        });
+        app.UseWhen(http => http.Connection.LocalPort == options.ApiPort, b => b.UseResponseCompression());
 
         // /health — на обоих портах: панель показывает состояние, ТСД проверяет связь.
         HealthService.Map(app);

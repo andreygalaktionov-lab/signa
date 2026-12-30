@@ -42,6 +42,29 @@ class InventoryCounterTest {
         assertEquals(3 * Qty.ONE, c.pieces)
     }
 
+    /** Один код у нескольких товаров: спрашиваем, считаем выбранный со своим коэффициентом упаковки. */
+    @Test fun sharedBarcodeCountsTheChosenItem() {
+        val code = "4780000000021"
+        val shared = Catalog(items, mapOf(code to 3L, "4780000000014" to 1L), emptyMap(),
+            mapOf(code to listOf(BarcodeOwner(3), BarcodeOwner(2, 12 * Qty.ONE)), "4780000000014" to listOf(BarcodeOwner(1), BarcodeOwner(3))))
+        val c = InventoryCounter(lines, shared)
+        val check = BarcodeValidator.check(code)
+        assertEquals("task items first", listOf(2L, 3L), c.choices(check).map { it.id })
+        val line = c.commit(c.decide(check, Ids.uuid(), chosen = c.choices(check).first()))!!
+        assertEquals(2L to 12 * Qty.ONE, line.itemId to line.fact)
+        assertEquals(1 * Qty.ONE, c.commit(c.decide(check, Ids.uuid(), chosen = shared.item(3)))!!.fact)
+        assertEquals(listOf(3L, 2L), shared.search(code).map { it.id })
+
+        // Повтор кода маркировки — без вопроса; второй товар удалён из справочника — выбирать не из чего.
+        val n = Gs.normalize(marking("CCCCCCCCCCCCC"))
+        val mark = BarcodeValidator.check(n.text, gs1Flag = n.gs1)
+        assertEquals(2, c.choices(mark).size)
+        c.commit(c.decide(mark, Ids.uuid(), chosen = shared.item(1)))
+        assertTrue(c.choices(mark).isEmpty())
+        assertTrue(c.decide(mark, Ids.uuid()) is InvDecision.DuplicateMark)
+        assertTrue(Catalog(items.take(1), mapOf(code to 1L), emptyMap(), mapOf(code to listOf(BarcodeOwner(1), BarcodeOwner(2)))).choices(code).isEmpty())
+    }
+
     @Test fun repeatedMarkingCodeIsRejectedNotCounted() {
         val c = InventoryCounter(lines, catalog)
         assertTrue(scan(c, marking("AAAAAAAAAAAAA")).first is InvDecision.Count)

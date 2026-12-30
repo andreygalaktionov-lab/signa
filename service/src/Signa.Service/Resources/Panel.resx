@@ -987,4 +987,31 @@
   <data name="users.err.from_1c" xml:space="preserve">
     <value>Этот кладовщик заведён в 1С. Измените его там, сюда он придёт сам.</value>
   </data>
+  <data name="ext.title" xml:space="preserve">
+    <value>Работа через интернет</value>
+  </data>
+  <data name="ext.hint" xml:space="preserve">
+    <value>Нужно, только если ТСД работают через мобильный интернет или вне склада. В сети склада ничего настраивать не надо.</value>
+  </data>
+  <data name="ext.step.ip" xml:space="preserve">
+    <value>Узнайте у провайдера постоянный («белый») IP-адрес склада.</value>
+  </data>
+  <data name="ext.step.port" xml:space="preserve">
+    <value>На роутере откройте порт {0} и направьте его на этот компьютер: {1}.</value>
+  </data>
+  <data name="ext.step.save" xml:space="preserve">
+    <value>Впишите внешний адрес сюда. Подключённые ТСД получат его сами, когда будут на связи.</value>
+  </data>
+  <data name="ext.field" xml:space="preserve">
+    <value>Внешний адрес</value>
+  </data>
+  <data name="ext.warn" xml:space="preserve">
+    <value>Открывайте только этот порт. Панель и обмен с 1С из интернета недоступны.</value>
+  </data>
+  <data name="ext.bad" xml:space="preserve">
+    <value>Неверный адрес. Пример: 84.54.70.10 или sklad.example.uz:7443</value>
+  </data>
+  <data name="ext.local" xml:space="preserve">
+    <value>Это адрес локальной сети, из интернета он не виден. Нужен внешний адрес от провайдера.</value>
+  </data>
 </root>

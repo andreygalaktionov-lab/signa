@@ -5,9 +5,25 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import uz.signa.tsd.sync.Conn
 
 /** Поиск службы после смены адреса и подключение по коду без QR (ADR-0010). */
 class ServiceFinderTest {
+    @Test
+    fun mobileNetworkIsNeverScanned() {
+        assertTrue(listOf("rmnet_data0", "ccmni1", "v4-rmnet_data0").all(ServiceFinder::isMobile))
+        assertTrue(listOf("wlan0", "eth0", "ap0").none(ServiceFinder::isMobile))
+    }
+
+    @Test
+    fun externalAddressGoesAfterTheWarehouseOnes() {
+        val lan = listOf("192.168.1.5:7443")
+        assertEquals(lan + "84.54.70.10:7443", Conn.withExternal(lan, "84.54.70.10:7443"))
+        assertEquals(lan, Conn.withExternal(lan, null))
+        val last = listOf("84.54.70.10:7443") + lan // последним ответил внешний — с него и начинаем
+        assertEquals(last, Conn.withExternal(last, "84.54.70.10:7443"))
+    }
+
     @Test
     fun findsOnlyOwnServiceByFingerprint() {
         FakeService(null) { 200 to "{}" }.use { svc ->

@@ -1233,4 +1233,40 @@
   <data name="users.err.from_1c" xml:space="preserve">
     <value>Bu omborchi 1C da kiritilgan. Uni oʻsha yerda oʻzgartiring, bu yerga oʻzi keladi.</value>
   </data>
+  <data name="ext.title" xml:space="preserve">
+    <value>Internet orqali ishlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.hint" xml:space="preserve">
+    <value>Faqat TSD mobil internet orqali yoki ombordan tashqarida ishlasa kerak. Ombor tarmogʻida hech narsa sozlash shart emas.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.step.ip" xml:space="preserve">
+    <value>Provayderdan ombor uchun doimiy («oq») IP-manzilni oling.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.step.port" xml:space="preserve">
+    <value>Routerda {0} portni oching va uni shu kompyuterga yoʻnaltiring: {1}.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.step.save" xml:space="preserve">
+    <value>Tashqi manzilni shu yerga yozing. Ulangan TSDlar aloqada boʻlganda uni oʻzi oladi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.field" xml:space="preserve">
+    <value>Tashqi manzil</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.warn" xml:space="preserve">
+    <value>Faqat shu portni oching. Panel va 1C bilan almashinuv internetdan ochilmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.bad" xml:space="preserve">
+    <value>Manzil notoʻgʻri. Masalan: 84.54.70.10 yoki sklad.example.uz:7443</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="ext.local" xml:space="preserve">
+    <value>Bu mahalliy tarmoq manzili, u internetdan koʻrinmaydi. Provayder bergan tashqi manzil kerak.</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

@@ -9,6 +9,9 @@ namespace Signa.Service.Security;
 /// </summary>
 public static class NetworkFilter
 {
+    /// <summary>Порт API снаружи отвечает только ТСД (/api/v1); обмен с 1С и состояние службы — своей сети и VPN.</summary>
+    public static bool ApiAllowed(PathString path, IPAddress? ip) => path.StartsWithSegments("/api/v1") || IsLocalNetwork(ip);
+
     public static bool IsLocalNetwork(IPAddress? ip)
     {
         if (ip == null) return false;

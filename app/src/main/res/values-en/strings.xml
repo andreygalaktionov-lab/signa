@@ -245,4 +245,6 @@ Items in catalog: %4$d</string>
     <string name="qty_bad_whole">Enter a whole number: fractions are only for kg, metres and litres</string>
     <string name="qty_unit_fmt">How much, %1$s?</string>
     <string name="unit_pcs">pcs</string>
+    <string name="choice_title">Which item is it?</string>
+    <string name="choice_in_task">in the task</string>
 </resources>

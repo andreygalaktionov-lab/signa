@@ -987,4 +987,31 @@
   <data name="users.err.from_1c" xml:space="preserve">
     <value>This worker comes from 1C. Change them there and the update will arrive here.</value>
   </data>
+  <data name="ext.title" xml:space="preserve">
+    <value>Working over the internet</value>
+  </data>
+  <data name="ext.hint" xml:space="preserve">
+    <value>Needed only if TSDs use mobile internet or work outside the warehouse. Nothing to set up for the warehouse network.</value>
+  </data>
+  <data name="ext.step.ip" xml:space="preserve">
+    <value>Ask your provider for a permanent public IP address.</value>
+  </data>
+  <data name="ext.step.port" xml:space="preserve">
+    <value>On the router, open port {0} and forward it to this computer: {1}.</value>
+  </data>
+  <data name="ext.step.save" xml:space="preserve">
+    <value>Enter the external address here. Connected TSDs will receive it when they are online.</value>
+  </data>
+  <data name="ext.field" xml:space="preserve">
+    <value>External address</value>
+  </data>
+  <data name="ext.warn" xml:space="preserve">
+    <value>Open only this port. The panel and the 1C exchange are not available from the internet.</value>
+  </data>
+  <data name="ext.bad" xml:space="preserve">
+    <value>Invalid address. Example: 84.54.70.10 or sklad.example.uz:7443</value>
+  </data>
+  <data name="ext.local" xml:space="preserve">
+    <value>This is a local network address, it is not visible from the internet. Use the external address from your provider.</value>
+  </data>
 </root>

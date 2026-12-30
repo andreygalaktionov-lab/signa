@@ -170,6 +170,8 @@ class OutboxSender(
                 else -> {
                     o.put("raw", e.raw).put("qty", uz.signa.tsd.domain.Qty.text(e.units))
                     e.codeType?.let { o.put("code_type", it) }
+                    // Товар, который засчитал ТСД: решает, когда код подходит нескольким (выбрал кладовщик).
+                    e.item?.let { o.put("item", it) }
                 }
             }
             arr.put(o)

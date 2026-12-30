@@ -32,6 +32,8 @@ data class NetState(val paired: Boolean, val online: Boolean?, val unsent: Int, 
  */
 object NetLoop {
     private const val TAG = "signa-net"
+    /** Настройка панели «Внешний адрес»: «адрес:порт», пусто — убрали. */
+    private const val EXTERNAL_ADDRESS = "external_address"
     private const val TICK_MS = 5_000L
     private const val KICK_DELAY_MS = 1_500L
     private const val SYNC_EVERY_MS = 30_000L
@@ -173,6 +175,7 @@ object NetLoop {
             }
             if (now - lastSync >= SYNC_EVERY_MS) {
                 SyncEngine(c, repo).run("base")
+                repo.setting(EXTERNAL_ADDRESS)?.let { Conn.setExternal(app, it.trim('"')) }
                 SyncEngine(c, repo).run("catalog")
                 lastSync = now
             }
@@ -199,7 +202,7 @@ object NetLoop {
         val now = System.currentTimeMillis()
         if (backoff.failures < FIND_AFTER_FAILURES || now < nextFindAt) return
         val info = Conn.info(app) ?: return
-        val port = info.hosts.first().substringAfterLast(':').toIntOrNull() ?: ServiceFinder.DEFAULT_PORT
+        val port = info.hosts.firstOrNull { it != info.external }.orEmpty().substringAfterLast(':').toIntOrNull() ?: ServiceFinder.DEFAULT_PORT
         val found = ServiceFinder.find(port, info.fingerprint).firstOrNull()
         nextFindAt = System.currentTimeMillis() + findPauseMs
         findPauseMs = minOf(findPauseMs * 2, FIND_MAX_MS)

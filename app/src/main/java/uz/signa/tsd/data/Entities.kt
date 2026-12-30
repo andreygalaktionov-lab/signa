@@ -36,10 +36,11 @@ data class ItemEntity(
 /**
  * Штрихкод → товар. value — канонический вид (как CodeCheck.value): EAN-13 из GTIN-14 и т. п. factor — единиц в упаковке
  * штрихкода (копия PackageEntity.factor, обновляется вместе с упаковкой), packageId — упаковка на службе.
+ * Обычно у кода один товар; из 1С бывает и несколько — тогда спрашивает ТСД.
  */
-@Entity(tableName = "barcode", indices = [Index("itemId")])
+@Entity(tableName = "barcode", primaryKeys = ["value", "itemId"], indices = [Index("itemId")])
 data class BarcodeEntity(
-    @PrimaryKey val value: String,
+    val value: String,
     val itemId: Long,
     val factor: Long = Qty.ONE,
     val packageId: Long? = null,

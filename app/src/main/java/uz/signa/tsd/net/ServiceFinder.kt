@@ -72,12 +72,16 @@ object ServiceFinder {
 
     private fun localAddresses(): List<String> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint && !isMobile(it.name) }
             .flatMap { it.interfaceAddresses }
             .filter { it.address is Inet4Address && it.address.isSiteLocalAddress }
             .flatMap { subnet(it.address.hostAddress.orEmpty(), it.networkPrefixLength.toInt()) }
             .distinct()
     }.getOrDefault(emptyList())
+
+    /** Мобильный интернет: соседние адреса там чужие, искать среди них службу нельзя. */
+    fun isMobile(name: String): Boolean = MOBILE.any { name.startsWith(it) }
+    private val MOBILE = listOf("rmnet", "r_rmnet", "ccmni", "pdp", "ppp", "wwan", "v4-")
 
     /** Адреса подсети, ближайшие к своему — первыми: роутер обычно выдаёт адреса подряд. */
     fun subnet(own: String, prefix: Int): List<String> {

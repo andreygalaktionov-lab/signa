@@ -65,10 +65,24 @@ class InventoryCounter(
     val lines: Collection<InvLine> get() = byItem.values
     fun line(itemId: Long): InvLine? = byItem[itemId]
 
-    /** [units] — количество, введённое после скана (единиц этого штрихкода); у кода маркировки всегда 1. */
-    fun decide(check: CodeCheck, uuid: String, units: Long = Qty.ONE): InvDecision {
+    /**
+     * Код подходит нескольким товарам — список для выбора, товары задания сверху. Пусто — спрашивать не надо: товар один
+     * или это повтор уже посчитанного кода маркировки.
+     */
+    fun choices(check: CodeCheck): List<CatalogItem> {
+        if (!check.ok) return emptyList()
+        val all = catalog.choices(check.value!!)
+        if (all.isEmpty() || CodeInput.markKey(check)?.let { it in marks } == true) return emptyList()
+        return all.sortedBy { !byItem.containsKey(it.id) }
+    }
+
+    /**
+     * [units] — количество, введённое после скана (единиц этого штрихкода); у кода маркировки всегда 1.
+     * [chosen] — товар, выбранный кладовщиком из [choices].
+     */
+    fun decide(check: CodeCheck, uuid: String, units: Long = Qty.ONE, chosen: CatalogItem? = null): InvDecision {
         if (!check.ok) return InvDecision.Rejected(uuid, check)
-        val item = catalog.find(check.value!!) ?: return InvDecision.NotFound(uuid, check)
+        val item = chosen ?: catalog.find(check.value!!) ?: return InvDecision.NotFound(uuid, check)
         val inTask = byItem.containsKey(item.id)
         if (!inTask && !foreignAllowed) return InvDecision.Foreign(uuid, check, item)
         var key: String? = null
@@ -78,7 +92,7 @@ class InventoryCounter(
         }
         // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
         val n = if (key != null) Qty.ONE else units
-        val qty = if (key != null) Qty.ONE else Qty.times(catalog.factor(check.value!!), n)
+        val qty = if (key != null) Qty.ONE else Qty.times(catalog.factor(check.value!!, item.id), n)
         return InvDecision.Count(uuid, check, item, qty, key, inTask, n)
     }
 

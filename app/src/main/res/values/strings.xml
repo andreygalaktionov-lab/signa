@@ -261,4 +261,6 @@
     <string name="qty_bad_whole">Введите целое число: дробное — только для кг, метров и литров</string>
     <string name="qty_unit_fmt">Сколько, %1$s?</string>
     <string name="unit_pcs">шт</string>
+    <string name="choice_title">Какой это товар?</string>
+    <string name="choice_in_task">в задании</string>
 </resources>

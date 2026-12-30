@@ -1,6 +1,7 @@
 package uz.signa.tsd.data
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -69,7 +70,7 @@ interface SignaDao {
     )
     fun catalog(): List<CatalogRow>
 
-    @Query("SELECT * FROM barcode")
+    @Query("SELECT * FROM barcode ORDER BY value, itemId")
     fun barcodes(): List<BarcodeEntity>
 
     // --- задания
@@ -167,8 +168,9 @@ interface SignaDao {
     @Query("UPDATE barcode SET factor = :factor WHERE packageId = :packageId")
     fun setBarcodeFactor(packageId: Long, factor: Long)
 
-    @Query("DELETE FROM barcode WHERE value IN (:values)")
-    fun deleteBarcodes(values: List<String>)
+    /** По паре «код — товар». */
+    @Delete
+    fun deleteBarcodes(barcodes: List<BarcodeEntity>)
 
     @Query("SELECT COUNT(*) FROM item")
     fun itemCount(): Int

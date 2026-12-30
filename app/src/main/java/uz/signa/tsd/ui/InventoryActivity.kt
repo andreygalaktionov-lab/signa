@@ -27,6 +27,7 @@ import uz.signa.tsd.codes.CodeKind
 import uz.signa.tsd.data.InventoryData
 import uz.signa.tsd.data.Repository
 import uz.signa.tsd.data.TaskEntity
+import uz.signa.tsd.domain.CatalogItem
 import uz.signa.tsd.domain.CodeInput
 import uz.signa.tsd.domain.DiscKind
 import uz.signa.tsd.domain.DiscSummary
@@ -64,6 +65,7 @@ class InventoryActivity : BaseActivity() {
     private val adapter = LineAdapter()
     private lateinit var feedback: Feedback
     private val qtyPrompt by lazy { QtyPrompt(this) { scanner.dispatchKeyEvent(it) } }
+    private val itemChoice by lazy { ItemChoice(this) { scanner.dispatchKeyEvent(it) } }
     private val probe = DrawProbe(SCREEN)
     private val main = Handler(Looper.getMainLooper())
 
@@ -158,6 +160,7 @@ class InventoryActivity : BaseActivity() {
         main.removeCallbacksAndMessages(null)
         if (::feedback.isInitialized) feedback.release()
         qtyPrompt.close()
+        itemChoice.close()
         super.onDestroy()
     }
 
@@ -217,45 +220,58 @@ class InventoryActivity : BaseActivity() {
 
     override fun onScan(code: ScanCode) = handleScan(code)
 
-    private fun handleScan(code: ScanCode) {
+    /** [chosen] — товар, выбранный кладовщиком, если код подходит нескольким. */
+    private fun handleScan(code: ScanCode, chosen: CatalogItem? = null) {
+        // Сначала ответ по прошлому скану: какой это товар.
+        if (itemChoice.isOpen) { feedback.error(); return }
         // Окно количества открыто: следующий скан подтверждает введённое число. Неверное число — новый скан не берём.
         if (qtyPrompt.isOpen && !qtyPrompt.confirm()) { feedback.error(); return }
         val c = counter ?: run { early += code; return }
         val check = CodeInput.check(code)
+        if (chosen == null && code.source != SOURCE_BURST) {
+            val choices = c.choices(check)
+            if (choices.isNotEmpty()) {
+                feedback.warn()
+                itemChoice.show(choices, { c.line(it.id) != null },
+                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), shortCode(check.value!!), null); askNext() },
+                ) { handleScan(code, it); askNext() }
+                return
+            }
+        }
+        val item = chosen ?: check.value?.takeIf { check.ok }?.let { c.catalog.find(it) }
         // Мерный товар: «скан = +1 кг» неверен, поэтому вес или длину спрашиваем всегда, и это не «ручная правка».
-        val measured = check.ok && check.kind != CodeKind.Marking && c.catalog.needsQty(check.value!!)
+        val measured = item != null && check.kind != CodeKind.Marking && c.catalog.needsQty(check.value!!, item)
         if ((measured || askQty && policy.canSetQty) && code.source != SOURCE_BURST) {
-            val item = check.value?.takeIf { check.ok && check.kind != CodeKind.Marking }?.let { c.catalog.find(it) }
-            if (item != null && (c.foreignAllowed || c.line(item.id) != null)) {
+            if (item != null && check.kind != CodeKind.Marking && (c.foreignAllowed || c.line(item.id) != null)) {
                 feedback.ok()
-                val factor = c.catalog.factor(check.value!!)
+                val factor = c.catalog.factor(check.value!!, item.id)
                 val hint = when {
                     measured -> getString(R.string.qty_unit_fmt, item.unit.name)
                     factor != Qty.ONE -> getString(R.string.qty_pack_fmt, Qty.text(factor) + " " + item.unit.name.ifEmpty { getString(R.string.unit_pcs) })
                     else -> null
                 }
                 qtyPrompt.show(item.name, hint, measured,
-                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), item.name, null); askNext() }) { n -> record(code, n); askNext() }
+                    onCancel = { last.show(LastCard.Style.NEUTRAL, getString(R.string.qty_cancelled), item.name, null); askNext() }) { n -> record(code, n, chosen); askNext() }
                 return
             }
         }
-        record(code, Qty.ONE)
+        record(code, Qty.ONE, chosen)
     }
 
-    /** Мерные товары из пачки камеры: по одному, с вопросом о количестве. */
+    /** Из пачки камеры — по одному: мерные товары и коды, которые подходят нескольким товарам. */
     private val toAsk = ArrayDeque<ScanCode>()
 
     private fun askNext() {
-        if (!qtyPrompt.isOpen) toAsk.removeFirstOrNull()?.let { handleScan(it) }
+        if (!qtyPrompt.isOpen && !itemChoice.isOpen) toAsk.removeFirstOrNull()?.let { handleScan(it) }
     }
 
     /** Решение → запись → экран. [units] — сколько единиц этого штрихкода. */
-    private fun record(code: ScanCode, units: Long) {
+    private fun record(code: ScanCode, units: Long, chosen: CatalogItem? = null) {
         val c = counter ?: run { early += code; return }
         val t = task ?: return
         val user = session?.userUuid ?: return
         val check = CodeInput.check(code)
-        val d = c.decide(check, Ids.uuid(), units)
+        val d = c.decide(check, Ids.uuid(), units, chosen)
         val draft = c.draft(d, code.text, code.source, System.currentTimeMillis(), SystemClock.elapsedRealtime(), CodeInput.wireType(code))
         val mode = modeOf(code.source)
         val type = typeOf(code, check.kind, check.ok)
@@ -285,7 +301,7 @@ class InventoryActivity : BaseActivity() {
     /** Пачка с камеры: решения по порядку, запись — одной транзакцией. */
     private fun handleBatch(all: List<ScanCode>) {
         val c = counter ?: run { early += all; return }
-        val (ask, codes) = all.partition { s -> CodeInput.check(s).let { it.ok && it.kind != CodeKind.Marking && c.catalog.needsQty(it.value!!) } }
+        val (ask, codes) = all.partition { s -> CodeInput.check(s).let { it.ok && (c.choices(it).isNotEmpty() || it.kind != CodeKind.Marking && c.catalog.needsQty(it.value!!)) } }
         toAsk += ask
         askNext()
         if (codes.isEmpty()) return

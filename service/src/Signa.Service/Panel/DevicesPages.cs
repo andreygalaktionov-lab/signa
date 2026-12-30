@@ -37,6 +37,8 @@ public static class DevicesPages
             {
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
                 var hosts = Pairing.ServiceHosts(http.Request.Host.Host, o.ApiPort);
+                // Внешний адрес — последним: на складе ТСД сначала пробует свою сеть.
+                if (await ExternalAddress.LoadAsync(ds, http.RequestAborted) is { Length: > 0 } ext && !hosts.Contains(ext)) hosts = [.. hosts, ext];
                 var code = await Pairing.CreateCodeAsync(ds, hosts, cert.Sha256, http.RequestAborted);
                 return RenderPairing(code, cert.Sha256, lang);
             });
@@ -63,7 +65,7 @@ public static class DevicesPages
         });
 
         g.MapGet("/settings", (HttpContext http, Database db, SignaOptions o) =>
-            ExchangePages.PageAsync(http, o, "settings", db, ds => RenderSettingsAsync(ds, PanelEndpoints.ResolveLanguage(http, o), null, http.RequestAborted)));
+            ExchangePages.PageAsync(http, o, "settings", db, ds => RenderSettingsAsync(ds, PanelEndpoints.ResolveLanguage(http, o), null, http.RequestAborted, o.ApiPort)));
 
         g.MapPost("/settings/op", async (HttpContext http, Database db, SignaOptions o) =>
         {
@@ -77,7 +79,7 @@ public static class DevicesPages
                 foreach (var key in new[] { OpSettings.ManualQtyKey, OpSettings.ShortageKey, OpSettings.ForeignKey })
                     ok &= await OpSettings.SaveAsync(ds, kind, key, form[key].ToString(), http.RequestAborted);
                 var notice = ok ? $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>" : ExchangePages.Notice(PanelText.Get("set.op.bad", lang), true);
-                return await RenderSettingsAsync(ds, lang, notice, http.RequestAborted);
+                return await RenderSettingsAsync(ds, lang, notice, http.RequestAborted, o.ApiPort);
             });
         });
 
@@ -90,7 +92,22 @@ public static class DevicesPages
             {
                 await SaveShowPlanDefaultAsync(ds, on, http.RequestAborted);
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
-                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted);
+                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted, o.ApiPort);
+            });
+        });
+
+        g.MapPost("/settings/external", async (HttpContext http, Database db, SignaOptions o) =>
+        {
+            if (!ExchangePages.SameOrigin(http)) return Results.StatusCode(403);
+            var form = await http.Request.ReadFormAsync(http.RequestAborted);
+            var text = form["address"].ToString();
+            return await ExchangePages.PageAsync(http, o, "settings", db, async ds =>
+            {
+                var lang = PanelEndpoints.ResolveLanguage(http, o);
+                var (value, error) = ExternalAddress.Parse(text, o.ApiPort);
+                if (error != null) return await RenderSettingsAsync(ds, lang, ExchangePages.Notice(PanelText.Get(error, lang), true), http.RequestAborted, o.ApiPort, text);
+                await ExternalAddress.SaveAsync(ds, value!, http.RequestAborted);
+                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted, o.ApiPort);
             });
         });
 
@@ -103,12 +120,12 @@ public static class DevicesPages
             {
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
                 if (WarehouseTime.Find(id) == null)
-                    return await RenderSettingsAsync(ds, lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true), http.RequestAborted);
+                    return await RenderSettingsAsync(ds, lang, ExchangePages.Notice(PanelText.Format("set.tz.bad", lang, id), true), http.RequestAborted, o.ApiPort);
                 await using (var c = await ds.OpenConnectionAsync(http.RequestAborted))
                     await WarehouseTime.SaveAsync(c, id, http.RequestAborted);
                 PanelTime.Invalidate();
                 await PanelTime.RefreshAsync(ds, http.RequestAborted);
-                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted);
+                return await RenderSettingsAsync(ds, lang, $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>", http.RequestAborted, o.ApiPort);
             });
         });
     }
@@ -237,12 +254,26 @@ public static class DevicesPages
                $"<rect width=\"{size}\" height=\"{size}\" fill=\"#fff\"/><path fill=\"#000\" d=\"{path}\"/></svg>";
     }
 
-    private static async Task<string> RenderSettingsAsync(NpgsqlDataSource ds, string lang, string? notice, CancellationToken ct)
+    private static async Task<string> RenderSettingsAsync(NpgsqlDataSource ds, string lang, string? notice, CancellationToken ct, int apiPort, string? typed = null)
     {
         var showPlan = await ShowPlanDefaultAsync(ds, ct);
         Dictionary<string, OpSettings> ops;
         await using (var c = await ds.OpenConnectionAsync(ct)) ops = await OpSettings.LoadAllAsync(c, null, ct);
-        return RenderSettings(lang, notice, showPlan, ops) + await OneCPages.SettingsCardAsync(ds, lang, ct);
+        return RenderSettings(lang, notice, showPlan, ops) + ExternalCard(lang, typed ?? await ExternalAddress.LoadAsync(ds, ct), apiPort)
+            + await OneCPages.SettingsCardAsync(ds, lang, ct);
+    }
+
+    /// <summary>«Работа через интернет»: внешний адрес и что сделать на роутере.</summary>
+    private static string ExternalCard(string lang, string address, int apiPort)
+    {
+        string T(string k) => E(PanelText.Get(k, lang));
+        var own = Pairing.ServiceHosts(null, apiPort).FirstOrDefault() ?? ":" + apiPort;
+        return $"""
+            <section class="card"><h2>{T("ext.title")}</h2><p class="desc">{T("ext.hint")}</p>
+            <ol class="small"><li>{T("ext.step.ip")}</li><li>{E(PanelText.Format("ext.step.port", lang, apiPort, own))}</li><li>{T("ext.step.save")}</li></ol>
+            <form method="post" action="/settings/external"><label class="field">{T("ext.field")}<input name="address" maxlength="260" placeholder="84.54.70.10" value="{E(address)}"></label>
+            <p class="small">{T("ext.warn")}</p><p><button type="submit">{T("set.tz.save")}</button></p></form></section>
+            """;
     }
 
     private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops)

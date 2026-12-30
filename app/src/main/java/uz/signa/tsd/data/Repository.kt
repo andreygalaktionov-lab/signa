@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.WorkerThread
 import org.json.JSONObject
+import uz.signa.tsd.domain.BarcodeOwner
 import uz.signa.tsd.domain.Catalog
 import uz.signa.tsd.domain.CatalogItem
 import uz.signa.tsd.domain.CollectEntry
@@ -161,11 +162,19 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         val items = dao.catalog().map { CatalogItem(it.id, it.code, it.article, it.name, it.usesMarking, it.barcode.orEmpty(), MeasureUnit.of(it.unit, it.measured)) }
         val codes = HashMap<String, Long>()
         val factors = HashMap<String, Long>()
+        val known = items.mapTo(HashSet(items.size * 2)) { it.id }
+        val shared = HashMap<String, MutableList<BarcodeOwner>>()
         for (b in dao.barcodes()) {
+            if (b.itemId !in known) continue
+            val first = codes[b.value]
+            if (first != null) {
+                shared.getOrPut(b.value) { mutableListOf(BarcodeOwner(first, factors[b.value] ?: Qty.ONE)) } += BarcodeOwner(b.itemId, b.factor)
+                continue
+            }
             codes[b.value] = b.itemId
             if (b.factor != Qty.ONE) factors[b.value] = b.factor
         }
-        return Catalog(items, codes, factors).also { catalogCache = it }
+        return Catalog(items, codes, factors, shared).also { catalogCache = it }
     }
 
     @WorkerThread
@@ -370,8 +379,8 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         }
         for (c in page.barcodes.chunked(CHUNK)) parts += {
             val pk = c.mapNotNull { it.pkg }.distinct().takeIf { it.isNotEmpty() }?.let { ids -> dao.packages(ids).associate { it.id to it.factor } }.orEmpty()
+            c.filter { it.deleted }.map { BarcodeEntity(it.value, it.item) }.takeIf { it.isNotEmpty() }?.let { dao.deleteBarcodes(it) }
             dao.insertBarcodes(c.filter { !it.deleted }.map { BarcodeEntity(it.value, it.item, it.pkg?.let { p -> pk[p] } ?: Qty.ONE, it.pkg) })
-            c.filter { it.deleted }.map { it.value }.takeIf { it.isNotEmpty() }?.let { dao.deleteBarcodes(it) }
         }
         val saveCursor = { dao.putMeta(MetaEntity(META_CURSOR + page.scope, page.cursor)) }
         if (parts.isEmpty()) {

@@ -154,6 +154,18 @@ public sealed class Stage4Tests(ApiFixture f) : IClassFixture<ApiFixture>
         var synced = (await emu.SyncAsync()).SelectMany(p => p.GetProperty("settings").EnumerateArray()).Single(x => x.GetProperty("key").GetString() == TaskApi.ShowPlanDefaultKey);
         Assert.True(synced.GetProperty("value").GetBoolean());
 
+        // Внешний адрес: ошибочный не сохраняется и остаётся в поле, верный — в QR последним и в sync; убранный — пустая строка.
+        async Task<string> Ext(string a) => await (await PostForm("/settings/external", ("address", a))).Content.ReadAsStringAsync();
+        Assert.Contains("value=\"192.168.1.5\"", await Ext("192.168.1.5"));
+        Assert.Contains("value=\"84.54.70.10:7443\"".Replace("7443", f.ApiPort.ToString(System.Globalization.CultureInfo.InvariantCulture)), await Ext("84.54.70.10"));
+        var pairing = System.Net.WebUtility.HtmlDecode(await (await PostForm("/devices/pair")).Content.ReadAsStringAsync());
+        Assert.Contains($",84.54.70.10:{f.ApiPort}&c=", pairing);
+        async Task<string?> ExtSynced() => (await emu.SyncAsync()).SelectMany(p => p.GetProperty("settings").EnumerateArray())
+            .Single(x => x.GetProperty("key").GetString() == ExternalAddress.Key).GetProperty("value").GetString();
+        Assert.Equal($"84.54.70.10:{f.ApiPort}", await ExtSynced());
+        await Ext("");
+        Assert.Equal("", await ExtSynced());
+
         // Задание со своим «нет» — план скрыт при включённой настройке; страница задания показывает выбор.
         var card = await (await f.Panel.GetAsync(f.PanelUrl($"/tasks/{s.TaskId}"))).Content.ReadAsStringAsync();
         Assert.Contains("name=\"show_plan\"", card);

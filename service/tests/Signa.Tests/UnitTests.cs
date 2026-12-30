@@ -81,6 +81,30 @@ public sealed class NetworkFilterTests
     [InlineData("::ffff:8.8.8.8", false)]
     public void Panel_is_reachable_from_local_network_only(string ip, bool allowed) =>
         Assert.Equal(allowed, NetworkFilter.IsLocalNetwork(IPAddress.Parse(ip)));
+
+    [Theory]
+    [InlineData("/api/v1/scans", "213.230.64.1", true)]
+    [InlineData("/api/1c/v1/results", "213.230.64.1", false)]
+    [InlineData("/health", "213.230.64.1", false)]
+    [InlineData("/api/v10", "213.230.64.1", false)]
+    [InlineData("/api/1c/v1/results", "192.168.1.20", true)]
+    public void From_the_internet_only_devices_reach_the_api(string path, string ip, bool allowed) =>
+        Assert.Equal(allowed, NetworkFilter.ApiAllowed(path, IPAddress.Parse(ip)));
+
+    [Theory]
+    [InlineData("84.54.70.10", "84.54.70.10:7443", null)]
+    [InlineData(" https://Sklad.Example.uz:17443/ ", "sklad.example.uz:17443", null)]
+    [InlineData("", "", null)]
+    [InlineData("192.168.1.5", null, "ext.local")]
+    [InlineData("100.70.1.5:7443", null, "ext.local")]
+    [InlineData("10.1", null, "ext.bad")]
+    [InlineData("84.54.70.300", null, "ext.bad")]
+    [InlineData("84.54.70.10:0", null, "ext.bad")]
+    [InlineData("a.uz,b.uz", null, "ext.bad")]
+    [InlineData("a.uz&fp=1", null, "ext.bad")]
+    [InlineData("localhost", null, "ext.bad")]
+    public void External_address_is_checked(string text, string? value, string? error) =>
+        Assert.Equal((value, error), Signa.Service.Api.ExternalAddress.Parse(text, 7443));
 }
 
 public sealed class CertificateStoreTests : IDisposable
