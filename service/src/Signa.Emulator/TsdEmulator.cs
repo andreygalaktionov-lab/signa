@@ -204,11 +204,11 @@ public sealed class TsdEmulator : IDisposable
     // ------------------------------------------------------------------ сканы
 
     /// <summary>Скан в очередь (на ТСД — запись в локальную базу за ≤ 100 мс без сети). Возвращает uuid события.</summary>
-    public Guid Scan(Guid? task, string raw, string codeType = "ean13", decimal? qty = null, Guid? user = null) =>
+    public Guid Scan(Guid? task, string raw, string codeType = "ean13", decimal? qty = null, Guid? user = null, long? item = null) =>
         Enqueue(new JsonObject
         {
             ["kind"] = "scan", ["task"] = task?.ToString(), ["raw"] = raw, ["code_type"] = codeType,
-            ["qty"] = qty?.ToString(CultureInfo.InvariantCulture), ["user"] = user?.ToString(),
+            ["qty"] = qty?.ToString(CultureInfo.InvariantCulture), ["user"] = user?.ToString(), ["item"] = item,
         });
 
     public Guid Undo(Guid target, Guid? task = null) =>

@@ -130,6 +130,52 @@ public sealed class OneCApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Shared_barcode_counts_the_item_chosen_on_the_device()
+    {
+        using var http = await OneCAsync();
+        var (red, blue, wh, doc, pack) = (Ref(), Ref(), Ref(), Ref(), Ref());
+        var (common, own) = (ApiFixture.NextEan(), ApiFixture.NextEan());
+        // Общий код товара: у красной это штука, у синей — короб × 12.
+        Assert.Empty(Errors(await Post(http, "catalog", new
+        {
+            warehouses = new[] { new { @ref = wh, name = "Основной" } },
+            items = new object[]
+            {
+                Item(red, "Футболка, красная", [common, own]),
+                new { @ref = blue, code = "2", name = "Футболка, синяя", unit = "шт", packages = new[] { new { @ref = pack, name = "короб", factor = "12" } },
+                      barcodes = new[] { new { value = common, package = pack } } },
+            },
+        })));
+        await Post(http, "tasks", new { tasks = new[] { new { @ref = doc, kind = "inventory", number = "КА00-7", date = "2026-12-29", warehouse = wh,
+            lines = new[] { new { item = red, plan = "5" }, new { item = blue, plan = "24" } } } } });
+        var task = await f.ScalarAsync<Guid>("select uuid from task where ext_id = @doc", new { doc });
+        async Task<long> Id(string r) => await f.ScalarAsync<long>("select id from item where ext_id = @r", new { r });
+        var (redId, blueId) = (await Id(red), await Id(blue));
+
+        using var emu = await f.PairedAsync();
+        var sent = (await emu.SyncAsync("catalog")).SelectMany(p => p.GetProperty("barcodes").EnumerateArray())
+            .Where(x => x.GetProperty("value").GetString() == common && !x.GetProperty("deleted").GetBoolean()).Select(x => x.GetProperty("item").GetInt64());
+        Assert.Equal(new[] { redId, blueId }.Order(), sent.Order());
+
+        Assert.True((await emu.TakeAsync(task)).Ok);
+        emu.Scan(task, common, item: redId);
+        emu.Scan(task, common, item: blueId);
+        emu.Scan(task, own); // один владелец — выбор не нужен
+        var lost = emu.Scan(task, common); // без выбора — не наугад
+        await emu.FlushAsync();
+        async Task<decimal> Fact(long item) => await f.ScalarAsync<decimal>(
+            "select l.fact from task_line l join task t on t.id = l.task_id where t.uuid = @task and l.item_id = @item", new { task, item });
+        Assert.Equal((2m, 12m), (await Fact(redId), await Fact(blueId)));
+        Assert.True(await f.ScalarAsync<bool>("select item_id is null and reject is null from scan_event where uuid = @lost", new { lost }));
+
+        // Код остался у одного товара — снова без выбора.
+        Assert.Empty(Errors(await Post(http, "catalog", new { items = new[] { Item(blue, "Футболка, синяя", []) } })));
+        emu.Scan(task, common);
+        await emu.FlushAsync();
+        Assert.Equal(3m, await Fact(redId));
+    }
+
+    [Fact]
     public async Task Barcodes_follow_1c()
     {
         using var http = await OneCAsync();
@@ -142,9 +188,10 @@ public sealed class OneCApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Empty(Errors(await Post(http, "catalog", new { items = new[] { Item(a, "А", [e1, s.EanC]) } })));
         Assert.Equal(a, await Owner(s.EanC));
 
-        // Чужой код 1С не отбирает, остальное записано.
-        Assert.Equal(["barcode_taken"], Errors(await Post(http, "catalog", new { items = new[] { Item(b, "Б", [e1, e2]) } })));
-        Assert.Equal((a, b), (await Owner(e1), await Owner(e2)));
+        // Второй товар 1С с тем же кодом: владельцев двое.
+        Assert.Empty(Errors(await Post(http, "catalog", new { items = new[] { Item(b, "Б", [e1, e2]) } })));
+        Assert.Equal(2L, await f.ScalarAsync<long>("select count(*) from barcode where value = @e1 and not deleted", new { e1 }));
+        Assert.Equal(b, await Owner(e2));
 
         // Обмен кодами в одной порции.
         Assert.Empty(Errors(await Post(http, "catalog", new { items = new[] { Item(a, "А", [e2]), Item(b, "Б", [e1]) } })));

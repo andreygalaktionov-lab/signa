@@ -88,7 +88,7 @@ public sealed class SchemaTests(PostgresFixture pg)
     }
 
     [Fact]
-    public async Task Barcode_value_is_unique()
+    public async Task Barcode_has_one_owner_unless_it_comes_from_1c()
     {
         await using var ds = await pg.CreateDatabaseAsync();
         await using var c = await ds.OpenConnectionAsync();
@@ -99,6 +99,7 @@ public sealed class SchemaTests(PostgresFixture pg)
         var e = await Assert.ThrowsAsync<PostgresException>(() =>
             c.ExecuteAsync("insert into barcode (value, item_id, source) values ('4780000005012', @i2, 'tsd')", new { i2 }));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, e.SqlState);
+        await c.ExecuteAsync("insert into barcode (value, item_id, source) values ('4780000005029', @i1, '1c'), ('4780000005029', @i2, '1c')", new { i1, i2 });
     }
 
     [Fact]

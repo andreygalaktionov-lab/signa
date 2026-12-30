@@ -208,15 +208,15 @@ internal static class ItemImport
             left join item_variant v on v.source = 'excel' and v.ext_id = r.code || '|' || r.variant
             left join package p on p.source = 'excel' and p.ext_id = r.code || '|' || lower(r.package)
             where r.barcode is not null
+              and not exists (select 1 from barcode o where o.value = r.barcode and not o.deleted and o.item_id <> i.id)
             order by r.barcode, r.row_no
-            on conflict (value) do update
-                set item_id = excluded.item_id, variant_id = excluded.variant_id, package_id = excluded.package_id,
+            on conflict (value, item_id) do update
+                set variant_id = excluded.variant_id, package_id = excluded.package_id,
                     source = case when barcode.deleted then 'excel' else barcode.source end,
                     bound_at = case when barcode.deleted then now() else barcode.bound_at end,
                     deleted = false
-                where (barcode.item_id = excluded.item_id or barcode.deleted)
-                  and (barcode.item_id, barcode.variant_id, barcode.package_id, barcode.deleted)
-                      is distinct from (excluded.item_id, excluded.variant_id, excluded.package_id, false)
+                where (barcode.variant_id, barcode.package_id, barcode.deleted)
+                      is distinct from (excluded.variant_id, excluded.package_id, false)
             returning (xmax = 0) as ins
             """, ct);
         report.Count("barcodes_new", bcNew);
@@ -226,12 +226,12 @@ internal static class ItemImport
 
         // Штрихкод уже у другого товара — ошибка строки (перепривязка — позже, в панели).
         await using (var cmd = ImportSql.Command("""
-            select r.row_no, r.barcode, i2.code
+            select distinct on (r.row_no) r.row_no, r.barcode, i2.code
             from stg_row r
             join barcode b on b.value = r.barcode and not b.deleted
             join item i2 on i2.id = b.item_id
             where i2.source <> 'excel' or i2.ext_id is distinct from r.code
-            order by r.row_no
+            order by r.row_no, i2.id
             """, c))
         await using (var rd = await cmd.ExecuteReaderAsync(ct))
         {

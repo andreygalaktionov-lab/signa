@@ -342,6 +342,9 @@
   <data name="err.code_or_barcode" xml:space="preserve">
     <value>tovar kodi yoki shtrixkod kerak</value>
   </data>
+  <data name="err.barcode_ambiguous" xml:space="preserve">
+    <value>{0} shtrix-kodi bir nechta tovarda bor — tovar kodini koʻrsating</value>
+  </data>
   <data name="err.item_not_found" xml:space="preserve">
     <value>tovar kod boʻyicha ham, shtrixkod boʻyicha ham topilmadi — uni maʼlumotnomaga yuklang yoki nomini koʻrsating</value>
   </data>

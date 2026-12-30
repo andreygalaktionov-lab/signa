@@ -110,11 +110,16 @@ internal static class TaskImport
                 select i.id from item i where i.code = s.code and not i.deleted order by (i.source = 'excel') desc, i.id limit 1)
             where s.code is not null
             """, ct);
+        // Код подходит нескольким товарам, а колонки «Код» нет — какой нужен, неизвестно.
+        await ReadErrors(c, """
+            delete from stg_task s where s.item_id is null and s.barcode is not null
+              and (select count(*) from barcode b where b.value = s.barcode and not b.deleted) > 1
+            returning s.row_no, s.barcode
+            """, report, rd => ("err.barcode_ambiguous", [rd.GetString(1)]), ct);
         await Exec(c, """
-            update stg_task s set item_id = coalesce(s.item_id, b.item_id),
-                   package_id = case when s.package is null and coalesce(s.item_id, b.item_id) = b.item_id then b.package_id end
+            update stg_task s set item_id = b.item_id, package_id = case when s.package is null then b.package_id end
             from barcode b
-            where s.barcode is not null and b.value = s.barcode and not b.deleted
+            where s.barcode is not null and b.value = s.barcode and not b.deleted and b.item_id = coalesce(s.item_id, b.item_id)
             """, ct);
 
         // Товара нет в справочнике, но есть наименование — создаётся (contracts/excel-v1.md §2, колонка «Наименование»).
@@ -131,8 +136,9 @@ internal static class TaskImport
             select distinct on (s.barcode) s.barcode, i.id, 'excel'
             from stg_task s join item i on i.source = 'excel' and i.ext_id = coalesce(s.code, s.barcode)
             where s.item_id is null and s.name is not null and s.barcode is not null
+              and not exists (select 1 from barcode o where o.value = s.barcode and not o.deleted)
             order by s.barcode, s.row_no
-            on conflict (value) do nothing
+            on conflict (value, item_id) do update set deleted = false, package_id = null, source = 'excel'
             """, ct);
         await Exec(c, """
             update stg_task s set item_id = i.id from item i

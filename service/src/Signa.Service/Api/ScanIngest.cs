@@ -27,8 +27,8 @@ public sealed record ScanBatchOut(
 /// <list type="bullet">
 /// <item>Идемпотентность: по uuid и по (device_id, device_seq). Повтор пачки даёт тот же ответ: отклонённые события тоже
 /// сохраняются (столбец reject), поэтому причина отказа при повторе та же. Факты в ответе — текущие.</item>
-/// <item>Товар и строку определяет служба по коду (фильтр этапа 2 + справочник), а не ТСД: item/package/line/marking
-/// из события — только подсказка.</item>
+/// <item>Товар и строку определяет служба по коду (фильтр этапа 2 + справочник), а не ТСД: package/line/marking
+/// из события — только подсказка. item решает, лишь когда код подходит нескольким товарам: его выбрал кладовщик.</item>
 /// <item>Код маркировки в задании принимается один раз среди неотменённых сканов (частичный уникальный индекс решает гонку
 /// двух ТСД); повтор — reject marking_duplicate. Ключ пачки — GTIN + серийный номер (scan_event.marking_key), а не
 /// строка кода: та же пачка с GS и без, с ведущим GS — один ключ; raw хранится как пришёл.</item>
@@ -207,7 +207,7 @@ public static class ScanIngest
         var tasks = new Dictionary<Guid, TaskInfo>();
         var tasksById = new Dictionary<long, TaskInfo>();
         var users = new Dictionary<Guid, (long Id, string Role)>();
-        var barcodes = new Dictionary<string, (long Item, long? Package, decimal Factor)>();
+        var barcodes = new Dictionary<string, List<(long Item, long? Package, decimal Factor)>>();
         var lines = new Dictionary<long, LineInfo>();
         var held = new Dictionary<(long, string), string>();
         var targets = new Dictionary<Guid, Target>();
@@ -223,6 +223,7 @@ public static class ScanIngest
                 select b.value, b.item_id, b.package_id, coalesce(p.factor, 1)
                 from barcode b join item i on i.id = b.item_id and not i.deleted left join package p on p.id = b.package_id
                 where b.value = any($1) and not b.deleted
+                order by b.item_id
                 """, values));
             b.BatchCommands.Add(Cmd("""
                 select l.id, l.task_id, l.item_id, l.package_id, l.removed from task_line l where l.id = any($1)
@@ -263,7 +264,11 @@ public static class ScanIngest
             await r.NextResultAsync(ct);
             while (await r.ReadAsync(ct)) users[r.GetGuid(1)] = (r.GetInt64(0), r.GetString(2));
             await r.NextResultAsync(ct);
-            while (await r.ReadAsync(ct)) barcodes[r.GetString(0)] = (r.GetInt64(1), N64(r, 2), r.GetDecimal(3));
+            while (await r.ReadAsync(ct))
+            {
+                if (!barcodes.TryGetValue(r.GetString(0), out var owners)) barcodes[r.GetString(0)] = owners = [];
+                owners.Add((r.GetInt64(1), N64(r, 2), r.GetDecimal(3)));
+            }
             await r.NextResultAsync(ct);
             while (await r.ReadAsync(ct)) lines[r.GetInt64(0)] = new LineInfo(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), N64(r, 3), r.GetBoolean(4));
             await r.NextResultAsync(ct);
@@ -332,7 +337,7 @@ public static class ScanIngest
                         }
                         batchMarks.Add((task.Id, row.MarkingKey));
                     }
-                    if (barcodes.TryGetValue(check.Value!, out var bc))
+                    if (Owner(barcodes.GetValueOrDefault(check.Value!), e.Item) is { } bc)
                     {
                         row.ItemId = bc.Item;
                         row.PackageId = bc.Package;
@@ -580,6 +585,18 @@ public static class ScanIngest
             }
             if (r.TaskId is { } t) taskIds.Add(t);
         }
+    }
+
+    /// <summary>
+    /// Товар по коду. Владельцев несколько — тот, которого выбрал кладовщик; выбора нет или он устарел — null: скан уходит
+    /// в «Без товара», где его видно, а не засчитывается наугад.
+    /// </summary>
+    private static (long Item, long? Package, decimal Factor)? Owner(List<(long Item, long? Package, decimal Factor)>? owners, long? chosen)
+    {
+        if (owners == null) return null;
+        if (owners.Count == 1) return owners[0];
+        foreach (var o in owners) if (o.Item == chosen) return o;
+        return null;
     }
 
     private static async Task<HashSet<Guid>> InsertAsync(NpgsqlConnection c, NpgsqlTransaction tx, long deviceId, List<Row> rows, CancellationToken ct)

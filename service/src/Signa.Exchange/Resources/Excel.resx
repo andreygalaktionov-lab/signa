@@ -342,6 +342,9 @@
   <data name="err.code_or_barcode" xml:space="preserve">
     <value>нужен код товара или штрихкод</value>
   </data>
+  <data name="err.barcode_ambiguous" xml:space="preserve">
+    <value>штрихкод {0} есть у нескольких товаров — укажите код товара</value>
+  </data>
   <data name="err.item_not_found" xml:space="preserve">
     <value>товар не найден ни по коду, ни по штрихкоду — загрузите его в справочник или укажите наименование</value>
   </data>

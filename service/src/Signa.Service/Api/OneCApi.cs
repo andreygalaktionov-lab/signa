@@ -172,27 +172,29 @@ public static class OneCApi
                     where (package.name, package.factor, package.deleted) is distinct from (excluded.name, excluded.factor, false)
                 """, ct, A(packs.Select(x => x.Item)), A(packs.Select(x => x.Key)), A(packs.Select(x => x.Name)), A(packs.Select(x => x.Factor)));
 
-        var codes = new Dictionary<string, (string Item, string? Pack)>(StringComparer.Ordinal);
+        // Один код у нескольких товаров допустим: товар выберет кладовщик на ТСД.
+        var codes = new Dictionary<(string Value, string Item), string?>();
         foreach (var i in items.Where(i => i is { Barcodes: not null, Deleted: false }))
             foreach (var b in i.Barcodes!)
             {
                 var check = BarcodeValidator.Check(b?.Value);
                 if (!check.Ok || check.Kind == CodeKind.Marking) { errors.Add(new OneCError("item", i.Ref, "bad_barcode", Cut(b?.Value, 200))); continue; }
-                if (codes.TryGetValue(check.Value!, out var other))
-                {
-                    if (other.Item != i.Ref) errors.Add(new OneCError("item", i.Ref, "barcode_taken", check.Value));
-                    continue;
-                }
-                codes[check.Value!] = (i.Ref!, string.IsNullOrWhiteSpace(b!.Package) ? null : PackKey(i.Ref!, b.Package));
+                codes.TryAdd((check.Value!, i.Ref!), string.IsNullOrWhiteSpace(b!.Package) ? null : PackKey(i.Ref!, b.Package));
             }
-        // Сначала снимаются лишние коды: код, перешедший между двумя товарами одной порции, не должен выглядеть занятым.
+        // Сначала снимаются лишние коды: удаление приходит на ТСД раньше нового владельца.
         await Exec(c, tx, """
             update barcode b set deleted = true from item i
             where i.id = b.item_id and i.source = '1c' and i.ext_id = any($1) and not b.deleted
               and (i.deleted or b.source = '1c')
               and not exists (select 1 from unnest($2::text[], $3::text[]) x(v, r) where x.v = b.value and x.r = i.ext_id)
-            """, ct, A(items.Where(i => i.Barcodes != null || i.Deleted).Select(i => i.Ref!)), A(codes.Keys), A(codes.Values.Select(x => x.Item)));
+            """, ct, A(items.Where(i => i.Barcodes != null || i.Deleted).Select(i => i.Ref!)), A(codes.Keys.Select(x => x.Value)), A(codes.Keys.Select(x => x.Item)));
         if (codes.Count == 0) return;
+        // Штрихкод из 1С главнее загруженного из Excel или привязанного на ТСД.
+        await Exec(c, tx, """
+            update barcode b set deleted = true from item i
+            where b.value = any($1) and b.source <> '1c' and not b.deleted and i.id = b.item_id
+              and not exists (select 1 from unnest($1::text[], $2::text[]) x(v, r) where x.v = b.value and i.source = '1c' and x.r = i.ext_id)
+            """, ct, A(codes.Keys.Select(x => x.Value)), A(codes.Keys.Select(x => x.Item)));
 
         await using var cmd = new NpgsqlCommand("""
             with x as (
@@ -201,18 +203,14 @@ public static class OneCApi
                 join item i on i.source = '1c' and i.ext_id = x.r
                 left join package p on p.source = '1c' and p.ext_id = x.p and not p.deleted),
             ok as (select * from x where pk is null or package_id is not null),
-            taken as (
-                select x.v, x.r from ok x join barcode b on b.value = x.v and not b.deleted and b.item_id <> x.item_id
-                join item o on o.id = b.item_id and o.source = '1c' and not o.deleted),
             ins as (
                 insert into barcode (value, item_id, package_id, source)
-                select v, item_id, package_id, '1c' from ok where v not in (select v from taken) order by v
-                on conflict (value) do update set item_id = excluded.item_id, variant_id = null, package_id = excluded.package_id, source = '1c', deleted = false
-                    where (barcode.item_id, barcode.package_id, barcode.source, barcode.deleted) is distinct from (excluded.item_id, excluded.package_id, '1c', false))
-            select v, r, 'barcode_taken' from taken
-            union all select v, r, 'package_not_found' from x where pk is not null and package_id is null
+                select v, item_id, package_id, '1c' from ok order by v, item_id
+                on conflict (value, item_id) do update set variant_id = null, package_id = excluded.package_id, source = '1c', deleted = false
+                    where (barcode.package_id, barcode.source, barcode.deleted) is distinct from (excluded.package_id, '1c', false))
+            select v, r, 'package_not_found' from x where pk is not null and package_id is null
             """, c, tx);
-        foreach (var p in new[] { A(codes.Keys), A(codes.Values.Select(x => x.Item)), A(codes.Values.Select(x => x.Pack)) }) cmd.Parameters.Add(p);
+        foreach (var p in new[] { A(codes.Keys.Select(x => x.Value)), A(codes.Keys.Select(x => x.Item)), A(codes.Values) }) cmd.Parameters.Add(p);
         await using var rd = await cmd.ExecuteReaderAsync(ct);
         while (await rd.ReadAsync(ct)) errors.Add(new OneCError("item", rd.GetString(1), rd.GetString(2), rd.GetString(0)));
     }

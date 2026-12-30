@@ -342,6 +342,9 @@
   <data name="err.code_or_barcode" xml:space="preserve">
     <value>item code or barcode is required</value>
   </data>
+  <data name="err.barcode_ambiguous" xml:space="preserve">
+    <value>barcode {0} belongs to several items — add the item code</value>
+  </data>
   <data name="err.item_not_found" xml:space="preserve">
     <value>item not found by code or barcode — load it into the catalog or give its name</value>
   </data>

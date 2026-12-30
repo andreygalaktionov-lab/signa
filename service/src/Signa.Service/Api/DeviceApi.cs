@@ -113,6 +113,7 @@ public static class DeviceApi
             select i.id, i.code, i.article, i.name, i.unit_name, i.uses_marking, p.id, p.name, p.factor
             from barcode b join item i on i.id = b.item_id and not i.deleted left join package p on p.id = b.package_id
             where b.value = $1 and not b.deleted
+            order by i.id limit 1
             """, c);
         cmd.Parameters.Add(new NpgsqlParameter { Value = check.Value! });
         await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -167,42 +168,31 @@ public static class DeviceApi
         }
         // Уже есть: тот же uuid (повтор) или тот же код.
         await using (var ex = new NpgsqlCommand("""
-            select b.uuid, b.item_id, b.package_id, b.deleted, i.name from barcode b join item i on i.id = b.item_id
-            where b.uuid = $1 or b.value = $2 for update of b
+            select b.uuid, b.item_id, b.package_id, i.name from barcode b join item i on i.id = b.item_id
+            where b.uuid = $1 or (b.value = $2 and not b.deleted)
+            order by (b.uuid = $1) desc nulls last, (b.item_id = $3) desc, b.item_id for update of b
             """, c, tx))
         {
             ex.Parameters.Add(new NpgsqlParameter { Value = req.Uuid });
             ex.Parameters.Add(new NpgsqlParameter { Value = value });
+            ex.Parameters.Add(new NpgsqlParameter { Value = req.Item });
             await using var r = await ex.ExecuteReaderAsync(ct);
             if (await r.ReadAsync(ct))
             {
                 var same = r.GetInt64(1) == req.Item && (r.IsDBNull(2) ? null : (long?)r.GetInt64(2)) == req.Package;
-                var deleted = r.GetBoolean(3);
-                var name = r.GetString(4);
+                var name = r.GetString(3);
                 var existingUuid = r.IsDBNull(0) ? (Guid?)null : r.GetGuid(0);
                 await r.DisposeAsync();
                 if (existingUuid == req.Uuid) return new BindResponse(req.Uuid, value, req.Item, req.Package, "bound");
-                if (!deleted)
-                {
-                    if (same) return new BindResponse(req.Uuid, value, req.Item, req.Package, "exists");
-                    throw new ApiException(409, "barcode_taken", "err.barcode_taken", new Dictionary<string, string> { ["item"] = name });
-                }
-                // Удалённый штрихкод — привязывается заново.
-                await using var up = new NpgsqlCommand("""
-                    update barcode set item_id = $2, package_id = $3, variant_id = null, source = 'tsd', deleted = false, uuid = $4,
-                        bound_user_id = (select id from app_user where uuid = $5), bound_device_id = $6, bound_at = now()
-                    where value = $1
-                    """, c, tx);
-                AddBind(up, value, req, dev);
-                await up.ExecuteNonQueryAsync(ct);
-                await ResolveUnknownAsync(c, tx, value, req.Item, ct);
-                await tx.CommitAsync(ct);
-                return new BindResponse(req.Uuid, value, req.Item, req.Package, "bound");
+                if (same) return new BindResponse(req.Uuid, value, req.Item, req.Package, "exists");
+                throw new ApiException(409, "barcode_taken", "err.barcode_taken", new Dictionary<string, string> { ["item"] = name });
             }
         }
         await using (var ins = new NpgsqlCommand("""
             insert into barcode (value, item_id, package_id, uuid, bound_user_id, bound_device_id, source)
             values ($1, $2, $3, $4, (select id from app_user where uuid = $5), $6, 'tsd')
+            on conflict (value, item_id) do update set package_id = excluded.package_id, variant_id = null, source = 'tsd', deleted = false,
+                uuid = excluded.uuid, bound_user_id = excluded.bound_user_id, bound_device_id = excluded.bound_device_id, bound_at = now()
             """, c, tx))
         {
             AddBind(ins, value, req, dev);
