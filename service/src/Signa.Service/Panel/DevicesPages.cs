@@ -290,6 +290,9 @@ public static class DevicesPages
             """;
     }
 
+    private static readonly HashSet<string> OwnTexts =
+        ["set.op.shortage.hint.shipment", "set.op.shortage.hint.receipt", "set.op.over.receipt", "set.op.comment.hint.receipt"];
+
     private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops, bool expert)
     {
         string T(string k) => E(PanelText.Get(k, lang));
@@ -314,10 +317,12 @@ public static class DevicesPages
         foreach (var kind in expert ? OpSettings.Exposed : [])
         {
             var op = ops[kind];
+            // У приёмки и отгрузки часть подписей своя: «в документе» / «в заказе».
+            string Own(string k) => OwnTexts.Contains($"{k}.{kind}") ? $"{k}.{kind}" : k;
             string Select(string key, string current) =>
-                $"<label class=\"field\">{T($"set.op.{key}")}<select name=\"{key}\">" +
+                $"<label class=\"field\">{T(Own($"set.op.{key}"))}<select name=\"{key}\">" +
                 string.Concat(OpSettings.Values(key).Select(v => $"<option value=\"{v}\"{(v == current ? " selected" : "")}>{T($"set.op.{key}.{v}")}</option>")) +
-                $"</select></label><p class=\"small\">{T(key == OpSettings.ShortageKey && kind == "shipment" ? "set.op.shortage.hint.shipment" : $"set.op.{key}.hint")}</p>";
+                $"</select></label><p class=\"small\">{T(Own($"set.op.{key}.hint"))}</p>";
             sb.Append("<section class=\"card\"><h2>").Append(T($"set.op.title.{kind}")).Append("</h2><p class=\"desc\">").Append(T("set.op.hint"))
               .Append("</p><form method=\"post\" action=\"/settings/op\"><input type=\"hidden\" name=\"kind\" value=\"").Append(kind).Append("\">")
               .Append(string.Concat(OpSettings.Keys(kind).Select(key => Select(key, op.Get(key))))).Append("<p><button type=\"submit\">").Append(T("set.tz.save"))

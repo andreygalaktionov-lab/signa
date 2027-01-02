@@ -1018,7 +1018,7 @@
     <value>Настройки операций</value>
   </data>
   <data name="set.level.simple" xml:space="preserve">
-    <value>Простые: операции работают стандартно. При отгрузке больше заказа взять нельзя, меньше — можно после подтверждения.</value>
+    <value>Простые: операции работают стандартно. При отгрузке больше заказа взять нельзя, меньше — можно после подтверждения. При приёмке лишнее и товар не из документа принимаются с предупреждением.</value>
   </data>
   <data name="set.level.expert" xml:space="preserve">
     <value>Экспертные: можно менять правила каждой операции. При возврате к простым все они станут стандартными.</value>
@@ -1070,5 +1070,17 @@
   </data>
   <data name="tasks.release.hint" xml:space="preserve">
     <value>Нужно, если ТСД сломан или потерян: задание сможет взять другой. Сканы, которые этот ТСД не успел отправить, после этого не засчитаются.</value>
+  </data>
+  <data name="set.op.title.receipt" xml:space="preserve">
+    <value>Приёмка</value>
+  </data>
+  <data name="set.op.over.receipt" xml:space="preserve">
+    <value>Перебор (больше, чем в документе)</value>
+  </data>
+  <data name="set.op.shortage.hint.receipt" xml:space="preserve">
+    <value>«Разрешить» — ТСД показывает, чего не привезли, кладовщик подтверждает. «Запретить» — неполную приёмку не завершить.</value>
+  </data>
+  <data name="set.op.comment.hint.receipt" xml:space="preserve">
+    <value>Если привезли меньше, больше или не то, кладовщик может написать причину. Она видна в задании и уходит в 1С.</value>
   </data>
 </root>

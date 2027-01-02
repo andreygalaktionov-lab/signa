@@ -26,12 +26,19 @@ public sealed record OpSettings(string ManualQty, string Shortage, string Foreig
     public static readonly string[] CommentValues = ["off", "on"];
 
     /// <summary>Операции, настройки которых показаны в панели (экспертный уровень).</summary>
-    public static readonly string[] Exposed = ["shipment", "inventory"];
+    public static readonly string[] Exposed = ["shipment", "receipt", "inventory"];
+
+    /// <summary>Отгрузка и приёмка: один документ — один ТСД, план обязателен, перебор ограничивает настройка (ADR-0013, ADR-0014).</summary>
+    public static bool OneDevice(string? kind) => kind is "shipment" or "receipt";
+
+    /// <summary>То же для SQL: <c>kind in (…)</c>.</summary>
+    public const string OneDeviceSql = "('shipment', 'receipt')";
 
     /// <summary>Настройки операции, которые можно менять в панели.</summary>
     public static string[] Keys(string kind) => kind switch
     {
         "shipment" => [OverKey, ShortageKey, CommentKey, ManualQtyKey],
+        "receipt" => [OverKey, ForeignKey, ShortageKey, CommentKey, ManualQtyKey],
         "inventory" => [ManualQtyKey, ShortageKey, ForeignKey],
         _ => [],
     };
@@ -56,6 +63,7 @@ public sealed record OpSettings(string ManualQty, string Shortage, string Foreig
     /// По умолчанию. Инвентаризация: недобор разрешён (решение владельца 21.12.2026 — отступление от спецификации, где
     /// «с подтверждением»: недостача в пересчёте — нормальный результат, а не ошибка), товар не из задания — с
     /// предупреждением, количество правят все (ADR-0009: роли «Старший» нет). Отгрузка — ADR-0013: перебор и чужой товар запрещены, недобор — после подтверждения сводки.
+    /// Приёмка — ADR-0014: лишнее и товар не из документа принимаются с предупреждением.
     /// </summary>
     public static OpSettings Defaults(string kind) => kind switch
     {

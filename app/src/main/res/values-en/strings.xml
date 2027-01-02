@@ -269,6 +269,23 @@ Items in catalog: %4$d</string>
     <string name="task_changed">The task was changed in 1C</string>
     <string name="task_changed_hint">Lines updated, your scans are kept</string>
     <string name="task_gone">This task is no longer assigned to this device</string>
-    <string name="err_over_forbidden">More than ordered — not counted</string>
-    <string name="err_over_finish">Cannot finish: more was picked than ordered. Remove the extra: tap the line and set the quantity or reset it.</string>
+    <string name="err_over_forbidden">More than in the task — not counted</string>
+    <string name="err_over_finish">Cannot finish: the quantity is more than in the task. Remove the extra: tap the line and set the quantity or reset it.</string>
+    <string name="op_receipt">Receiving</string>
+    <string name="op_receipt_desc">Goods from suppliers by 1C documents</string>
+    <string name="rcpt_tasks_title">Documents to receive</string>
+    <string name="rcpt_tasks_empty">No documents to receive. They come from 1C.</string>
+    <string name="rcpt_tasks_line_fmt">Lines: %1$d · received: %2$s</string>
+    <string name="rcpt_tasks_executors_fmt">Receiving: %1$s</string>
+    <string name="rcpt_finished_title">Receipt finished</string>
+    <string name="rcpt_accepted_fmt">Received %1$s of %2$s</string>
+    <string name="rcpt_all_done">Everything received — press Finish</string>
+    <string name="rcpt_put_aside">Put this item aside</string>
+    <string name="rcpt_sort_todo">not received first</string>
+    <string name="rcpt_sum_blocked">Cannot finish: not everything was received and the settings do not allow that.</string>
+    <string name="rcpt_back">Back to receiving</string>
+    <string name="rcpt_over">More than in the document — not counted</string>
+    <string name="rcpt_over_left_fmt">Only %1$s left to receive, this code holds %2$s</string>
+    <string name="rcpt_over_allowed">Accepted, but more than in the document</string>
+    <string name="rcpt_edit_over_fmt">Only %1$s in the document</string>
 </resources>

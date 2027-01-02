@@ -77,7 +77,9 @@ class InventoryActivity : BaseActivity() {
     private var currentItem: Long? = null
     /** Инвентаризация или отгрузка: экран один, отличаются правила ([policy]) и слова. */
     private val kind by lazy { intent.getStringExtra(EXTRA_KIND) ?: Repository.KIND_INVENTORY }
-    private val ship get() = kind == Repository.KIND_SHIPMENT
+    /** Отгрузка и приёмка: один ТСД на документ, план виден, есть понятие «всё собрано / принято». */
+    private val doc get() = kind != Repository.KIND_INVENTORY
+    private val texts by lazy { OpTexts.of(kind) }
     private var sort = Sort.PLAN
     /** seq последнего события, чей результат уже выведен на экран (для DrawProbe). */
     private var renderedSeq = 0L
@@ -101,8 +103,8 @@ class InventoryActivity : BaseActivity() {
         header = Header(this)
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
-        header.title.setText(if (ship) R.string.op_shipment else R.string.op_inventory)
-        if (ship) sort = Sort.TODO // что ещё взять — сверху
+        header.title.setText(texts.title)
+        if (doc) sort = Sort.TODO // что ещё взять или принять — сверху
         renderMenu()
         feedback = Feedback(this)
         last = LastCard(findViewById(R.id.root))
@@ -146,7 +148,7 @@ class InventoryActivity : BaseActivity() {
 
     private fun renderSub() {
         val t = task ?: return
-        header.sub.text = "${t.number} · ${if (ship) t.counterparty.orEmpty() else t.warehouse}".removeSuffix(" · ") + if (askQty) " · " + getString(R.string.qty_mode_on) else ""
+        header.sub.text = "${t.number} · ${if (doc) t.counterparty.orEmpty() else t.warehouse}".removeSuffix(" · ") + if (askQty) " · " + getString(R.string.qty_mode_on) else ""
     }
 
     /** Режим количества — выбор кладовщика; «Ручная правка количества: запрещена» в панели его не даёт включить. */
@@ -191,8 +193,7 @@ class InventoryActivity : BaseActivity() {
     private fun goneText(t: TaskEntity) = when {
         t.status == "cancelled" -> R.string.err_task_cancelled
         !t.taken -> R.string.task_gone
-        ship -> R.string.ship_finished_title
-        else -> R.string.task_finished_title
+        else -> texts.finished
     }
 
     /** Задание изменили в 1С или отменили, пока экран открыт или был закрыт. */
@@ -384,20 +385,20 @@ class InventoryActivity : BaseActivity() {
             is InvDecision.Count -> {
                 currentItem = d.item.id
                 val l = line ?: return
-                if (ship && l.over) last.show(LastCard.Style.WARN, getString(R.string.last_over_allowed), l.name, countedText(l))
-                else if (ship && counter?.lines?.all { it.fact >= it.plan } == true) last.show(LastCard.Style.OK, getString(R.string.ship_all_done), l.name, countedText(l))
+                if (doc && counter?.extra(l) == true) last.show(LastCard.Style.WARN, getString(texts.overAllowed), l.name, countedText(l))
+                else if (doc && d.inTask && counter?.lines?.all { it.fact >= it.plan } == true) last.show(LastCard.Style.OK, getString(texts.allDone), l.name, countedText(l))
                 else if (d.inTask) last.show(LastCard.Style.OK, getString(R.string.last_accepted_fmt, Qty.show(d.qty, l.unit)), l.name, countedText(l))
                 // «Товар не из задания: с предупреждением» — засчитан, но карточка жёлтая и звук предупреждения.
                 else last.show(LastCard.Style.WARN, getString(R.string.last_accepted_fmt, Qty.show(d.qty, l.unit)) + " · " + getString(R.string.last_foreign),
                     l.name, countedText(l) + " · " + getString(R.string.last_foreign_hint))
             }
             is InvDecision.Foreign -> {
-                last.show(LastCard.Style.WARN, getString(R.string.last_foreign_forbidden), d.item.name, getString(if (ship) R.string.ship_put_back else R.string.last_foreign_forbidden_hint))
+                last.show(LastCard.Style.WARN, getString(R.string.last_foreign_forbidden), d.item.name, getString(texts.foreignHint))
             }
             is InvDecision.Over -> {
                 currentItem = d.item.id
-                last.show(LastCard.Style.WARN, getString(R.string.last_over), d.item.name,
-                    if (d.left > 0) getString(R.string.last_over_left_fmt, Qty.show(d.left, d.item.unit), Qty.show(d.qty, d.item.unit)) else getString(R.string.ship_put_back))
+                last.show(LastCard.Style.WARN, getString(texts.over), d.item.name,
+                    if (d.left > 0) getString(texts.overLeft, Qty.show(d.left, d.item.unit), Qty.show(d.qty, d.item.unit)) else getString(texts.overHint))
             }
             is InvDecision.DuplicateMark -> {
                 Metrics.markDuplicates++
@@ -416,11 +417,11 @@ class InventoryActivity : BaseActivity() {
     }
 
     private fun countedText(l: InvLine): String =
-        if (adapter.showPlan) getString(if (ship) R.string.ship_picked_fmt else R.string.last_counted_fmt, Qty.text(l.fact), Qty.show(l.plan, l.unit))
+        if (adapter.showPlan) getString(texts.counted, Qty.text(l.fact), Qty.show(l.plan, l.unit))
         else getString(R.string.last_counted_noplan_fmt, Qty.show(l.fact, l.unit))
 
     private fun beep(d: InvDecision, line: InvLine?) = when (d) {
-        is InvDecision.Count -> if (d.inTask && !(ship && line?.over == true)) feedback.ok() else feedback.warn()
+        is InvDecision.Count -> if (d.inTask && !(doc && line != null && counter?.extra(line) == true)) feedback.ok() else feedback.warn()
         is InvDecision.DuplicateMark -> feedback.warn()
         else -> feedback.error()
     }
@@ -436,7 +437,7 @@ class InventoryActivity : BaseActivity() {
     }
 
     private fun renderSort() {
-        sortView.text = getString(R.string.list_item_fmt, getString(when (sort) { Sort.PLAN -> R.string.sort_plan; Sort.NAME -> R.string.sort_name; Sort.TODO -> if (ship) R.string.ship_sort_todo else R.string.sort_todo }))
+        sortView.text = getString(R.string.list_item_fmt, getString(when (sort) { Sort.PLAN -> R.string.sort_plan; Sort.NAME -> R.string.sort_name; Sort.TODO -> texts.sortTodo }))
     }
 
     private fun sorted(lines: Collection<InvLine>): List<InvLine> = when (sort) {
@@ -444,7 +445,7 @@ class InventoryActivity : BaseActivity() {
         Sort.NAME -> lines.sortedBy { it.name }
         Sort.TODO -> lines.sortedWith(compareBy<InvLine> {
             when {
-                ship && it.over -> 0 // лишнее: убрать
+                doc && counter?.extra(it) == true -> 0 // лишнее
                 it.fact >= it.plan && it.plan > 0 || it.foreign -> 2
                 else -> 1
             }
@@ -610,7 +611,7 @@ class InventoryActivity : BaseActivity() {
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val qty = QtyInput.parse(input.text.toString(), fraction)
                 if (qty == null) { input.error = getString(if (fraction) R.string.edit_qty_bad else R.string.qty_bad_whole); return@setOnClickListener }
-                if (counter?.overLimit(l.itemId, qty) == true) { input.error = getString(R.string.edit_over_fmt, Qty.show(l.plan, l.unit)); return@setOnClickListener }
+                if (counter?.overLimit(l.itemId, qty) == true) { input.error = getString(texts.editOver, Qty.show(l.plan, l.unit)); return@setOnClickListener }
                 d.dismiss()
                 applyEdit(l, qty)
             }
@@ -656,7 +657,7 @@ class InventoryActivity : BaseActivity() {
     private fun confirmFinish() {
         val c = counter ?: return
         if (task == null) return
-        if (ship) { refreshPolicy { obtainSummary() }; return } // сводка и есть вопрос
+        if (doc) { refreshPolicy { obtainSummary() }; return } // сводка и есть вопрос
         val blind = paired && !adapter.showPlan
         AlertDialog.Builder(this)
             .setTitle(R.string.finish_title)
@@ -701,7 +702,7 @@ class InventoryActivity : BaseActivity() {
             box.addView(TextView(this).apply { text = t; setTextColor(getColor(color)); textSize = size; setPadding(0, top, 0, 0) })
         text(getString(R.string.sum_counts_fmt, s.matched, s.total, s.shortage, s.surplus, s.foreign), size = 16f, top = 0)
         if (!s.fromService) text(getString(R.string.sum_local), R.color.amber)
-        if (s.blocked) text(getString(if (s.overBlocked) R.string.err_over_finish else if (ship) R.string.ship_sum_blocked else R.string.sum_blocked), R.color.amber, 16f)
+        if (s.blocked) text(getString(if (s.overBlocked) R.string.err_over_finish else texts.sumBlocked), R.color.amber, 16f)
         if (s.lines.isEmpty()) text(getString(R.string.sum_none), R.color.green)
         val order = s.lines.sortedBy { it.kind.ordinal }
         for (l in order.take(SUMMARY_SHOWN)) {
@@ -724,7 +725,7 @@ class InventoryActivity : BaseActivity() {
         } else null
         val scroll = android.widget.ScrollView(this).apply { addView(box) }
         val b = AlertDialog.Builder(this).setTitle(R.string.sum_title).setView(scroll).setCancelable(false)
-            .setNegativeButton(if (ship) R.string.ship_back else R.string.btn_back_to_count, null)
+            .setNegativeButton(texts.back, null)
         if (!s.blocked) b.setPositiveButton(R.string.btn_confirm_finish) { _, _ -> doFinish(s.confirmedLineIds, comment?.text?.toString()?.trim()?.ifEmpty { null }) }
         b.show()
     }

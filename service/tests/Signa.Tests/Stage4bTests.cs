@@ -103,8 +103,8 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             Assert.Contains("не сохранено", bad);
             Assert.Contains("не сохранено", await (await SaveOp("senior", "allow", "warn")).Content.ReadAsStringAsync()); // роли больше нет
             Assert.Equal("\"forbid\"", await f.ScalarAsync<string>("select value::text from setting where key = 'manual_qty' and scope = 'op:inventory'"));
-            Assert.False(await OpSettings.SaveAsync(f.Ds, "receipt", "shortage", "allow", default));
-            Assert.Equal(0L, await f.ScalarAsync<long>("select count(*) from setting where scope = 'op:receipt'"));
+            Assert.False(await OpSettings.SaveAsync(f.Ds, "collect", "shortage", "allow", default));
+            Assert.Equal(0L, await f.ScalarAsync<long>("select count(*) from setting where scope = 'op:collect'"));
         }
         finally
         {

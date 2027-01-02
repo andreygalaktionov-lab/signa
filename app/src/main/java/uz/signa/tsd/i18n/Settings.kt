@@ -26,7 +26,7 @@ object Settings {
     fun setTextScaleIndex(ctx: Context, i: Int) = p(ctx).edit().putInt("text_scale", i).apply()
 
     /** 1 — инвентаризация, 2 — сбор штрихкодов, 3 — отгрузка. */
-    fun selectedOp(ctx: Context): Int = p(ctx).getInt("op", 1).coerceIn(1, 3)
+    fun selectedOp(ctx: Context): Int = p(ctx).getInt("op", 1).coerceIn(1, 4)
     fun setSelectedOp(ctx: Context, op: Int) = p(ctx).edit().putInt("op", op).apply()
 
     /** «Вводить количество после скана» — выбор кладовщика, отдельно для каждой операции; по умолчанию +1 за скан. */

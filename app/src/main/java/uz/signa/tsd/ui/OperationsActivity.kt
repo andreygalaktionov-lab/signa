@@ -21,7 +21,7 @@ import uz.signa.tsd.sync.NetState
 import uz.signa.tsd.sync.SyncWorker
 
 /**
- * Макет 2: операции. Цифры 1–3 открывают операцию, стрелки меняют выделение, Enter открывает выделенную.
+ * Макет 2: операции. Цифры 1–4 открывают операцию, стрелки меняют выделение, Enter открывает выделенную.
  * Скан на этом экране открывает выделенную операцию и сразу применяется там (скан не теряется).
  */
 class OperationsActivity : BaseActivity() {
@@ -42,12 +42,14 @@ class OperationsActivity : BaseActivity() {
             R.string.menu_text_size to { showTextSizeDialog() },
             R.string.menu_debug to { startActivity(Intent(this, DebugActivity::class.java)) },
         )
-        // Отгрузка — по заказам из 1С: без службы показывать нечего.
-        findViewById<View>(R.id.tile_shipment).visibility = if (paired) View.VISIBLE else View.GONE
-        tiles = listOfNotNull(findViewById(R.id.tile_inventory), findViewById(R.id.tile_collect), if (paired) findViewById<View>(R.id.tile_shipment) else null)
+        // Отгрузка и приёмка — по документам из 1С: без службы показывать нечего.
+        val fromService = listOf<View>(findViewById(R.id.tile_shipment), findViewById(R.id.tile_receipt))
+        fromService.forEach { it.visibility = if (paired) View.VISIBLE else View.GONE }
+        tiles = listOf<View>(findViewById(R.id.tile_inventory), findViewById(R.id.tile_collect)) + if (paired) fromService else emptyList()
         setupTile(tiles[0], 1, R.string.op_inventory, R.string.op_inventory_desc)
         setupTile(tiles[1], 2, R.string.op_collect, R.string.op_collect_desc)
         tiles.getOrNull(2)?.let { setupTile(it, 3, R.string.op_shipment, R.string.op_shipment_desc) }
+        tiles.getOrNull(3)?.let { setupTile(it, 4, R.string.op_receipt, R.string.op_receipt_desc) }
         renderSelection()
         sync = findViewById(R.id.sync_status)
         findViewById<View>(R.id.logout).setOnClickListener {
@@ -145,6 +147,7 @@ class OperationsActivity : BaseActivity() {
         val cls = if (op == 2) CollectActivity::class.java else if (paired) TaskListActivity::class.java else InventoryActivity::class.java
         val i = Intent(this, cls)
         if (op == 3) i.putExtra(InventoryActivity.EXTRA_KIND, uz.signa.tsd.data.Repository.KIND_SHIPMENT)
+        if (op == 4) i.putExtra(InventoryActivity.EXTRA_KIND, uz.signa.tsd.data.Repository.KIND_RECEIPT)
         if (scan != null) ScanExtrasIntent.put(i, scan)
         startActivity(i)
     }
@@ -156,6 +159,7 @@ class OperationsActivity : BaseActivity() {
             '1' -> open(1, null)
             '2' -> open(2, null)
             '3' -> open(3, null)
+            '4' -> open(4, null)
         }
     }
 

@@ -79,7 +79,7 @@ public static class TaskApi
                                from task_executor e join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
                                where e.task_id = t.id and e.released_at is null) x on true
             where t.status in ('new', 'in_progress', 'paused') and ($1::text is null or t.kind = $1)
-            order by case when t.kind = 'shipment' then t.doc_date end, t.doc_date desc nulls last, t.id desc
+            order by case when t.kind in {{OpSettings.OneDeviceSql}} then t.doc_date end, t.doc_date desc nulls last, t.id desc
             limit 500
             """, c);
         cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)kind ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text });
@@ -164,7 +164,7 @@ public static class TaskApi
             // Настройки операции (панель «Настройки»): «Недобор: запретить завершение» — отказ, пока есть недостача.
             // Подтверждённый на ТСД список сохраняется (task_line.confirmed_*), но не требуется: сводку и явное
             // подтверждение показывает ТСД; при нескольких исполнителях факт мог измениться после сводки.
-            if (kind == "shipment") await ThrowIfTakenAsync(c, tx, id, dev.Id, ct); // заказ уже у другого ТСД
+            if (OpSettings.OneDevice(kind)) await ThrowIfTakenAsync(c, tx, id, dev.Id, ct); // заказ уже у другого ТСД
             var settings = await OpSettings.LoadAsync(c, tx, kind, ct);
             var (disc, _) = await Discrepancies.LoadAsync(c, tx, id, ct);
             if (Discrepancies.Blocked(settings, disc) is { } blocked)

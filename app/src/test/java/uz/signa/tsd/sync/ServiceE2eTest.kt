@@ -332,4 +332,38 @@ class ServiceE2eTest {
         sender.flush()
         assertEquals("finished", out.done[full.uuid])
     }
+
+    /** Приёмка (ADR-0014): документ на 10 шт, короб × 12 и товар не из документа принимаются, приёмка завершается. */
+    @Test
+    fun receiptFromOneC() {
+        val qrText = System.getenv("SIGNA_E2E_QR_RCPT")
+        val number = System.getenv("SIGNA_E2E_RECEIPT")
+        assumeTrue("SIGNA_E2E_QR_RCPT / SIGNA_E2E_RECEIPT are not set — skipped", !qrText.isNullOrBlank() && !number.isNullOrBlank())
+        val qr = PairingQr.parse(qrText!!)!!
+        val reqSeq = AtomicLong(0)
+        val api = ApiClient(qr.hosts, qr.fingerprint, null, SoftwareKey.generate(), { reqSeq.incrementAndGet() })
+        api.pair(qr.code, "JVM E2E rcpt", "test", "0.9.0")
+        val sync = MemSync()
+        SyncEngine(api, sync).run("base")
+        val user = sync.users.values.first { !it.deleted }.uuid
+        val tasks = TaskService(api)
+        val entry = tasks.list("receipt").single { it.number == number }
+        assertEquals("E2E Поставщик", entry.counterparty)
+        val full = tasks.take(entry.uuid, user)
+        assertTrue(full.showPlan)
+        val out = MemOutbox()
+        val sender = OutboxSender(api, out)
+        listOf(full.barcodes.single { it.pkg != null }.value, System.getenv("SIGNA_E2E_EXTRA")!!).forEachIndexed { i, raw ->
+            out.events += OutEvent(UUID.randomUUID().toString(), 9_500_000L + i, "scan", full.uuid, user, raw, "ean13", null, System.currentTimeMillis())
+        }
+        sender.flush()
+        assertEquals(0, out.rejected.size)
+        val s = tasks.discrepancies(full.uuid, OpPolicy.defaults("receipt"), user)
+        assertEquals(1, s.surplus)
+        assertEquals(1, s.foreign)
+        assertFalse(s.blocked)
+        out.finishes += PendingFinish(full.uuid, UUID.randomUUID().toString(), user, s.confirmedLineIds)
+        sender.flush()
+        assertEquals("finished", out.done[full.uuid])
+    }
 }

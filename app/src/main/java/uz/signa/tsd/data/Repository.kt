@@ -404,7 +404,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
 
     /** Заголовок задания из sync: новое — в список; известное — номер, статус (строки и их версия — только из take). */
     private fun applyTaskHeader(t: STask) {
-        if (t.kind != KIND_INVENTORY && t.kind != KIND_SHIPMENT) return
+        if (t.kind != KIND_INVENTORY && t.kind != KIND_SHIPMENT && t.kind != KIND_RECEIPT) return
         val wh = t.warehouse?.let { dao.meta(META_WAREHOUSE + it) }.orEmpty()
         val old = dao.taskByUuid(t.uuid)
         if (old == null) {
@@ -473,6 +473,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
         const val KIND_INVENTORY = "inventory"
         const val KIND_COLLECT = "collect"
         const val KIND_SHIPMENT = "shipment"
+        const val KIND_RECEIPT = "receipt"
         private val OPEN = setOf("new", "in_progress", "paused")
 
         /** Задание ещё можно выполнять на этом ТСД. */

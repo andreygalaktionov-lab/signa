@@ -1274,7 +1274,7 @@
     <comment>TODO uz-review</comment>
   </data>
   <data name="set.level.simple" xml:space="preserve">
-    <value>Oddiy: amallar standart tartibda ishlaydi. Yuklab joʻnatishda buyurtmadan ortiq olib boʻlmaydi, kam boʻlsa — tasdiqlagandan keyin mumkin.</value>
+    <value>Oddiy: amallar standart tartibda ishlaydi. Yuklab joʻnatishda buyurtmadan ortiq olib boʻlmaydi, kam boʻlsa — tasdiqlagandan keyin mumkin. Qabul qilishda ortiqcha va hujjatda yoʻq tovar ogohlantirish bilan qabul qilinadi.</value>
     <comment>TODO uz-review</comment>
   </data>
   <data name="set.level.expert" xml:space="preserve">
@@ -1343,6 +1343,22 @@
   </data>
   <data name="tasks.release.hint" xml:space="preserve">
     <value>TSD buzilgan yoki yoʻqolgan boʻlsa kerak: topshiriqni boshqasi ola oladi. Shundan keyin bu TSD yuborib ulgurmagan skanerlar hisoblanmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.title.receipt" xml:space="preserve">
+    <value>Qabul qilish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.over.receipt" xml:space="preserve">
+    <value>Ortiqcha (hujjatdagidan koʻp)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage.hint.receipt" xml:space="preserve">
+    <value>«Ruxsat berish» — TSD nima kelmaganini koʻrsatadi, omborchi tasdiqlaydi. «Taqiqlash» — toʻliq boʻlmagan qabulni yakunlab boʻlmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.comment.hint.receipt" xml:space="preserve">
+    <value>Kam, koʻp yoki boshqa tovar kelgan boʻlsa, omborchi sababini yozishi mumkin. U topshiriqda koʻrinadi va 1C ga yuboriladi.</value>
     <comment>TODO uz-review</comment>
   </data>
 </root>

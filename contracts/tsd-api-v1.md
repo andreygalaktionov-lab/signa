@@ -100,7 +100,7 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 | `shortage` | `allow` / `forbid` | `allow` | `forbid` — `finish` при недостаче отклоняется (`shortage_forbidden`) |
 | `foreign` | `forbid` / `warn` | `warn` | `forbid` — скан или правка товара не из задания отклоняются (`foreign_forbidden`); `warn` — принимаются, новая строка |
 
-  Отгрузка (`op:shipment`, ADR-0013): `over` = `forbid` (по умолчанию) / `warn` — больше плана; `comment` = `off` (по умолчанию) / `on` — предлагать комментарий при завершении; `shortage` = `allow`; `foreign` = `forbid`.
+  Отгрузка (`op:shipment`, ADR-0013): `over` = `forbid` (по умолчанию) / `warn` — больше плана; `comment` = `off` (по умолчанию) / `on` — предлагать комментарий при завершении; `shortage` = `allow`; `foreign` = `forbid`. Приёмка (`op:receipt`, ADR-0014): те же ключи, `over` = `warn`, `foreign` = `warn`.
 
   Незнакомое значение — по умолчанию. Те же значения — в `task.settings` полного задания (`manual_qty`, `shortage`, `foreign`); `task.settings` в `take` — снимок, ТСД берёт настройки из sync.
 - Пользователи (панель «Пользователи»): `role` — `picker` (кладовщик), `admin`; `senior` может встретиться в старых базах, права — как у `picker` (ADR-0009); `pin_hash` — PBKDF2-HMAC-SHA256 `pbkdf2$<итераций>$<соль base64>$<хеш base64>` (PIN 4–6 цифр, ТСД проверяет без сети); `badge_hash` — SHA-256 hex кода бейджа (без пробелов по краям). Отключённый в панели пользователь приходит с `deleted: true`.
@@ -133,9 +133,10 @@ QR подключения: `signa://pair?v=1&h=<host:port>[,<host:port>…]&c=<�
 - `plan` в строке есть, только если `settings.show_plan = true` (у инвентаризации по умолчанию — слепой пересчёт). Строка с `package: null` — в базовых единицах.
 - `lines[].added: true` — строка добавлена сканом («товар не из задания»: нет плана и строки документа); у строк документа поля нет.
 
-Отгрузка (`kind: "shipment"`, с 0.8.0):
+Отгрузка (`kind: "shipment"`, с 0.8.0) и приёмка (`kind: "receipt"`, с 0.9.0):
 - Один исполнитель. Пока задание у другого ТСД, `take`, сканы и `finish` отклоняются с `task_taken` (`args.device`, `args.by`).
 - При `over = forbid` скан, правка или отмена, после которых факт строки стал бы больше плана, — `over_forbidden`; уменьшить лишнее можно. `finish` при лишнем — тоже `over_forbidden` (409, `err.over_finish`), задание остаётся открытым.
+- `over = forbid` не действует на строки не из документа: их разрешает `foreign`. При `foreign = warn` они завершать не мешают.
 - `finish` принимает необязательный `comment` (до 500 знаков).
 - Строка, убранная из документа, по которой уже есть факт, приходит с `removed: true`; в сводке она `foreign`.
 - Версия задания в `sync` больше той, что на ТСД, — перечитать `GET /tasks/{uuid}`.

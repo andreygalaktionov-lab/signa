@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <Company>Viant</Company>
     <Product>Signa</Product>
     <SatelliteResourceLanguages>ru;en;uz</SatelliteResourceLanguages>

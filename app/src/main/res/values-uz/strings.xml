@@ -270,6 +270,23 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="task_changed">Topshiriq 1C da oʻzgartirildi</string> <!-- TODO uz-review -->
     <string name="task_changed_hint">Qatorlar yangilandi, skanerlanganlar saqlandi</string> <!-- TODO uz-review -->
     <string name="task_gone">Topshiriq endi bu TSDga biriktirilmagan</string> <!-- TODO uz-review -->
-    <string name="err_over_forbidden">Buyurtmadan ortiq — hisoblanmadi</string> <!-- TODO uz-review -->
-    <string name="err_over_finish">Yakunlab boʻlmaydi: buyurtmadan ortiq yigʻilgan. Ortiqchasini olib tashlang: qatorni bosib, miqdorni kiriting yoki nollang.</string> <!-- TODO uz-review -->
+    <string name="err_over_forbidden">Topshiriqdagidan ortiq — hisoblanmadi</string> <!-- TODO uz-review -->
+    <string name="err_over_finish">Yakunlab boʻlmaydi: miqdor topshiriqdagidan ortiq. Ortiqchasini olib tashlang: qatorni bosib, miqdorni kiriting yoki nollang.</string> <!-- TODO uz-review -->
+    <string name="op_receipt">Qabul qilish</string> <!-- TODO uz-review -->
+    <string name="op_receipt_desc">1C hujjatlari boʻyicha yetkazib beruvchidan tovar</string> <!-- TODO uz-review -->
+    <string name="rcpt_tasks_title">Qabul hujjatlari</string> <!-- TODO uz-review -->
+    <string name="rcpt_tasks_empty">Qabul hujjati yoʻq. Ular 1C dan keladi.</string> <!-- TODO uz-review -->
+    <string name="rcpt_tasks_line_fmt">Qatorlar: %1$d · qabul qilingan: %2$s</string> <!-- TODO uz-review -->
+    <string name="rcpt_tasks_executors_fmt">Qabul qilmoqda: %1$s</string> <!-- TODO uz-review -->
+    <string name="rcpt_finished_title">Qabul yakunlandi</string> <!-- TODO uz-review -->
+    <string name="rcpt_accepted_fmt">Qabul qilindi: %1$s / %2$s</string> <!-- TODO uz-review -->
+    <string name="rcpt_all_done">Hammasi qabul qilindi — «Yakunlash» ni bosing</string> <!-- TODO uz-review -->
+    <string name="rcpt_put_aside">Bu tovarni alohida qoʻying</string> <!-- TODO uz-review -->
+    <string name="rcpt_sort_todo">avval qabul qilinmaganlar</string> <!-- TODO uz-review -->
+    <string name="rcpt_sum_blocked">Yakunlab boʻlmaydi: hammasi qabul qilinmagan, sozlama buni taqiqlaydi.</string> <!-- TODO uz-review -->
+    <string name="rcpt_back">Qabulga qaytish</string> <!-- TODO uz-review -->
+    <string name="rcpt_over">Hujjatdagidan ortiq — hisoblanmadi</string> <!-- TODO uz-review -->
+    <string name="rcpt_over_left_fmt">Yana %1$s qabul qilish kerak, bu kodda esa %2$s</string> <!-- TODO uz-review -->
+    <string name="rcpt_over_allowed">Qabul qilindi, lekin hujjatdagidan ortiq</string> <!-- TODO uz-review -->
+    <string name="rcpt_edit_over_fmt">Hujjatda faqat %1$s</string> <!-- TODO uz-review -->
 </resources>

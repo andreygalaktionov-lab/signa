@@ -58,7 +58,7 @@ public static class Discrepancies
     public static string? Blocked(OpSettings s, List<DiscrepancyOut> lines) =>
         s.Shortage == "forbid" && lines.Any(l => l.Kind == "shortage") ? ShortageBlocked
         // План мог уменьшиться в 1С уже после отбора: лишнее сначала убирают.
-        : s.Over == "forbid" && lines.Any(l => l.Kind is "surplus" or "foreign") ? OverBlocked : null;
+        : s.Over == "forbid" && lines.Any(l => l.Kind == "surplus" || l.Kind == "foreign" && s.Foreign == "forbid") ? OverBlocked : null;
 
     public const string ShortageBlocked = "err.shortage_forbidden";
     public const string OverBlocked = "err.over_finish";

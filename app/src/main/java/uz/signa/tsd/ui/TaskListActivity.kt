@@ -18,7 +18,7 @@ import uz.signa.tsd.sync.NetLoop
 import java.math.BigDecimal
 
 /**
- * Инвентаризации или заказы на отгрузку со службы (GET /tasks?kind=): номер, склад или клиент, статус, кто взял, прогресс. Выбор — take
+ * Инвентаризации, заказы на отгрузку или документы приёмки со службы (GET /tasks?kind=): номер, склад или клиент, статус, кто взял, прогресс. Выбор — take
  * (строки, товары и штрихкоды задания ложатся на ТСД), затем экран пересчёта; дальше счёт идёт без сети. Нет связи —
  * задания, известные ТСД (из sync и взятые раньше); открыть без сети можно только уже взятое.
  */
@@ -30,7 +30,9 @@ class TaskListActivity : BaseActivity() {
     private var pendingScan: ScanCode? = null
 
     private val kind by lazy { intent.getStringExtra(InventoryActivity.EXTRA_KIND) ?: Repository.KIND_INVENTORY }
-    private val ship get() = kind == Repository.KIND_SHIPMENT
+    /** Отгрузка и приёмка: в списке клиент или поставщик, ближайшая дата сверху. */
+    private val doc get() = kind != Repository.KIND_INVENTORY
+    private val texts by lazy { OpTexts.of(kind) }
 
     private data class Row(val uuid: String, val title: String, val sub: String)
 
@@ -41,7 +43,7 @@ class TaskListActivity : BaseActivity() {
         val header = Header(this)
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
-        header.title.setText(if (ship) R.string.ship_tasks_title else R.string.tasks_title)
+        header.title.setText(texts.tasksTitle)
         header.sub.text = session?.name.orEmpty()
         list = findViewById(R.id.list)
         message = findViewById(R.id.message)
@@ -67,12 +69,12 @@ class TaskListActivity : BaseActivity() {
             if (isDestroyed) return@call
             r.onSuccess { tasks ->
                 render(tasks.map { Row(it.uuid, title(it.number, it.date), subOf(it)) })
-                showMessage(if (tasks.isEmpty()) getString(if (ship) R.string.ship_tasks_empty else R.string.tasks_empty) else null)
+                showMessage(if (tasks.isEmpty()) getString(texts.tasksEmpty) else null)
             }
             r.onFailure { e ->
                 repo.run({ repo.openTasks(kind) }) { lr ->
-                    val local = lr.getOrDefault(emptyList()).let { l -> if (ship) l.sortedBy { it.date ?: "9999" } else l }
-                    render(local.map { Row(it.uuid, title(it.number, it.date), listOf(if (ship) it.counterparty.orEmpty() else it.warehouse, statusText(it.status)).filter { s -> s.isNotEmpty() }.joinToString(" · ")) })
+                    val local = lr.getOrDefault(emptyList()).let { l -> if (doc) l.sortedBy { it.date ?: "9999" } else l }
+                    render(local.map { Row(it.uuid, title(it.number, it.date), listOf(if (doc) it.counterparty.orEmpty() else it.warehouse, statusText(it.status)).filter { s -> s.isNotEmpty() }.joinToString(" · ")) })
                     showMessage(if (e is OfflineException) getString(R.string.tasks_offline) else MessageText.of(this, e))
                 }
             }
@@ -83,11 +85,11 @@ class TaskListActivity : BaseActivity() {
 
     private fun subOf(t: TaskListEntry): String {
         val parts = ArrayList<String>()
-        (if (ship) t.counterparty else t.warehouse)?.let { parts += it }
+        (if (doc) t.counterparty else t.warehouse)?.let { parts += it }
         parts += statusText(t.status)
-        parts += getString(if (ship) R.string.ship_tasks_line_fmt else R.string.tasks_line_fmt, t.lines, num(t.fact) + (t.plan?.let { " / " + num(it) } ?: ""))
+        parts += getString(texts.tasksLine, t.lines, num(t.fact) + (t.plan?.let { " / " + num(it) } ?: ""))
         var s = parts.joinToString(" · ")
-        if (t.executors.isNotEmpty()) s += "\n" + getString(if (ship) R.string.ship_tasks_executors_fmt else R.string.tasks_executors_fmt, t.executors.joinToString(", "))
+        if (t.executors.isNotEmpty()) s += "\n" + getString(texts.executors, t.executors.joinToString(", "))
         return s
     }
 

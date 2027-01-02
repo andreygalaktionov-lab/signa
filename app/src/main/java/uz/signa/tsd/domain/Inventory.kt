@@ -72,7 +72,13 @@ class InventoryCounter(
     }
 
     /** Новое количество строки больше плана при запрещённом переборе (уменьшить лишнее можно). */
-    fun overLimit(itemId: Long, qty: Long): Boolean = byItem[itemId]?.let { !overAllowed && qty > it.plan && qty > it.fact } ?: false
+    fun overLimit(itemId: Long, qty: Long): Boolean = byItem[itemId]?.let { limited(it) && qty > it.plan && qty > it.fact } ?: false
+
+    /** Строку держит предел плана. Товар не из документа разрешает другая настройка: у него плана нет. */
+    private fun limited(l: InvLine) = !overAllowed && !(l.foreign && foreignAllowed)
+
+    /** Лишнее, о котором надо предупредить: больше плана, а не просто разрешённый товар не из документа. */
+    fun extra(l: InvLine): Boolean = l.over && !(l.foreign && foreignAllowed)
 
     val lines: Collection<InvLine> get() = byItem.values
     fun line(itemId: Long): InvLine? = byItem[itemId]
@@ -105,7 +111,7 @@ class InventoryCounter(
         // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
         val n = if (key != null) Qty.ONE else units
         val qty = if (key != null) Qty.ONE else Qty.times(catalog.factor(check.value!!, item.id), n)
-        if (!overAllowed) byItem[item.id]?.let { l ->
+        byItem[item.id]?.takeIf(::limited)?.let { l ->
             val left = l.plan - l.fact - (reserved[item.id] ?: 0)
             if (qty > left) return InvDecision.Over(uuid, check, item, qty, left.coerceAtLeast(0))
         }

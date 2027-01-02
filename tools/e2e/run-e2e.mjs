@@ -71,13 +71,18 @@ try {
   const sent = await onec('tasks', { tasks: [{ ref: 'd-ship', kind: 'shipment', number: 'E2E-SHIP', date: '2027-01-02', counterparty: 'E2E Клиент', lines: [{ item: 'i-ship', plan: '24' }] }] });
   need(sent.tasks[0].result === 'created', 'заказ 1С: ' + JSON.stringify(sent));
 
+  const rcpt = await onec('tasks', { tasks: [{ ref: 'd-rcpt', kind: 'receipt', number: 'E2E-RCPT', date: '2027-01-02', counterparty: 'E2E Поставщик', lines: [{ item: 'i-ship', plan: '10' }] }] });
+  need(rcpt.tasks[0].result === 'created', 'приёмка 1С: ' + JSON.stringify(rcpt));
+  const extra = await onec('catalog', { items: [{ ref: 'i-extra', code: 'S2', name: 'Чай', unit: 'шт', barcodes: [{ value: ean(52) }] }] });
+  need(extra.errors.length === 0, 'товар 1С: ' + JSON.stringify(extra.errors));
+
   const qr = async () => {
     const html = await (await http('/devices/pair', new URLSearchParams())).text();
     const m = html.match(/signa:\/\/pair\?[^"<\s]+/);
     need(m, 'в панели нет QR');
     return m[0].replaceAll('&amp;', '&');
   };
-  const env = { ...process.env, SIGNA_E2E_QR: await qr(), SIGNA_E2E_QR_4B: await qr(), SIGNA_E2E_QR_SHIP: await qr(), SIGNA_E2E_SHIPMENT: 'E2E-SHIP', SIGNA_E2E_PANEL: base, SIGNA_E2E_PANEL_COOKIE: cookie, SIGNA_E2E_PIN: PIN };
+  const env = { ...process.env, SIGNA_E2E_QR: await qr(), SIGNA_E2E_QR_4B: await qr(), SIGNA_E2E_QR_SHIP: await qr(), SIGNA_E2E_SHIPMENT: 'E2E-SHIP', SIGNA_E2E_QR_RCPT: await qr(), SIGNA_E2E_RECEIPT: 'E2E-RCPT', SIGNA_E2E_EXTRA: ean(52), SIGNA_E2E_PANEL: base, SIGNA_E2E_PANEL_COOKIE: cookie, SIGNA_E2E_PIN: PIN };
   const app = join(root, 'app');
   const r = spawnSync(join(process.env.JAVA_HOME, 'bin', 'java.exe'), ['-cp', join(app, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', '--no-daemon', 'testDebugUnitTest', '--rerun', '--tests', '*ServiceE2eTest*'], { cwd: app, env, encoding: 'utf8', maxBuffer: 1 << 26 });
   const out = join(app, 'build', 'test-results', 'testDebugUnitTest');
@@ -87,6 +92,10 @@ try {
   if (r.status === 0) {
     const res = (await onec('results')).results.find(x => x.task === 'd-ship');
     need(res?.comment === 'Нет на полке' && +res.lines[0].fact === 13 && +res.lines[0].plan === 24, 'результат отгрузки в 1С: ' + JSON.stringify(res));
+    const got = (await onec('results')).results.find(x => x.task === 'd-rcpt');
+    const fact = Object.fromEntries((got?.lines ?? []).map(l => [l.item, `${+l.fact}/${l.plan == null ? '-' : +l.plan}`]));
+    need(got?.kind === 'receipt' && fact['i-ship'] === '12/10' && fact['i-extra'] === '1/-', 'результат приёмки в 1С: ' + JSON.stringify(got));
+    console.log('E2E: приёмка вернулась в «1С»: принято 12 из 10 и 1 не из документа');
     console.log('E2E: отгрузка вернулась в «1С»: собрано 13 из 24, комментарий на месте');
   }
   // Пропуск здесь — провал: всё нужное скрипт подготовил сам.

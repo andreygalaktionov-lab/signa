@@ -47,7 +47,7 @@ public static class OneCApi
     private const int MaxText = 500;
     private const decimal MaxQty = 1_000_000_000_000m;
     /// <summary>Только то, что умеет приложение: принятое, но невидимое на ТСД задание хуже отказа.</summary>
-    private static readonly string[] Kinds = ["inventory", "shipment"];
+    private static readonly string[] Kinds = ["inventory", "shipment", "receipt"];
     private static readonly string[] Finished = ["finished", "sending", "done", "error"];
 
     // ------------------------------------------------------------------ Ключ
@@ -281,7 +281,7 @@ public static class OneCApi
         {
             if (string.IsNullOrWhiteSpace(l?.Item)) return Bad("item_not_found", "");
             if (!items.Add(l.Item)) return Bad("duplicate_line", Cut(l.Item, MaxRef));
-            if (l.Plan == null && t.Kind == "shipment") return Bad("bad_plan", Cut(l.Item, MaxRef)); // без плана нечего отбирать
+            if (l.Plan == null && OpSettings.OneDevice(t.Kind)) return Bad("bad_plan", Cut(l.Item, MaxRef)); // не с чем сравнивать
             if (l.Plan is { } p && (p < 0 || p >= MaxQty || decimal.Round(p, 3) != p)) return Bad("bad_plan", Cut(l.Item, MaxRef));
         }
         return null;
@@ -322,7 +322,7 @@ public static class OneCApi
 
         var isNew = id == 0;
         var changed = 0;
-        // Отгрузка: один исполнитель, план виден всегда (ADR-0013).
+        // Отгрузка и приёмка: один исполнитель, план виден всегда (ADR-0013, ADR-0014).
         var inventory = t.Kind == "inventory";
         NpgsqlParameter[] head =
         [

@@ -34,7 +34,7 @@ data class OpPolicy(
         const val OFF = "off"
         const val ON = "on"
 
-        /** По умолчанию — как в службе (OpSettings.Defaults). Отгрузка: лишнее и чужое не берём (ADR-0013). */
+        /** По умолчанию — как в службе (OpSettings.Defaults). Отгрузка: лишнее и чужое не берём (ADR-0013); приёмка — с предупреждением (ADR-0014). */
         fun defaults(kind: String): OpPolicy = if (kind == "shipment") OpPolicy(foreign = FORBID, over = FORBID) else OpPolicy()
 
         /** Ключ meta для настройки операции (Repository хранит настройки sync как meta «setting:<scope>/<key>»). */
@@ -118,7 +118,7 @@ data class DiscSummary(
             policy.shortage == OpPolicy.FORBID && lines.any { it.kind == DiscKind.SHORTAGE }
 
         fun overBlocked(lines: List<DiscLine>, policy: OpPolicy): Boolean =
-            !policy.overAllowed && !shortageBlocked(lines, policy) && lines.any { it.kind != DiscKind.SHORTAGE }
+            !policy.overAllowed && !shortageBlocked(lines, policy) && lines.any { it.kind == DiscKind.SURPLUS || it.kind == DiscKind.FOREIGN && !policy.foreignAllowed }
     }
 }
 

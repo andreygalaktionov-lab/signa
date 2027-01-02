@@ -1018,7 +1018,7 @@
     <value>Operation settings</value>
   </data>
   <data name="set.level.simple" xml:space="preserve">
-    <value>Simple: operations follow the standard rules. When shipping, you cannot pick more than ordered; picking less needs confirmation.</value>
+    <value>Simple: operations follow the standard rules. When shipping, you cannot pick more than ordered; picking less needs confirmation. When receiving, extra goods and items not in the document are accepted with a warning.</value>
   </data>
   <data name="set.level.expert" xml:space="preserve">
     <value>Expert: you can change the rules of each operation. Going back to simple resets them all to standard.</value>
@@ -1070,5 +1070,17 @@
   </data>
   <data name="tasks.release.hint" xml:space="preserve">
     <value>Use this if the device is broken or lost: another one can take the task. Scans it has not sent yet will then not be counted.</value>
+  </data>
+  <data name="set.op.title.receipt" xml:space="preserve">
+    <value>Receiving</value>
+  </data>
+  <data name="set.op.over.receipt" xml:space="preserve">
+    <value>Over-delivery (more than in the document)</value>
+  </data>
+  <data name="set.op.shortage.hint.receipt" xml:space="preserve">
+    <value>“Allow” — the device shows what did not arrive and the worker confirms. “Block” — an incomplete receipt cannot be finished.</value>
+  </data>
+  <data name="set.op.comment.hint.receipt" xml:space="preserve">
+    <value>If less, more or the wrong goods arrived, the worker can write the reason. It is shown in the task and sent to 1C.</value>
   </data>
 </root>
