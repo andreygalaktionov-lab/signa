@@ -124,6 +124,14 @@ public static class ExchangePages
             return Results.Redirect($"/tasks/{id}?saved=1", permanent: false, preserveMethod: false);
         });
 
+        g.MapPost("/tasks/{id:long}/release", async (HttpContext http, long id, Database db) =>
+        {
+            if (!SameOrigin(http)) return Results.StatusCode(403);
+            if (db.DataSource is not { } ds) return Results.StatusCode(503);
+            await Signa.Service.Api.TaskApi.ReleaseAllAsync(ds, id, http.RequestAborted);
+            return Results.Redirect("/tasks/" + id, permanent: false, preserveMethod: false);
+        });
+
         g.MapGet("/tasks/{id:long}/result", async (HttpContext http, long id, Database db, SignaOptions o) =>
         {
             if (db.DataSource is not { } ds) return Results.StatusCode(503);
@@ -415,7 +423,10 @@ public static class ExchangePages
         await using var b = new NpgsqlBatch(c);
         var h = new NpgsqlBatchCommand($$"""
             select t.number, t.kind, t.doc_date, w.name, t.status, t.version, (t.settings->>'show_plan')::boolean, {{Signa.Service.Api.TaskApi.ShowPlanDefaultSql}},
-                   (select o.error_text from outbox o where o.task_id = t.id and o.state = 'error' limit 1)
+                   (select o.error_text from outbox o where o.task_id = t.id and o.state = 'error' limit 1),
+                   t.counterparty, t.finish_comment, t.multi_executor,
+                   (select string_agg(d.name || coalesce(' / ' || u.name, ''), ', ' order by e.id) from task_executor e
+                    join device d on d.id = e.device_id left join app_user u on u.id = e.user_id where e.task_id = t.id and e.released_at is null)
             from task t left join warehouse w on w.id = t.warehouse_id where t.id = $1
             """);
         h.Parameters.Add(new NpgsqlParameter { Value = id });
@@ -453,7 +464,13 @@ public static class ExchangePages
         sb.Append("<h2>").Append(E(r.GetString(0))).Append("</h2><p>").Append(E(ExchangeText.Get("kind." + kind, lang)));
         if (!r.IsDBNull(2)) sb.Append(" · ").Append(r.GetFieldValue<DateOnly>(2).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
         if (!r.IsDBNull(3)) sb.Append(" · ").Append(E(r.GetString(3)));
+        if (!r.IsDBNull(9)) sb.Append(" · ").Append(E(r.GetString(9)));
         sb.Append(" · ").Append(E(ExchangeText.Get("status." + r.GetString(4), lang))).Append("</p>");
+        if (!r.IsDBNull(10)) sb.Append("<p>").Append(E(PanelText.Format("tasks.comment", lang, r.GetString(10)))).Append("</p>");
+        if (!r.IsDBNull(12) && !r.GetBoolean(11) && kind != "collect")
+            sb.Append("<form method=\"post\" action=\"/tasks/").Append(id).Append("/release\" class=\"card\"><p>")
+              .Append(E(PanelText.Format("tasks.taken", lang, r.GetString(12)))).Append("</p><p class=\"small\">").Append(T("tasks.release.hint"))
+              .Append("</p><p><button type=\"submit\" class=\"btn ghost\">").Append(T("tasks.release")).Append("</button></p></form>");
         if (!r.IsDBNull(8)) sb.Append(Notice(PanelText.Format("onec.task.error", lang, r.GetString(8)), true));
         if (kind == "inventory")
         {

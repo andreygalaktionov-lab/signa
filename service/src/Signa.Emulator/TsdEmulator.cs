@@ -193,12 +193,13 @@ public sealed class TsdEmulator : IDisposable
 
     public Task<ApiReply> ReleaseAsync(Guid task, CancellationToken ct = default) => PostAsync($"/api/v1/tasks/{task}/release", new JsonObject(), ct);
 
-    public Task<ApiReply> FinishAsync(Guid task, Guid finishUuid, IEnumerable<long>? confirmed = null, CancellationToken ct = default, Guid? user = null) =>
+    public Task<ApiReply> FinishAsync(Guid task, Guid finishUuid, IEnumerable<long>? confirmed = null, CancellationToken ct = default, Guid? user = null, string? comment = null) =>
         PostAsync($"/api/v1/tasks/{task}/finish", new JsonObject
         {
             ["uuid"] = finishUuid.ToString(),
             ["user"] = user?.ToString(),
             ["confirmed_discrepancies"] = new JsonArray((confirmed ?? []).Select(x => (JsonNode)x).ToArray()),
+            ["comment"] = comment,
         }, ct);
 
     // ------------------------------------------------------------------ сканы

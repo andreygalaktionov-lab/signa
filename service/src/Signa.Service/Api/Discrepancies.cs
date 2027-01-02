@@ -56,16 +56,22 @@ public static class Discrepancies
 
     /// <summary>Причина, по которой завершение запрещено настройками (message_key для ТСД), или null.</summary>
     public static string? Blocked(OpSettings s, List<DiscrepancyOut> lines) =>
-        s.Shortage == "forbid" && lines.Any(l => l.Kind == "shortage") ? "err.shortage_forbidden" : null;
+        s.Shortage == "forbid" && lines.Any(l => l.Kind == "shortage") ? ShortageBlocked
+        // План мог уменьшиться в 1С уже после отбора: лишнее сначала убирают.
+        : s.Over == "forbid" && lines.Any(l => l.Kind is "surplus" or "foreign") ? OverBlocked : null;
+
+    public const string ShortageBlocked = "err.shortage_forbidden";
+    public const string OverBlocked = "err.over_finish";
 
     /// <summary>Расхождения по товарам и число товаров из документа (без добавленных сканом).</summary>
     public static async Task<(List<DiscrepancyOut> Lines, int Total)> LoadAsync(NpgsqlConnection c, NpgsqlTransaction? tx, long taskId, CancellationToken ct)
     {
         var rows = new List<Row>();
         await using (var q = new NpgsqlCommand("""
-            select l.id, l.item_id, l.plan, l.fact, l.ext_line_id is null and l.plan is null, coalesce(p.factor, 1)
+            select l.id, l.item_id, case when l.removed then null else l.plan end, l.fact,
+                   l.removed or (l.ext_line_id is null and l.plan is null), coalesce(p.factor, 1)
             from task_line l left join package p on p.id = l.package_id
-            where l.task_id = $1 and not l.removed
+            where l.task_id = $1 and (not l.removed or l.fact <> 0) -- убрали из документа, а уже отсканировано: «не из задания»
             order by l.line_no
             """, c, tx))
         {

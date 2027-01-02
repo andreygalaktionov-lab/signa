@@ -70,6 +70,7 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
         await emu.SyncAsync();
         var s = await f.SeedAsync();
 
+        await OpSettings.SetExpertAsync(f.Ds, true, default); // карточки операций — на экспертном уровне (ADR-0013)
         var page = await (await f.Panel.GetAsync(f.PanelUrl("/settings"))).Content.ReadAsStringAsync();
         Assert.Contains("Ручная правка количества", page);
         Assert.Contains("value=\"all\" selected", page);
@@ -102,8 +103,8 @@ public sealed class Stage4bTests(ApiFixture f) : IClassFixture<ApiFixture>
             Assert.Contains("не сохранено", bad);
             Assert.Contains("не сохранено", await (await SaveOp("senior", "allow", "warn")).Content.ReadAsStringAsync()); // роли больше нет
             Assert.Equal("\"forbid\"", await f.ScalarAsync<string>("select value::text from setting where key = 'manual_qty' and scope = 'op:inventory'"));
-            Assert.False(await OpSettings.SaveAsync(f.Ds, "shipment", "shortage", "allow", default));
-            Assert.Equal(0L, await f.ScalarAsync<long>("select count(*) from setting where scope = 'op:shipment'"));
+            Assert.False(await OpSettings.SaveAsync(f.Ds, "receipt", "shortage", "allow", default));
+            Assert.Equal(0L, await f.ScalarAsync<long>("select count(*) from setting where scope = 'op:receipt'"));
         }
         finally
         {

@@ -34,6 +34,8 @@ public sealed record ScanBatchOut(
 /// строка кода: та же пачка с GS и без, с ведущим GS — один ключ; raw хранится как пришёл.</item>
 /// <item>Штрихкод не из справочника — скан принят без товара и попадает в «Штрихкоды без товара».</item>
 /// <item>Факт строки = последняя действующая правка (set_qty/reset_line) + действующие сканы после неё, по порядку прихода.</item>
+/// <item>Отгрузка (ADR-0013): больше плана не принимается, если перебор запрещён (over_forbidden); если задание уже у
+/// другого ТСД — task_taken. Такие задания блокируются на время пачки, поэтому предел точный.</item>
 /// </list>
 /// </summary>
 public static class ScanIngest
@@ -50,7 +52,34 @@ public static class ScanIngest
         public bool HasLines => Kind != "collect";
     }
 
-    private sealed record LineInfo(long Id, long TaskId, long ItemId, long? PackageId, bool Removed);
+    private sealed record LineInfo(long Id, long TaskId, long ItemId, long? PackageId, bool Removed, decimal? Plan, decimal Fact);
+
+    /// <summary>Факт строки по ходу пачки: правка задаёт его заново, сканы после неё прибавляют (то же правило, что в пересчёте).</summary>
+    private sealed class Running
+    {
+        private readonly List<(Guid Uuid, bool Edit, decimal Qty)> _events = [];
+        public decimal Fact { get; private set; }
+
+        public void Add(Guid uuid, bool edit, decimal qty)
+        {
+            _events.Add((uuid, edit, qty));
+            Fact = edit ? qty : Fact + qty;
+        }
+
+        /// <summary>Каким станет факт без этого события.</summary>
+        public decimal Without(Guid uuid)
+        {
+            decimal f = 0;
+            foreach (var e in _events) if (e.Uuid != uuid) f = e.Edit ? e.Qty : f + e.Qty;
+            return f;
+        }
+
+        public void Remove(Guid uuid)
+        {
+            Fact = Without(uuid);
+            _events.RemoveAll(e => e.Uuid == uuid);
+        }
+    }
 
     private sealed record Target(Guid Uuid, long DeviceId, long? TaskId, long? LineId, string Kind, bool Undone, bool Rejected,
         decimal Qty, string Raw, string? CodeType, long? ItemId, long? PackageId);
@@ -211,12 +240,19 @@ public static class ScanIngest
         var lines = new Dictionary<long, LineInfo>();
         var held = new Dictionary<(long, string), string>();
         var targets = new Dictionary<Guid, Target>();
+        var takenBy = new Dictionary<long, (string Device, string By)>();
+        var running = new Dictionary<long, Running>();
         Dictionary<string, OpSettings> ops;
         OpSettings Op(TaskInfo t) => ops.TryGetValue(t.Kind, out var o) ? o : OpSettings.Defaults(t.Kind);
 
         // 3. Справочная информация к пачке — одним обращением к базе (NpgsqlBatch), каждый запрос по индексу.
         await using (var b = new NpgsqlBatch(c, tx))
         {
+            // Отгрузка: пачки одного задания — по одной, иначе два ТСД вместе превысили бы план.
+            b.BatchCommands.Add(Cmd("""
+                select id from task where kind = 'shipment' and (uuid = any($1) or id in (select task_id from scan_event where uuid = any($2)))
+                order by id for no key update
+                """, taskUuids, undoUuids));
             b.BatchCommands.Add(Cmd("select id, uuid, kind, status, version from task where uuid = any($1) for key share", taskUuids));
             b.BatchCommands.Add(Cmd("select id, uuid, role from app_user where uuid = any($1) and active and not deleted", userUuids));
             b.BatchCommands.Add(Cmd("""
@@ -226,20 +262,23 @@ public static class ScanIngest
                 order by b.item_id
                 """, values));
             b.BatchCommands.Add(Cmd("""
-                select l.id, l.task_id, l.item_id, l.package_id, l.removed from task_line l where l.id = any($1)
+                select l.id, l.task_id, l.item_id, l.package_id, l.removed, l.plan, l.fact from task_line l where l.id = any($1)
                 union
-                select l.id, l.task_id, l.item_id, l.package_id, l.removed
+                select l.id, l.task_id, l.item_id, l.package_id, l.removed, l.plan, l.fact
+                from scan_event e join task_line l on l.id = e.line_id where e.uuid = any($6)
+                union
+                select l.id, l.task_id, l.item_id, l.package_id, l.removed, l.plan, l.fact
                 from unnest($2::uuid[], $3::text[]) u(tu, v)
                 join task t on t.uuid = u.tu
                 join barcode b on b.value = u.v and not b.deleted
                 join task_line l on l.task_id = t.id and l.item_id = b.item_id and l.variant_id is null
                 union
-                select l.id, l.task_id, l.item_id, l.package_id, l.removed
+                select l.id, l.task_id, l.item_id, l.package_id, l.removed, l.plan, l.fact
                 from unnest($4::uuid[], $5::bigint[]) u(tu, i)
                 join task t on t.uuid = u.tu
                 join task_line l on l.task_id = t.id and l.item_id = u.i and l.variant_id is null
                 """, lineIds, scanPairs.Select(p => p.Task).ToArray(), scanPairs.Select(p => p.Item2).ToArray(),
-                editPairs.Select(p => p.Task).ToArray(), editPairs.Select(p => p.Item).ToArray()));
+                editPairs.Select(p => p.Task).ToArray(), editPairs.Select(p => p.Item).ToArray(), undoUuids));
             b.BatchCommands.Add(Cmd("""
                 select e.task_id, e.marking_key, d.name
                 from unnest($1::uuid[], $2::text[]) u(tu, m)
@@ -254,7 +293,20 @@ public static class ScanIngest
                 where e.uuid = any($1)
                 """, undoUuids));
             b.BatchCommands.Add(new NpgsqlBatchCommand("select key, scope, value::text from setting where scope like 'op:%'"));
+            b.BatchCommands.Add(CmdP("""
+                select e.task_id, d.name, coalesce(u.name, '') from task t join task_executor e on e.task_id = t.id and e.released_at is null
+                join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
+                where t.uuid = any($1) and t.kind = 'shipment' and e.device_id <> $2
+                """, [new NpgsqlParameter { Value = taskUuids }, P(deviceId)]));
+            // Отмена правки возвращает прежний факт: чтобы его узнать, нужны действующие события строки.
+            b.BatchCommands.Add(Cmd("""
+                select e.line_id, e.uuid, e.kind <> 'scan', e.qty from scan_event e join task t on t.id = e.task_id
+                where t.kind = 'shipment' and e.line_id in (select line_id from scan_event where uuid = any($1))
+                  and e.kind <> 'undo' and not e.undone and e.reject is null
+                order by e.id
+                """, undoUuids));
             await using var r = await b.ExecuteReaderAsync(ct);
+            await r.NextResultAsync(ct); // после блокировки заданий отгрузки
             while (await r.ReadAsync(ct))
             {
                 var t = new TaskInfo(r.GetInt64(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetInt32(4));
@@ -270,7 +322,8 @@ public static class ScanIngest
                 owners.Add((r.GetInt64(1), N64(r, 2), r.GetDecimal(3)));
             }
             await r.NextResultAsync(ct);
-            while (await r.ReadAsync(ct)) lines[r.GetInt64(0)] = new LineInfo(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), N64(r, 3), r.GetBoolean(4));
+            while (await r.ReadAsync(ct)) lines[r.GetInt64(0)] = new LineInfo(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), N64(r, 3), r.GetBoolean(4),
+                r.IsDBNull(5) ? null : r.GetDecimal(5), r.GetDecimal(6));
             await r.NextResultAsync(ct);
             while (await r.ReadAsync(ct)) held[(r.GetInt64(0), r.GetString(1))] = r.GetString(2);
             await r.NextResultAsync(ct);
@@ -289,7 +342,27 @@ public static class ScanIngest
             var opRows = new List<(string, string, string)>();
             while (await r.ReadAsync(ct)) opRows.Add((r.GetString(0), r.GetString(1), r.GetString(2)));
             ops = OpSettings.FromRows(opRows);
+            await r.NextResultAsync(ct);
+            while (await r.ReadAsync(ct)) takenBy[r.GetInt64(0)] = (r.GetString(1), r.GetString(2));
+            await r.NextResultAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                if (!running.TryGetValue(r.GetInt64(0), out var run)) running[r.GetInt64(0)] = run = new Running();
+                run.Add(r.GetGuid(1), r.GetBoolean(2), r.GetDecimal(3));
+            }
         }
+
+        Running Run(LineInfo l)
+        {
+            if (running.TryGetValue(l.Id, out var x)) return x;
+            running[l.Id] = x = new Running();
+            x.Add(Guid.Empty, true, l.Fact);
+            return x;
+        }
+
+        // Перебор запрещён: событие не должно поднять факт строки выше плана (уменьшить уже лишнее — можно).
+        bool Over(TaskInfo t, LineInfo l, decimal next) =>
+            t.Kind == "shipment" && Op(t).Over == "forbid" && next > Run(l).Fact && next > (l.Removed ? 0 : l.Plan ?? 0);
 
         // Строки задания по (задание, товар, упаковка) без удалённых из документа.
         var byKey = lines.Values.Where(l => !l.Removed).GroupBy(l => (l.TaskId, l.ItemId, l.PackageId)).ToDictionary(g => g.Key, g => g.First());
@@ -309,6 +382,11 @@ public static class ScanIngest
             {
                 if (!tasks.TryGetValue(tu, out task)) { row.Reject = Rej(e, "not_found", "err.not_found", ("what", "task")); continue; }
                 row.TaskId = task.Id;
+                if (!task.IsClosed && takenBy.TryGetValue(task.Id, out var other))
+                {
+                    row.Reject = Rej(e, "task_taken", "err.task_taken", ("device", other.Device), ("by", other.By));
+                    continue;
+                }
             }
 
             switch (e.Kind)
@@ -358,6 +436,16 @@ public static class ScanIngest
                                     break;
                                 }
                                 else row.NeedLine = (task.Id, bc.Item);
+                            }
+                            if (row.LineId is { } sl && task.Kind == "shipment")
+                            {
+                                if (Over(task, lines[sl], Run(lines[sl]).Fact + row.Qty))
+                                {
+                                    if (row.MarkingKey != null) batchMarks.Remove((task.Id, row.MarkingKey));
+                                    row.Reject = Rej(e, "over_forbidden", "err.over_forbidden");
+                                    break;
+                                }
+                                Run(lines[sl]).Add(e.Uuid, false, row.Qty);
                             }
                         }
                     }
@@ -414,6 +502,8 @@ public static class ScanIngest
                     }
                     if (line != null)
                     {
+                        if (Over(task, line, row.Qty)) { row.Reject = Rej(e, "over_forbidden", "err.over_forbidden"); break; }
+                        if (task.Kind == "shipment") Run(line).Add(e.Uuid, true, row.Qty);
                         row.LineId = line.Id;
                         row.ItemId = line.ItemId;
                         row.PackageId = line.PackageId;
@@ -437,6 +527,11 @@ public static class ScanIngest
                         break;
                     }
                     if (t.TaskId is { } ttid && tasksById.TryGetValue(ttid, out var tt) && tt.IsClosed) { row.Reject = Closed_(e, tt); break; }
+                    if (t.LineId is { } ul && lines.TryGetValue(ul, out var undoLine) && tasksById.TryGetValue(undoLine.TaskId, out var ut) && ut.Kind == "shipment")
+                    {
+                        if (Over(ut, undoLine, Run(undoLine).Without(target))) { row.Reject = Rej(e, "over_forbidden", "err.over_forbidden"); break; }
+                        Run(undoLine).Remove(target);
+                    }
                     row.TaskId = t.TaskId;
                     row.LineId = t.LineId;
                     row.ItemId = t.ItemId;

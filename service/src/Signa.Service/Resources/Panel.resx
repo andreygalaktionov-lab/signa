@@ -1014,4 +1014,61 @@
   <data name="ext.local" xml:space="preserve">
     <value>Это адрес локальной сети, из интернета он не виден. Нужен внешний адрес от провайдера.</value>
   </data>
+  <data name="set.level.title" xml:space="preserve">
+    <value>Настройки операций</value>
+  </data>
+  <data name="set.level.simple" xml:space="preserve">
+    <value>Простые: операции работают стандартно. При отгрузке больше заказа взять нельзя, меньше — можно после подтверждения.</value>
+  </data>
+  <data name="set.level.expert" xml:space="preserve">
+    <value>Экспертные: можно менять правила каждой операции. При возврате к простым все они станут стандартными.</value>
+  </data>
+  <data name="set.level.to_expert" xml:space="preserve">
+    <value>Открыть экспертные настройки</value>
+  </data>
+  <data name="set.level.to_simple" xml:space="preserve">
+    <value>Вернуть простые настройки</value>
+  </data>
+  <data name="set.op.title.shipment" xml:space="preserve">
+    <value>Отгрузка</value>
+  </data>
+  <data name="set.op.over" xml:space="preserve">
+    <value>Перебор (больше, чем в заказе)</value>
+  </data>
+  <data name="set.op.over.forbid" xml:space="preserve">
+    <value>Запретить</value>
+  </data>
+  <data name="set.op.over.warn" xml:space="preserve">
+    <value>С предупреждением</value>
+  </data>
+  <data name="set.op.over.hint" xml:space="preserve">
+    <value>«Запретить» — лишний скан не считается. Короб, который не помещается в остаток, не считается целиком.</value>
+  </data>
+  <data name="set.op.shortage.hint.shipment" xml:space="preserve">
+    <value>«Разрешить» — ТСД показывает, чего не хватает, кладовщик подтверждает. «Запретить» — неполный заказ не завершить.</value>
+  </data>
+  <data name="set.op.comment" xml:space="preserve">
+    <value>Комментарий при завершении</value>
+  </data>
+  <data name="set.op.comment.off" xml:space="preserve">
+    <value>Не спрашивать</value>
+  </data>
+  <data name="set.op.comment.on" xml:space="preserve">
+    <value>Предлагать ввести</value>
+  </data>
+  <data name="set.op.comment.hint" xml:space="preserve">
+    <value>Если заказ собран не полностью или с лишним, кладовщик может написать причину. Она видна в задании и уходит в 1С.</value>
+  </data>
+  <data name="tasks.comment" xml:space="preserve">
+    <value>Комментарий: {0}</value>
+  </data>
+  <data name="tasks.taken" xml:space="preserve">
+    <value>Сейчас у: {0}</value>
+  </data>
+  <data name="tasks.release" xml:space="preserve">
+    <value>Снять с ТСД</value>
+  </data>
+  <data name="tasks.release.hint" xml:space="preserve">
+    <value>Нужно, если ТСД сломан или потерян: задание сможет взять другой. Сканы, которые этот ТСД не успел отправить, после этого не засчитаются.</value>
+  </data>
 </root>

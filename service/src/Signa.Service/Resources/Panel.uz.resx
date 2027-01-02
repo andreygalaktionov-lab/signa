@@ -1269,4 +1269,80 @@
     <value>Bu mahalliy tarmoq manzili, u internetdan koʻrinmaydi. Provayder bergan tashqi manzil kerak.</value>
     <comment>TODO uz-review</comment>
   </data>
+  <data name="set.level.title" xml:space="preserve">
+    <value>Amallar sozlamalari</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.level.simple" xml:space="preserve">
+    <value>Oddiy: amallar standart tartibda ishlaydi. Yuklab joʻnatishda buyurtmadan ortiq olib boʻlmaydi, kam boʻlsa — tasdiqlagandan keyin mumkin.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.level.expert" xml:space="preserve">
+    <value>Ekspert: har bir amal qoidalarini oʻzgartirish mumkin. Oddiyga qaytilsa, hammasi standart holatga oʻtadi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.level.to_expert" xml:space="preserve">
+    <value>Ekspert sozlamalarini ochish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.level.to_simple" xml:space="preserve">
+    <value>Oddiy sozlamalarga qaytish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.title.shipment" xml:space="preserve">
+    <value>Yuklab joʻnatish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.over" xml:space="preserve">
+    <value>Ortiqcha (buyurtmadan koʻp)</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.over.forbid" xml:space="preserve">
+    <value>Taqiqlash</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.over.warn" xml:space="preserve">
+    <value>Ogohlantirish bilan</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.over.hint" xml:space="preserve">
+    <value>«Taqiqlash» — ortiqcha skaner hisoblanmaydi. Qoldiqqa sigʻmaydigan quti butunlay hisoblanmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.shortage.hint.shipment" xml:space="preserve">
+    <value>«Ruxsat berish» — TSD nima yetishmasligini koʻrsatadi, omborchi tasdiqlaydi. «Taqiqlash» — toʻliq boʻlmagan buyurtmani yakunlab boʻlmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.comment" xml:space="preserve">
+    <value>Yakunlashda izoh</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.comment.off" xml:space="preserve">
+    <value>Soʻralmasin</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.comment.on" xml:space="preserve">
+    <value>Kiritish taklif qilinsin</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="set.op.comment.hint" xml:space="preserve">
+    <value>Buyurtma toʻliq yigʻilmagan yoki ortiqcha boʻlsa, omborchi sababini yozishi mumkin. U topshiriqda koʻrinadi va 1C ga yuboriladi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.comment" xml:space="preserve">
+    <value>Izoh: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.taken" xml:space="preserve">
+    <value>Hozir kimda: {0}</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.release" xml:space="preserve">
+    <value>TSDdan olib qoʻyish</value>
+    <comment>TODO uz-review</comment>
+  </data>
+  <data name="tasks.release.hint" xml:space="preserve">
+    <value>TSD buzilgan yoki yoʻqolgan boʻlsa kerak: topshiriqni boshqasi ola oladi. Shundan keyin bu TSD yuborib ulgurmagan skanerlar hisoblanmaydi.</value>
+    <comment>TODO uz-review</comment>
+  </data>
 </root>

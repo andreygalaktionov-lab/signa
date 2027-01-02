@@ -76,10 +76,24 @@ public static class DevicesPages
             {
                 var lang = PanelEndpoints.ResolveLanguage(http, o);
                 var ok = true;
-                foreach (var key in new[] { OpSettings.ManualQtyKey, OpSettings.ShortageKey, OpSettings.ForeignKey })
+                var keys = OpSettings.Keys(kind);
+                if (keys.Length == 0) ok = false;
+                foreach (var key in keys)
                     ok &= await OpSettings.SaveAsync(ds, kind, key, form[key].ToString(), http.RequestAborted);
                 var notice = ok ? $"<p class=\"note good\">{E(PanelText.Get("set.tz.saved", lang))}</p>" : ExchangePages.Notice(PanelText.Get("set.op.bad", lang), true);
                 return await RenderSettingsAsync(ds, lang, notice, http.RequestAborted, o.ApiPort);
+            });
+        });
+
+        g.MapPost("/settings/level", async (HttpContext http, Database db, SignaOptions o) =>
+        {
+            if (!ExchangePages.SameOrigin(http)) return Results.StatusCode(403);
+            var form = await http.Request.ReadFormAsync(http.RequestAborted);
+            var expert = form["level"] == "expert";
+            return await ExchangePages.PageAsync(http, o, "settings", db, async ds =>
+            {
+                await OpSettings.SetExpertAsync(ds, expert, http.RequestAborted);
+                return await RenderSettingsAsync(ds, PanelEndpoints.ResolveLanguage(http, o), null, http.RequestAborted, o.ApiPort);
             });
         });
 
@@ -259,7 +273,7 @@ public static class DevicesPages
         var showPlan = await ShowPlanDefaultAsync(ds, ct);
         Dictionary<string, OpSettings> ops;
         await using (var c = await ds.OpenConnectionAsync(ct)) ops = await OpSettings.LoadAllAsync(c, null, ct);
-        return RenderSettings(lang, notice, showPlan, ops) + ExternalCard(lang, typed ?? await ExternalAddress.LoadAsync(ds, ct), apiPort)
+        return RenderSettings(lang, notice, showPlan, ops, await OpSettings.ExpertAsync(ds, ops, ct)) + ExternalCard(lang, typed ?? await ExternalAddress.LoadAsync(ds, ct), apiPort)
             + await OneCPages.SettingsCardAsync(ds, lang, ct);
     }
 
@@ -276,7 +290,7 @@ public static class DevicesPages
             """;
     }
 
-    private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops)
+    private static string RenderSettings(string lang, string? notice, bool showPlan, Dictionary<string, OpSettings> ops, bool expert)
     {
         string T(string k) => E(PanelText.Get(k, lang));
         var zone = PanelTime.Zone;
@@ -293,18 +307,20 @@ public static class DevicesPages
           .Append("</p><form method=\"post\" action=\"/settings/show_plan\"><label class=\"check\"><input type=\"checkbox\" name=\"show_plan\" value=\"1\"")
           .Append(showPlan ? " checked" : "").Append("> ").Append(T("set.plan.field")).Append("</label><p><button type=\"submit\">")
           .Append(T("set.tz.save")).Append("</button></p></form></section>");
-        // Настройки операции (лайт-версия — только инвентаризация; хранятся со scope op:<вид>, отгрузка и приёмка — позже).
-        foreach (var kind in OpSettings.Exposed)
+        // Уровень настроек (ADR-0013): простые — операции работают стандартно, экспертные — карточка на каждую операцию.
+        sb.Append("<section class=\"card\"><h2>").Append(T("set.level.title")).Append("</h2><p class=\"desc\">").Append(T(expert ? "set.level.expert" : "set.level.simple"))
+          .Append("</p><form method=\"post\" action=\"/settings/level\"><input type=\"hidden\" name=\"level\" value=\"").Append(expert ? "simple" : "expert")
+          .Append("\"><p><button type=\"submit\" class=\"btn ghost\">").Append(T(expert ? "set.level.to_simple" : "set.level.to_expert")).Append("</button></p></form></section>");
+        foreach (var kind in expert ? OpSettings.Exposed : [])
         {
             var op = ops[kind];
             string Select(string key, string current) =>
                 $"<label class=\"field\">{T($"set.op.{key}")}<select name=\"{key}\">" +
                 string.Concat(OpSettings.Values(key).Select(v => $"<option value=\"{v}\"{(v == current ? " selected" : "")}>{T($"set.op.{key}.{v}")}</option>")) +
-                $"</select></label><p class=\"small\">{T($"set.op.{key}.hint")}</p>";
+                $"</select></label><p class=\"small\">{T(key == OpSettings.ShortageKey && kind == "shipment" ? "set.op.shortage.hint.shipment" : $"set.op.{key}.hint")}</p>";
             sb.Append("<section class=\"card\"><h2>").Append(T($"set.op.title.{kind}")).Append("</h2><p class=\"desc\">").Append(T("set.op.hint"))
               .Append("</p><form method=\"post\" action=\"/settings/op\"><input type=\"hidden\" name=\"kind\" value=\"").Append(kind).Append("\">")
-              .Append(Select(OpSettings.ManualQtyKey, op.ManualQty)).Append(Select(OpSettings.ShortageKey, op.Shortage))
-              .Append(Select(OpSettings.ForeignKey, op.Foreign)).Append("<p><button type=\"submit\">").Append(T("set.tz.save"))
+              .Append(string.Concat(OpSettings.Keys(kind).Select(key => Select(key, op.Get(key))))).Append("<p><button type=\"submit\">").Append(T("set.tz.save"))
               .Append("</button></p></form></section>");
         }
         sb.Append(AuthPages.SettingsCard(lang));

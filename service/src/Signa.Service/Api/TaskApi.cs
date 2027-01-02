@@ -5,7 +5,7 @@ namespace Signa.Service.Api;
 
 public sealed record TakeRequest(Guid? User);
 
-public sealed record FinishRequest(Guid Uuid, Guid? User, List<long>? ConfirmedDiscrepancies);
+public sealed record FinishRequest(Guid Uuid, Guid? User, List<long>? ConfirmedDiscrepancies, string? Comment = null);
 
 public sealed record CollectionRequest(Guid Uuid, string? Number, Guid? User);
 
@@ -35,6 +35,7 @@ public sealed record FinishResponse(Guid Uuid, string Status, DateTimeOffset Fin
 public static class TaskApi
 {
     private static readonly string[] Closed = ["finished", "sending", "done", "error", "cancelled"];
+    private const int MaxComment = 500;
 
     /// <summary>Настройка панели «Показывать план на ТСД по умолчанию» (по умолчанию false — слепой пересчёт).</summary>
     public const string ShowPlanDefaultKey = "tsd.show_plan_default";
@@ -57,6 +58,8 @@ public static class TaskApi
             ["foreign"] = op.Foreign,
             ["manual_qty"] = op.ManualQty,
             ["shortage"] = op.Shortage,
+            ["over"] = op.Over,
+            ["comment"] = op.Comment,
             ["qty_input"] = "scan_plus_one",
         }),
     };
@@ -76,7 +79,7 @@ public static class TaskApi
                                from task_executor e join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
                                where e.task_id = t.id and e.released_at is null) x on true
             where t.status in ('new', 'in_progress', 'paused') and ($1::text is null or t.kind = $1)
-            order by t.doc_date desc nulls last, t.id desc
+            order by case when t.kind = 'shipment' then t.doc_date end, t.doc_date desc nulls last, t.id desc
             limit 500
             """, c);
         cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)kind ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text });
@@ -98,19 +101,7 @@ public static class TaskApi
         {
             var (id, status, multi) = await LockAsync(c, tx, uuid, ct);
             if (Closed.Contains(status)) throw ClosedError(status);
-            if (!multi)
-            {
-                await using var q = new NpgsqlCommand("""
-                    select d.name, u.name from task_executor e join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
-                    where e.task_id = $1 and e.released_at is null and e.device_id <> $2 limit 1
-                    """, c, tx);
-                q.Parameters.Add(new NpgsqlParameter { Value = id });
-                q.Parameters.Add(new NpgsqlParameter { Value = dev.Id });
-                await using var r = await q.ExecuteReaderAsync(ct);
-                if (await r.ReadAsync(ct))
-                    throw new ApiException(409, "task_taken", "err.task_taken",
-                        new Dictionary<string, string> { ["device"] = r.GetString(0), ["by"] = Str(r, 1) ?? "" });
-            }
+            if (!multi) await ThrowIfTakenAsync(c, tx, id, dev.Id, ct);
             await using var take = new NpgsqlCommand("""
                 insert into task_executor (task_id, user_id, device_id)
                 values ($1, (select id from app_user where uuid = $3 and active and not deleted), $2)
@@ -173,14 +164,18 @@ public static class TaskApi
             // Настройки операции (панель «Настройки»): «Недобор: запретить завершение» — отказ, пока есть недостача.
             // Подтверждённый на ТСД список сохраняется (task_line.confirmed_*), но не требуется: сводку и явное
             // подтверждение показывает ТСД; при нескольких исполнителях факт мог измениться после сводки.
+            if (kind == "shipment") await ThrowIfTakenAsync(c, tx, id, dev.Id, ct); // заказ уже у другого ТСД
             var settings = await OpSettings.LoadAsync(c, tx, kind, ct);
             var (disc, _) = await Discrepancies.LoadAsync(c, tx, id, ct);
             if (Discrepancies.Blocked(settings, disc) is { } blocked)
-                throw new ApiException(409, "shortage_forbidden", blocked,
-                    new Dictionary<string, string> { ["lines"] = disc.Count(d => d.Kind == "shortage").ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            {
+                var shortage = blocked == Discrepancies.ShortageBlocked;
+                throw new ApiException(409, shortage ? "shortage_forbidden" : "over_forbidden", blocked,
+                    new Dictionary<string, string> { ["lines"] = disc.Count(d => d.Kind == "shortage" == shortage).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            }
             await using var f = new NpgsqlCommand("""
                 with t as (
-                    update task set status = 'finished', finished_at = now(), finish_uuid = $2, finished_device_id = $3 where id = $1
+                    update task set status = 'finished', finished_at = now(), finish_uuid = $2, finished_device_id = $3, finish_comment = $6 where id = $1
                     returning id, uuid, kind, number, source),
                 x as (update task_executor set released_at = now() where task_id = $1 and released_at is null),
                 l as (update task_line set confirmed_at = now(), confirmed_user_id = (select id from app_user where uuid = $4)
@@ -194,6 +189,12 @@ public static class TaskApi
             f.Parameters.Add(new NpgsqlParameter { Value = dev.Id });
             f.Parameters.Add(new NpgsqlParameter { Value = (object?)req.User ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid });
             f.Parameters.Add(new NpgsqlParameter { Value = (req.ConfirmedDiscrepancies ?? []).ToArray() });
+            var comment = req.Comment?.Trim();
+            f.Parameters.Add(new NpgsqlParameter
+            {
+                Value = string.IsNullOrEmpty(comment) ? DBNull.Value : comment.Length > MaxComment ? comment[..MaxComment] : comment,
+                NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text,
+            });
             await f.ExecuteNonQueryAsync(ct);
             await using var audit = new NpgsqlCommand("""
                 insert into audit_log (user_id, actor, action, details)
@@ -365,6 +366,42 @@ public static class TaskApi
         await using var r = await q.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) throw ApiException.NotFound("task");
         return (r.GetInt64(0), r.GetString(1), r.GetBoolean(2));
+    }
+
+    /// <summary>У задания один исполнитель, и это другой ТСД — task_taken.</summary>
+    private static async Task ThrowIfTakenAsync(NpgsqlConnection c, NpgsqlTransaction tx, long task, long device, CancellationToken ct)
+    {
+        await using var q = new NpgsqlCommand("""
+            select d.name, u.name from task_executor e join device d on d.id = e.device_id left join app_user u on u.id = e.user_id
+            where e.task_id = $1 and e.released_at is null and e.device_id <> $2 limit 1
+            """, c, tx);
+        q.Parameters.Add(new NpgsqlParameter { Value = task });
+        q.Parameters.Add(new NpgsqlParameter { Value = device });
+        await using var r = await q.ExecuteReaderAsync(ct);
+        if (await r.ReadAsync(ct))
+            throw new ApiException(409, "task_taken", "err.task_taken",
+                new Dictionary<string, string> { ["device"] = r.GetString(0), ["by"] = Str(r, 1) ?? "" });
+    }
+
+    /// <summary>Снять задание со всех ТСД из панели (ТСД сломан или потерян): его сможет взять другой.</summary>
+    public static async Task ReleaseAllAsync(NpgsqlDataSource ds, long id, CancellationToken ct)
+    {
+        await using var c = await ds.OpenConnectionAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        await using (var l = new NpgsqlCommand("select 1 from task where id = $1 for update", c, tx))
+        {
+            l.Parameters.Add(new NpgsqlParameter { Value = id });
+            await l.ExecuteScalarAsync(ct);
+        }
+        await using var cmd = new NpgsqlCommand("""
+            with x as (update task_executor set released_at = now() where task_id = $1 and released_at is null returning device_id),
+            t as (update task set status = 'paused' where id = $1 and status = 'in_progress' and exists (select 1 from x))
+            insert into audit_log (actor, action, details)
+            select 'panel', 'task.release', jsonb_build_object('task', $1::bigint, 'device', x.device_id) from x
+            """, c, tx);
+        cmd.Parameters.Add(new NpgsqlParameter { Value = id });
+        await cmd.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     private static async Task SetStatusAsync(NpgsqlConnection c, NpgsqlTransaction tx, long id, string status, CancellationToken ct)

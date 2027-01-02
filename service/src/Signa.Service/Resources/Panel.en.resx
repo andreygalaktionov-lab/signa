@@ -1014,4 +1014,61 @@
   <data name="ext.local" xml:space="preserve">
     <value>This is a local network address, it is not visible from the internet. Use the external address from your provider.</value>
   </data>
+  <data name="set.level.title" xml:space="preserve">
+    <value>Operation settings</value>
+  </data>
+  <data name="set.level.simple" xml:space="preserve">
+    <value>Simple: operations follow the standard rules. When shipping, you cannot pick more than ordered; picking less needs confirmation.</value>
+  </data>
+  <data name="set.level.expert" xml:space="preserve">
+    <value>Expert: you can change the rules of each operation. Going back to simple resets them all to standard.</value>
+  </data>
+  <data name="set.level.to_expert" xml:space="preserve">
+    <value>Open expert settings</value>
+  </data>
+  <data name="set.level.to_simple" xml:space="preserve">
+    <value>Back to simple settings</value>
+  </data>
+  <data name="set.op.title.shipment" xml:space="preserve">
+    <value>Shipping</value>
+  </data>
+  <data name="set.op.over" xml:space="preserve">
+    <value>Over-picking (more than ordered)</value>
+  </data>
+  <data name="set.op.over.forbid" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="set.op.over.warn" xml:space="preserve">
+    <value>Allow with a warning</value>
+  </data>
+  <data name="set.op.over.hint" xml:space="preserve">
+    <value>“Block” — an extra scan is not counted. A box that does not fit the remaining quantity is not counted at all.</value>
+  </data>
+  <data name="set.op.shortage.hint.shipment" xml:space="preserve">
+    <value>“Allow” — the device shows what is missing and the picker confirms. “Block” — an incomplete order cannot be finished.</value>
+  </data>
+  <data name="set.op.comment" xml:space="preserve">
+    <value>Comment on finishing</value>
+  </data>
+  <data name="set.op.comment.off" xml:space="preserve">
+    <value>Do not ask</value>
+  </data>
+  <data name="set.op.comment.on" xml:space="preserve">
+    <value>Offer to enter</value>
+  </data>
+  <data name="set.op.comment.hint" xml:space="preserve">
+    <value>If the order is short or over, the picker can write the reason. It is shown in the task and sent to 1C.</value>
+  </data>
+  <data name="tasks.comment" xml:space="preserve">
+    <value>Comment: {0}</value>
+  </data>
+  <data name="tasks.taken" xml:space="preserve">
+    <value>Taken by: {0}</value>
+  </data>
+  <data name="tasks.release" xml:space="preserve">
+    <value>Release from device</value>
+  </data>
+  <data name="tasks.release.hint" xml:space="preserve">
+    <value>Use this if the device is broken or lost: another one can take the task. Scans it has not sent yet will then not be counted.</value>
+  </data>
 </root>

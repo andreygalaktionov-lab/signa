@@ -31,7 +31,7 @@ public sealed record OneCTaskReply(string? Ref, string Result, string? Status = 
 public sealed record OneCResultLine(string? Item, string? Code, string? Name, decimal? Plan, decimal Fact);
 public sealed record OneCUnknown(string Value, int Count);
 public sealed record OneCResult(Guid Uuid, string Task, string Kind, string Number, DateTimeOffset? FinishedAt, List<string> Users,
-    List<OneCResultLine> Lines, List<OneCUnknown> Unknown);
+    List<OneCResultLine> Lines, List<OneCUnknown> Unknown, string? Comment = null);
 public sealed record OneCDocument(string? Ref, string? Name);
 public sealed record OneCAck(bool? Ok, List<OneCDocument>? Documents, string? Error);
 
@@ -47,7 +47,7 @@ public static class OneCApi
     private const int MaxText = 500;
     private const decimal MaxQty = 1_000_000_000_000m;
     /// <summary>Только то, что умеет приложение: принятое, но невидимое на ТСД задание хуже отказа.</summary>
-    private static readonly string[] Kinds = ["inventory"];
+    private static readonly string[] Kinds = ["inventory", "shipment"];
     private static readonly string[] Finished = ["finished", "sending", "done", "error"];
 
     // ------------------------------------------------------------------ Ключ
@@ -281,6 +281,7 @@ public static class OneCApi
         {
             if (string.IsNullOrWhiteSpace(l?.Item)) return Bad("item_not_found", "");
             if (!items.Add(l.Item)) return Bad("duplicate_line", Cut(l.Item, MaxRef));
+            if (l.Plan == null && t.Kind == "shipment") return Bad("bad_plan", Cut(l.Item, MaxRef)); // без плана нечего отбирать
             if (l.Plan is { } p && (p < 0 || p >= MaxQty || decimal.Round(p, 3) != p)) return Bad("bad_plan", Cut(l.Item, MaxRef));
         }
         return null;
@@ -321,11 +322,13 @@ public static class OneCApi
 
         var isNew = id == 0;
         var changed = 0;
+        // Отгрузка: один исполнитель, план виден всегда (ADR-0013).
+        var inventory = t.Kind == "inventory";
         NpgsqlParameter[] head =
         [
             T(t.Kind), T(Cut(t.Number, 100)), new() { Value = (object?)t.Date ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Date },
             new() { Value = (object?)warehouse ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Bigint }, T(Cut(t.Counterparty, MaxText)),
-            new() { Value = t.Multi ?? t.Kind == "inventory" }, new() { Value = (object?)t.ShowPlan ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Boolean },
+            new() { Value = inventory && (t.Multi ?? true) }, new() { Value = inventory && t.ShowPlan is { } show ? show : DBNull.Value, NpgsqlDbType = NpgsqlDbType.Boolean },
         ];
         if (isNew)
         {
@@ -398,7 +401,7 @@ public static class OneCApi
     {
         var heads = new List<(long Task, OneCResult Result)>();
         await using (var q = new NpgsqlCommand($"""
-            select t.id, o.uuid, t.ext_id, t.kind, t.number, t.finished_at from outbox o join task t on t.id = o.task_id
+            select t.id, o.uuid, t.ext_id, t.kind, t.number, t.finished_at, t.finish_comment from outbox o join task t on t.id = o.task_id
             where o.target = '1c' and {where}
             """, c))
         {
@@ -406,7 +409,7 @@ public static class OneCApi
             await using var r = await q.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 heads.Add((r.GetInt64(0), new OneCResult(r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
-                    r.IsDBNull(5) ? null : new DateTimeOffset(r.GetDateTime(5), TimeSpan.Zero), [], [], [])));
+                    r.IsDBNull(5) ? null : new DateTimeOffset(r.GetDateTime(5), TimeSpan.Zero), [], [], [], r.IsDBNull(6) ? null : r.GetString(6))));
         }
         if (heads.Count == 0) return [];
         var byTask = heads.ToDictionary(h => h.Task, h => h.Result);
