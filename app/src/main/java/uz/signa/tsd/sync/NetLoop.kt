@@ -50,6 +50,7 @@ object NetLoop {
     private val lock = ReentrantLock()
     private val listeners = LinkedHashSet<(NetState) -> Unit>()
     private val rejectListeners = LinkedHashSet<() -> Unit>()
+    private val taskListeners = LinkedHashSet<() -> Unit>()
     private val backoff = Backoff()
 
     @Volatile private var client: Pair<ConnInfo, ApiClient>? = null
@@ -102,6 +103,15 @@ object NetLoop {
     /** Служба отклонила события: экран перечитывает факт и показывает причины (Repository.unseenRejections). */
     fun addRejectListener(l: () -> Unit) {
         rejectListeners += l
+    }
+
+    /** Со службы пришли изменения (base): открытый экран задания проверяет свою версию и статус. */
+    fun addTaskListener(l: () -> Unit) {
+        taskListeners += l
+    }
+
+    fun removeTaskListener(l: () -> Unit) {
+        taskListeners -= l
     }
 
     fun removeRejectListener(l: () -> Unit) {
@@ -174,7 +184,9 @@ object NetLoop {
                 main.post { rejectListeners.toList().forEach { it() } }
             }
             if (now - lastSync >= SYNC_EVERY_MS) {
-                SyncEngine(c, repo).run("base")
+                val changed = SyncEngine(c, repo).run("base") > 0
+                refreshTaken(c)
+                if (changed) main.post { taskListeners.toList().forEach { it() } }
                 repo.setting(EXTERNAL_ADDRESS)?.let { Conn.setExternal(app, it.trim('"')) }
                 SyncEngine(c, repo).run("catalog")
                 lastSync = now
@@ -194,6 +206,17 @@ object NetLoop {
             if (e is OfflineException && ticking != null) findService()
         } finally {
             lock.unlock()
+        }
+    }
+
+    /** Взятое задание изменили в 1С или панели: перечитать строки. Отсканированное остаётся (Repository.applyTake). */
+    private fun refreshTaken(c: ApiClient) {
+        for (t in repo.staleTasks()) {
+            try {
+                TaskService(c).get(t.uuid, t.version)?.let { full -> repo.onDb { repo.applyTake(full) } }
+            } catch (e: ApiError) {
+                if (e.retryable || e.needsPairing) throw e
+            }
         }
     }
 

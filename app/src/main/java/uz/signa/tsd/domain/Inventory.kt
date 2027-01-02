@@ -38,6 +38,8 @@ sealed interface InvDecision {
     data class Rejected(override val uuid: String, override val check: CodeCheck) : InvDecision
     /** Товара нет в задании, а настройка «Товар не из задания» — запретить: скан не считается. */
     data class Foreign(override val uuid: String, override val check: CodeCheck, val item: CatalogItem) : InvDecision
+    /** Стало бы больше плана, а «Перебор» запрещён: не считается целиком (и короб, который не помещается в остаток). */
+    data class Over(override val uuid: String, override val check: CodeCheck, val item: CatalogItem, val qty: Long, val left: Long) : InvDecision
 }
 
 /**
@@ -56,11 +58,21 @@ class InventoryCounter(
     undo: List<Undoable> = emptyList(),
     unknown: Collection<String> = emptyList(),
     var foreignAllowed: Boolean = true,
+    var overAllowed: Boolean = true,
 ) {
     private val byItem = LinkedHashMap<Long, InvLine>().apply { for (l in lines) put(l.itemId, l) }
     private val marks = HashSet(countedMarks)
     private val undoStack = ArrayDeque(undo)
     private val unknownValues = LinkedHashSet(unknown)
+    /** Решено «засчитать», но ещё не записано: быстрые сканы и пачка камеры вместе не должны превысить план. */
+    private val reserved = HashMap<Long, Long>()
+
+    private fun release(d: InvDecision.Count) {
+        reserved[d.item.id] = (reserved[d.item.id] ?: 0) - d.qty
+    }
+
+    /** Новое количество строки больше плана при запрещённом переборе (уменьшить лишнее можно). */
+    fun overLimit(itemId: Long, qty: Long): Boolean = byItem[itemId]?.let { !overAllowed && qty > it.plan && qty > it.fact } ?: false
 
     val lines: Collection<InvLine> get() = byItem.values
     fun line(itemId: Long): InvLine? = byItem[itemId]
@@ -88,11 +100,17 @@ class InventoryCounter(
         var key: String? = null
         if (check.kind == CodeKind.Marking) {
             key = CodeInput.markKey(check)
-            if (key != null && !marks.add(key)) return InvDecision.DuplicateMark(uuid, check, item)
+            if (key != null && key in marks) return InvDecision.DuplicateMark(uuid, check, item)
         }
         // Упаковка (короб × 12) прибавляет к строке товара штуки; код маркировки — всегда 1.
         val n = if (key != null) Qty.ONE else units
         val qty = if (key != null) Qty.ONE else Qty.times(catalog.factor(check.value!!, item.id), n)
+        if (!overAllowed) byItem[item.id]?.let { l ->
+            val left = l.plan - l.fact - (reserved[item.id] ?: 0)
+            if (qty > left) return InvDecision.Over(uuid, check, item, qty, left.coerceAtLeast(0))
+        }
+        key?.let { marks.add(it) }
+        reserved[item.id] = (reserved[item.id] ?: 0) + qty
         return InvDecision.Count(uuid, check, item, qty, key, inTask, n)
     }
 
@@ -126,6 +144,10 @@ class InventoryCounter(
                 uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id,
                 reason = REASON_FOREIGN, syncable = false, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
             )
+            is InvDecision.Over -> EventDraft(
+                uuid = d.uuid, kind = EventKind.SCAN, raw = raw, codeType = c.type, value = c.value, itemId = d.item.id,
+                reason = REASON_OVER, syncable = false, deviceTimeUtcMs = nowUtcMs, elapsedMs = elapsedMs, source = source,
+            )
         }
     }
 
@@ -133,6 +155,7 @@ class InventoryCounter(
     fun commit(d: InvDecision): InvLine? {
         when (d) {
             is InvDecision.Count -> {
+                release(d)
                 val old = byItem[d.item.id]
                 val line = old ?: InvLine(
                     itemId = d.item.id, name = d.item.name, article = d.item.article, barcode = d.item.barcode,
@@ -144,14 +167,16 @@ class InventoryCounter(
                 return updated
             }
             is InvDecision.NotFound -> unknownValues.add(d.check.value!!)
-            is InvDecision.DuplicateMark, is InvDecision.Rejected, is InvDecision.Foreign -> {}
+            is InvDecision.DuplicateMark, is InvDecision.Rejected, is InvDecision.Foreign, is InvDecision.Over -> {}
         }
         return null
     }
 
     /** Запись не удалась: освободить зарезервированный код маркировки (скан можно повторить). */
     fun rollback(d: InvDecision) {
-        if (d is InvDecision.Count && d.markKey != null) marks.remove(d.markKey)
+        if (d !is InvDecision.Count) return
+        release(d)
+        d.markKey?.let { marks.remove(it) }
     }
 
     /**
@@ -210,5 +235,6 @@ class InventoryCounter(
 
     companion object {
         const val REASON_FOREIGN = "foreign_forbidden"
+        const val REASON_OVER = "over_forbidden"
     }
 }

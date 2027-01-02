@@ -265,4 +265,71 @@ class ServiceE2eTest {
     }
 
     private val reqSeq4b = AtomicLong(0)
+
+    /**
+     * Отгрузка (ADR-0013): заказ пришёл из «1С» (SIGNA_E2E_SHIPMENT — номер; 24 шт, есть короб × 12), считает настоящий
+     * счётчик ТСД, лишнее отклоняет и ТСД, и служба, неполный заказ завершается с комментарием.
+     */
+    @Test
+    fun shipmentFromOneC() {
+        val qrText = System.getenv("SIGNA_E2E_QR_SHIP")
+        val number = System.getenv("SIGNA_E2E_SHIPMENT")
+        assumeTrue("SIGNA_E2E_QR_SHIP / SIGNA_E2E_SHIPMENT are not set — skipped", !qrText.isNullOrBlank() && !number.isNullOrBlank())
+        val qr = PairingQr.parse(qrText!!)!!
+        val reqSeq = AtomicLong(0)
+        val api = ApiClient(qr.hosts, qr.fingerprint, null, SoftwareKey.generate(), { reqSeq.incrementAndGet() })
+        api.pair(qr.code, "JVM E2E ship", "test", "0.8.0")
+        val sync = MemSync()
+        SyncEngine(api, sync).run("base")
+        val user = sync.users.values.first { !it.deleted }.uuid
+        val tasks = TaskService(api)
+        val entry = tasks.list("shipment").single { it.number == number }
+        assertEquals("E2E Клиент", entry.counterparty)
+        assertFalse(entry.multi)
+        assertEquals("shipment", sync.tasks[entry.uuid]!!.kind)
+        val full = tasks.take(entry.uuid, user)
+        assertTrue(full.showPlan)
+
+        val policy = OpPolicy.defaults("shipment")
+        val items = full.items.map { uz.signa.tsd.domain.CatalogItem(it.id, it.code, it.article, it.name, it.usesMarking, "") }
+        val factor = full.packages.associate { it.id to it.factor }
+        val catalog = uz.signa.tsd.domain.Catalog(items, full.barcodes.associate { it.value to it.item },
+            full.barcodes.mapNotNull { b -> b.pkg?.let { b.value to factor[it]!! } }.toMap())
+        val line = full.itemLines().single()
+        val counter = uz.signa.tsd.domain.InventoryCounter(
+            listOf(uz.signa.tsd.domain.InvLine(line.item, "", "", "", 1, line.plan, line.fact, false, line.lineId)), catalog,
+            foreignAllowed = policy.foreignAllowed, overAllowed = policy.overAllowed)
+        val box = full.barcodes.single { it.pkg != null }.value
+        val piece = full.barcodes.single { it.pkg == null }.value
+
+        val out = MemOutbox()
+        val sender = OutboxSender(api, out)
+        var seq = 9_000_000L
+        fun send(raw: String) { out.events += OutEvent(UUID.randomUUID().toString(), ++seq, "scan", full.uuid, user, raw, "ean13", null, System.currentTimeMillis()) }
+        /** Скан на ТСД: засчитан — уходит на службу. */
+        fun scan(raw: String): Boolean {
+            val d = counter.decide(uz.signa.tsd.codes.BarcodeValidator.check(raw), UUID.randomUUID().toString())
+            counter.commit(d)
+            return (d is uz.signa.tsd.domain.InvDecision.Count).also { if (it) send(raw) }
+        }
+        assertTrue(scan(box))
+        assertTrue(scan(piece))
+        assertFalse("second box does not fit: 13 + 12 > 24", scan(box))
+        sender.flush()
+        assertEquals(0, out.rejected.size)
+        fun fact() = tasks.get(full.uuid, null)!!.itemLines().single().fact
+        assertEquals(counter.line(line.item)!!.fact, fact())
+        assertEquals(13 * Qty.ONE, fact())
+        send(box) // старое приложение или ошибка ТСД: предел держит и служба
+        sender.flush()
+        assertEquals(listOf("over_forbidden"), out.rejected.map { it.code })
+        assertEquals(13 * Qty.ONE, fact())
+
+        val s = tasks.discrepancies(full.uuid, policy, user)
+        assertEquals(1, s.shortage)
+        assertFalse(s.blocked)
+        out.finishes += PendingFinish(full.uuid, UUID.randomUUID().toString(), user, s.confirmedLineIds, "Нет на полке")
+        sender.flush()
+        assertEquals("finished", out.done[full.uuid])
+    }
 }

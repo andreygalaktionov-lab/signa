@@ -204,6 +204,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     @WorkerThread
     fun opPolicy(kind: String): OpPolicy = OpPolicy.of(
         setting(OpPolicy.metaKey(kind, "manual_qty")), setting(OpPolicy.metaKey(kind, "shortage")), setting(OpPolicy.metaKey(kind, "foreign")),
+        setting(OpPolicy.metaKey(kind, "over")), setting(OpPolicy.metaKey(kind, "comment")), OpPolicy.defaults(kind),
     )
 
     /**
@@ -222,7 +223,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
             val row = (old ?: TaskEntity(uuid = t.uuid, kind = t.kind, source = "service", number = t.number, warehouse = t.warehouse.orEmpty(),
                 status = t.status, showPlan = t.showPlan, createdAtUtcMs = System.currentTimeMillis()))
                 .copy(number = t.number, warehouse = t.warehouse.orEmpty(), status = t.status, showPlan = t.showPlan, version = t.version,
-                    date = t.date, taken = true)
+                    date = t.date, taken = true, counterparty = t.counterparty, remoteVersion = t.version)
             id = if (old == null) dao.insertTask(row) else { dao.upsertTask(row.copy(id = old.id)); old.id }
             val pending = dao.pendingDeltas(id).associate { it.itemId to it.delta }
             val lines = t.itemLines()
@@ -243,6 +244,9 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
 
     @WorkerThread
     fun untake(taskId: Long) = dao.untake(taskId)
+
+    /** Взятые задания, строки которых на ТСД старее, чем на службе. */
+    fun staleTasks(): List<TaskEntity> = onDb { dao.staleTasks() }
 
     /** Открытая сессия сбора ШК — или новая. С службой: создаётся на службе из очереди (POST /collections). */
     @WorkerThread
@@ -300,11 +304,11 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
      * завершение встаёт в очередь: запрос finish уйдёт, когда служба примет все сканы задания.
      */
     @WorkerThread
-    fun finish(taskId: Long, userUuid: String, paired: Boolean, confirmed: List<Long> = emptyList()): Persisted {
+    fun finish(taskId: Long, userUuid: String, paired: Boolean, confirmed: List<Long> = emptyList(), comment: String? = null): Persisted {
         val now = System.currentTimeMillis()
         return persist(taskId, userUuid, listOf(EventDraft(uuid = Ids.uuid(), kind = EventKind.FINISH, raw = "", deviceTimeUtcMs = now,
             elapsedMs = SystemClock.elapsedRealtime(), source = "finish", syncable = false))) {
-            if (paired) dao.queueFinish(taskId, Ids.uuid(), now, confirmed.takeIf { it.isNotEmpty() }?.joinToString(","))
+            if (paired) dao.queueFinish(taskId, Ids.uuid(), now, confirmed.takeIf { it.isNotEmpty() }?.joinToString(","), comment)
             else dao.setTaskStatus(taskId, STATUS_FINISHED, now)
         }
     }
@@ -400,14 +404,14 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
 
     /** Заголовок задания из sync: новое — в список; известное — номер, статус (строки и их версия — только из take). */
     private fun applyTaskHeader(t: STask) {
-        if (t.kind != KIND_INVENTORY) return
+        if (t.kind != KIND_INVENTORY && t.kind != KIND_SHIPMENT) return
         val wh = t.warehouse?.let { dao.meta(META_WAREHOUSE + it) }.orEmpty()
         val old = dao.taskByUuid(t.uuid)
         if (old == null) {
             dao.insertTask(TaskEntity(uuid = t.uuid, kind = t.kind, source = "service", number = t.number, warehouse = wh, status = t.status,
-                showPlan = false, createdAtUtcMs = System.currentTimeMillis(), version = 0, date = t.date))
+                showPlan = false, createdAtUtcMs = System.currentTimeMillis(), version = 0, date = t.date, counterparty = t.counterparty, remoteVersion = t.version))
         } else if (old.finishState == 0) {
-            dao.updateTaskHeader(old.id, t.number, wh.ifEmpty { old.warehouse }, t.status, old.version, t.date)
+            dao.updateTaskHeader(old.id, t.number, wh.ifEmpty { old.warehouse }, t.status, t.version, t.date, t.counterparty)
         }
     }
 
@@ -429,6 +433,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
             for (r in rejected) {
                 val e = dao.event(r.uuid) ?: continue
                 if (e.lineDelta != 0L && e.itemId != null) dao.addFact(e.taskId, e.itemId, -e.lineDelta)
+                if (r.code == "task_taken") dao.untake(e.taskId) // задание уже у другого ТСД
                 dao.reject(r.uuid, r.code, r.messageKey, if (r.args.isEmpty()) null else JSONObject(r.args as Map<*, *>).toString())
             }
             val from = sent.minOf { it.seq }
@@ -438,7 +443,7 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     }
 
     override fun pendingFinishes(): List<PendingFinish> = onDb { dao.pendingFinishes() }.map {
-        PendingFinish(it.task, it.finishUuid, it.user, it.confirmed.orEmpty().split(',').mapNotNull { x -> x.trim().toLongOrNull() })
+        PendingFinish(it.task, it.finishUuid, it.user, it.confirmed.orEmpty().split(',').mapNotNull { x -> x.trim().toLongOrNull() }, it.comment)
     }
 
     /**
@@ -461,12 +466,17 @@ class Repository(private val db: SignaDb) : SyncStore, OutboxStore {
     fun pendingCountBlocking(): Int = onDb { pendingCount() }
 
     /** Отказ в завершении, после которого задание на службе открыто: ТСД снова открывает его у себя. */
-    fun reopensTask(code: String): Boolean = code == "shortage_forbidden"
+    fun reopensTask(code: String): Boolean = code == "shortage_forbidden" || code == "over_forbidden"
 
     companion object {
         private const val TAG = "signa-db"
         const val KIND_INVENTORY = "inventory"
         const val KIND_COLLECT = "collect"
+        const val KIND_SHIPMENT = "shipment"
+        private val OPEN = setOf("new", "in_progress", "paused")
+
+        /** Задание ещё можно выполнять на этом ТСД. */
+        fun isOpen(t: TaskEntity): Boolean = t.status in OPEN && t.finishState == 0 && (t.taken || t.remote == 0)
         const val STATUS_IN_PROGRESS = "in_progress"
         const val STATUS_FINISHED = "finished"
         private const val META_SEQ = "device_seq"

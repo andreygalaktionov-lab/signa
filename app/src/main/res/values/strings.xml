@@ -29,7 +29,7 @@
     <string name="op_inventory_desc">Пересчёт товаров на складе</string>
     <string name="op_collect">Сбор штрихкодов</string>
     <string name="op_collect_desc">Штрихкоды товаров в справочник</string>
-    <string name="ops_hint">Нажмите 1 или 2 на клавиатуре. Скан товара откроет выделенную операцию.</string>
+    <string name="ops_hint">Нажмите цифру операции на клавиатуре. Скан товара откроет выделенную операцию.</string>
     <string name="sync_pending_fmt">Не отправлено: %1$d · демо, без сервера</string>
     <string name="logout">Выйти</string>
     <string name="menu_text_size">Размер текста</string>
@@ -263,4 +263,28 @@
     <string name="unit_pcs">шт</string>
     <string name="choice_title">Какой это товар?</string>
     <string name="choice_in_task">в задании</string>
+    <string name="op_shipment">Отгрузка</string>
+    <string name="op_shipment_desc">Сборка заказов из 1С</string>
+    <string name="ship_tasks_title">Заказы на отгрузку</string>
+    <string name="ship_tasks_empty">Заказов на отгрузку нет. Они приходят из 1С.</string>
+    <string name="ship_tasks_line_fmt">Строк: %1$d · собрано: %2$s</string>
+    <string name="ship_tasks_executors_fmt">Собирает: %1$s</string>
+    <string name="ship_finished_title">Заказ завершён</string>
+    <string name="ship_picked_fmt">Собрано %1$s из %2$s</string>
+    <string name="ship_all_done">Заказ собран — нажмите «Завершить»</string>
+    <string name="ship_put_back">Верните товар на место</string>
+    <string name="ship_sort_todo">сначала несобранные</string>
+    <string name="ship_sum_blocked">Завершить нельзя: заказ собран не полностью, а настройка это запрещает. Дособерите товар.</string>
+    <string name="ship_back">Вернуться к сборке</string>
+    <string name="last_over">Больше, чем в заказе — не засчитан</string>
+    <string name="last_over_left_fmt">Осталось взять %1$s, а в этом коде %2$s</string>
+    <string name="last_over_allowed">Принято, но уже больше, чем в заказе</string>
+    <string name="last_over_batch_fmt">лишних не засчитано: %1$d</string>
+    <string name="edit_over_fmt">В заказе только %1$s</string>
+    <string name="finish_comment_hint">Комментарий (необязательно)</string>
+    <string name="task_changed">Задание изменили в 1С</string>
+    <string name="task_changed_hint">Строки обновлены, отсканированное сохранено</string>
+    <string name="task_gone">Задание больше не закреплено за этим ТСД</string>
+    <string name="err_over_forbidden">Больше, чем в заказе — не засчитан</string>
+    <string name="err_over_finish">Завершить нельзя: собрано больше, чем в заказе. Уберите лишнее: нажмите на строку и задайте количество или обнулите её.</string>
 </resources>

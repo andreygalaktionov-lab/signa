@@ -5,6 +5,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,19 +53,42 @@ try {
   for (let t = 1; t <= 4; t++) for (const [c, n] of items) lines.push(`Инвентаризация;E2E-${t};${c};${n};10`);
   await upload('tasks', 'Операция;Номер;Код товара;Наименование;Количество\n' + lines.join('\n'));
   await http('/users/save', new URLSearchParams({ name: 'Кладовщик E2E', role: 'picker', lang: 'ru', active: '1', pin: PIN, badge: '' }));
+
+  // «1С»: ключ из панели, товар с коробом × 12 и заказ на 24 штуки.
+  const keyPage = await (await http('/settings/onec/key', new URLSearchParams())).text();
+  const key = keyPage.match(/signa-[0-9a-f]{48}/)?.[0];
+  need(key, 'в панели нет ключа 1С');
+  const onec = (path, body) => new Promise((done, fail) => {
+    const q = request({ host: '127.0.0.1', port: api, path: '/api/1c/v1/' + path, method: body ? 'POST' : 'GET', rejectUnauthorized: false,
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' } }, r => {
+      let t = ''; r.setEncoding('utf8'); r.on('data', x => t += x); r.on('end', () => r.statusCode === 200 ? done(JSON.parse(t)) : fail(new Error(`1С ${path}: ${r.statusCode} ${t}`)));
+    });
+    q.on('error', fail); q.end(body ? JSON.stringify(body) : undefined);
+  });
+  const cat = await onec('catalog', { items: [{ ref: 'i-ship', code: 'S1', name: 'Вода', unit: 'шт', packages: [{ ref: 'box', name: 'короб', factor: '12' }],
+    barcodes: [{ value: ean(50) }, { value: ean(51), package: 'box' }] }] });
+  need(cat.errors.length === 0, 'товар 1С: ' + JSON.stringify(cat.errors));
+  const sent = await onec('tasks', { tasks: [{ ref: 'd-ship', kind: 'shipment', number: 'E2E-SHIP', date: '2027-01-02', counterparty: 'E2E Клиент', lines: [{ item: 'i-ship', plan: '24' }] }] });
+  need(sent.tasks[0].result === 'created', 'заказ 1С: ' + JSON.stringify(sent));
+
   const qr = async () => {
     const html = await (await http('/devices/pair', new URLSearchParams())).text();
     const m = html.match(/signa:\/\/pair\?[^"<\s]+/);
     need(m, 'в панели нет QR');
     return m[0].replaceAll('&amp;', '&');
   };
-  const env = { ...process.env, SIGNA_E2E_QR: await qr(), SIGNA_E2E_QR_4B: await qr(), SIGNA_E2E_PANEL: base, SIGNA_E2E_PANEL_COOKIE: cookie, SIGNA_E2E_PIN: PIN };
+  const env = { ...process.env, SIGNA_E2E_QR: await qr(), SIGNA_E2E_QR_4B: await qr(), SIGNA_E2E_QR_SHIP: await qr(), SIGNA_E2E_SHIPMENT: 'E2E-SHIP', SIGNA_E2E_PANEL: base, SIGNA_E2E_PANEL_COOKIE: cookie, SIGNA_E2E_PIN: PIN };
   const app = join(root, 'app');
   const r = spawnSync(join(process.env.JAVA_HOME, 'bin', 'java.exe'), ['-cp', join(app, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', '--no-daemon', 'testDebugUnitTest', '--rerun', '--tests', '*ServiceE2eTest*'], { cwd: app, env, encoding: 'utf8', maxBuffer: 1 << 26 });
   const out = join(app, 'build', 'test-results', 'testDebugUnitTest');
   const xml = readFileSync(join(out, readdirSync(out).find(n => n.includes('ServiceE2eTest'))), 'utf8');
   const [, tests, skipped, failures, errors] = xml.match(/tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)"/);
   console.log(`E2E: тестов ${tests}, пропущено ${skipped}, упало ${+failures + +errors}`);
+  if (r.status === 0) {
+    const res = (await onec('results')).results.find(x => x.task === 'd-ship');
+    need(res?.comment === 'Нет на полке' && +res.lines[0].fact === 13 && +res.lines[0].plan === 24, 'результат отгрузки в 1С: ' + JSON.stringify(res));
+    console.log('E2E: отгрузка вернулась в «1С»: собрано 13 из 24, комментарий на месте');
+  }
   // Пропуск здесь — провал: всё нужное скрипт подготовил сам.
   code = r.status === 0 && +tests > 0 && +skipped === 0 ? 0 : 1;
   if (code) console.log((xml.match(/(AssertionError|AssumptionViolated|Exception)[^\n]*/g) ?? []).slice(0, 8).join('\n'), '\n', r.stdout.slice(-1500), r.stderr.slice(-1500));

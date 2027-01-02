@@ -21,7 +21,7 @@
     <string name="op_inventory_desc">Ombordagi tovarlarni qayta sanash</string>
     <string name="op_collect">Shtrix-kodlarni yigʻish</string>
     <string name="op_collect_desc">Tovar shtrix-kodlari maʼlumotnomaga</string>
-    <string name="ops_hint">Klaviaturada 1 yoki 2 ni bosing. Tovarni skanerlash belgilangan operatsiyani ochadi.</string>
+    <string name="ops_hint">Klaviaturada operatsiya raqamini bosing. Tovarni skanerlash belgilangan operatsiyani ochadi.</string>
     <string name="sync_pending_fmt">Yuborilmagan: %1$d · demo, serversiz</string>
     <string name="logout">Chiqish</string>
     <string name="menu_text_size">Matn oʻlchami</string>
@@ -248,4 +248,28 @@ Maʼlumotnomadagi tovarlar: %4$d</string> <!-- TODO uz-review -->
     <string name="unit_pcs">dona</string> <!-- TODO uz-review -->
     <string name="choice_title">Bu qaysi tovar?</string> <!-- TODO uz-review -->
     <string name="choice_in_task">topshiriqda bor</string> <!-- TODO uz-review -->
+    <string name="op_shipment">Yuklab joʻnatish</string> <!-- TODO uz-review -->
+    <string name="op_shipment_desc">1C dagi buyurtmalarni yigʻish</string> <!-- TODO uz-review -->
+    <string name="ship_tasks_title">Joʻnatiladigan buyurtmalar</string> <!-- TODO uz-review -->
+    <string name="ship_tasks_empty">Joʻnatiladigan buyurtma yoʻq. Ular 1C dan keladi.</string> <!-- TODO uz-review -->
+    <string name="ship_tasks_line_fmt">Qatorlar: %1$d · yigʻilgan: %2$s</string> <!-- TODO uz-review -->
+    <string name="ship_tasks_executors_fmt">Yigʻmoqda: %1$s</string> <!-- TODO uz-review -->
+    <string name="ship_finished_title">Buyurtma yakunlandi</string> <!-- TODO uz-review -->
+    <string name="ship_picked_fmt">Yigʻildi: %1$s / %2$s</string> <!-- TODO uz-review -->
+    <string name="ship_all_done">Buyurtma yigʻildi — «Yakunlash» ni bosing</string> <!-- TODO uz-review -->
+    <string name="ship_put_back">Tovarni joyiga qaytaring</string> <!-- TODO uz-review -->
+    <string name="ship_sort_todo">avval yigʻilmaganlar</string> <!-- TODO uz-review -->
+    <string name="ship_sum_blocked">Yakunlab boʻlmaydi: buyurtma toʻliq yigʻilmagan, sozlama buni taqiqlaydi. Tovarni toʻliq yigʻing.</string> <!-- TODO uz-review -->
+    <string name="ship_back">Yigʻishga qaytish</string> <!-- TODO uz-review -->
+    <string name="last_over">Buyurtmadan ortiq — hisoblanmadi</string> <!-- TODO uz-review -->
+    <string name="last_over_left_fmt">Yana %1$s olish kerak, bu kodda esa %2$s</string> <!-- TODO uz-review -->
+    <string name="last_over_allowed">Qabul qilindi, lekin buyurtmadan ortiq</string> <!-- TODO uz-review -->
+    <string name="last_over_batch_fmt">ortiqcha hisoblanmadi: %1$d</string> <!-- TODO uz-review -->
+    <string name="edit_over_fmt">Buyurtmada faqat %1$s</string> <!-- TODO uz-review -->
+    <string name="finish_comment_hint">Izoh (majburiy emas)</string> <!-- TODO uz-review -->
+    <string name="task_changed">Topshiriq 1C da oʻzgartirildi</string> <!-- TODO uz-review -->
+    <string name="task_changed_hint">Qatorlar yangilandi, skanerlanganlar saqlandi</string> <!-- TODO uz-review -->
+    <string name="task_gone">Topshiriq endi bu TSDga biriktirilmagan</string> <!-- TODO uz-review -->
+    <string name="err_over_forbidden">Buyurtmadan ortiq — hisoblanmadi</string> <!-- TODO uz-review -->
+    <string name="err_over_finish">Yakunlab boʻlmaydi: buyurtmadan ortiq yigʻilgan. Ortiqchasini olib tashlang: qatorni bosib, miqdorni kiriting yoki nollang.</string> <!-- TODO uz-review -->
 </resources>

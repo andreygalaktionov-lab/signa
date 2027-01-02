@@ -32,7 +32,7 @@ data class OutRow(
     val codeType: String?, val undoOf: String?, val timeUtcMs: Long, val lineId: Long?, val itemId: Long?, val qty: Long, val units: Long,
 )
 
-data class FinishRow(val task: String, val finishUuid: String, val user: String?, val confirmed: String?)
+data class FinishRow(val task: String, val finishUuid: String, val user: String?, val confirmed: String?, val comment: String?)
 
 data class CollectionRow(val uuid: String, val number: String, val user: String?)
 
@@ -182,8 +182,11 @@ interface SignaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun upsertTask(t: TaskEntity): Long
 
-    @Query("UPDATE task SET number = :number, warehouse = :warehouse, status = :status, version = :version, date = :date WHERE id = :id")
-    fun updateTaskHeader(id: Long, number: String, warehouse: String, status: String, version: Int, date: String?)
+    @Query("UPDATE task SET number = :number, warehouse = :warehouse, status = :status, remoteVersion = :version, date = :date, counterparty = :counterparty WHERE id = :id")
+    fun updateTaskHeader(id: Long, number: String, warehouse: String, status: String, version: Int, date: String?, counterparty: String?)
+
+    @Query("SELECT * FROM task WHERE taken = 1 AND finishState = 0 AND status IN ('new', 'in_progress', 'paused') AND remoteVersion > version")
+    fun staleTasks(): List<TaskEntity>
 
     @Query("SELECT * FROM task WHERE kind = :kind AND status IN ('new', 'in_progress', 'paused') AND finishState = 0 ORDER BY date DESC, id DESC")
     fun openTasks(kind: String): List<TaskEntity>
@@ -191,8 +194,8 @@ interface SignaDao {
     @Query("DELETE FROM task_line WHERE taskId = :taskId")
     fun deleteLines(taskId: Long)
 
-    @Query("UPDATE task SET finishState = 1, finishUuid = :finishUuid, status = 'finished', finishedAtUtcMs = :at, finishConfirmed = :confirmed WHERE id = :id")
-    fun queueFinish(id: Long, finishUuid: String, at: Long, confirmed: String?)
+    @Query("UPDATE task SET finishState = 1, finishUuid = :finishUuid, status = 'finished', finishedAtUtcMs = :at, finishConfirmed = :confirmed, finishComment = :comment WHERE id = :id")
+    fun queueFinish(id: Long, finishUuid: String, at: Long, confirmed: String?, comment: String?)
 
     /**
      * Служба отказала в завершении, а задание у неё открыто (например, «Недобор: запретить»): снова открыть на ТСД —
@@ -248,7 +251,7 @@ interface SignaDao {
 
     @Query(
         "SELECT t.uuid AS task, t.finishUuid, (SELECT e.userUuid FROM scan_event e WHERE e.taskId = t.id AND e.kind = 'finish' ORDER BY e.seq DESC LIMIT 1) AS user, " +
-            "t.finishConfirmed AS confirmed " +
+            "t.finishConfirmed AS confirmed, t.finishComment AS comment " +
             "FROM task t WHERE t.finishState = 1 AND t.finishUuid IS NOT NULL AND t.remote = 1 " +
             "AND NOT EXISTS (SELECT 1 FROM scan_event e WHERE e.taskId = t.id AND e.syncable = 1 AND e.sentAtUtcMs IS NULL)",
     )

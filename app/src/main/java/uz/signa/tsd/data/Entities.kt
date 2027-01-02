@@ -55,7 +55,7 @@ data class PackageEntity(
     val factor: Long,
 )
 
-/** Задание: inventory (с сервера/Excel; в демо — DemoSeed) или collect (сессия сбора ШК, создаётся на ТСД). */
+/** Задание: inventory (с сервера/Excel; в демо — DemoSeed), shipment (из 1С) или collect (сессия сбора ШК, создаётся на ТСД). */
 @Entity(tableName = "task", indices = [Index(value = ["uuid"], unique = true), Index(value = ["kind", "status"])])
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -84,6 +84,11 @@ data class TaskEntity(
     val lastError: String? = null,
     /** Подтверждённые в сводке строки расхождений (id строк службы через запятую) — confirmed_discrepancies в finish. */
     val finishConfirmed: String? = null,
+    val counterparty: String? = null,
+    /** Комментарий кладовщика при завершении. */
+    val finishComment: String? = null,
+    /** Версия на службе по последней синхронизации; больше [version] — строки на ТСД устарели. */
+    @ColumnInfo(defaultValue = "0") val remoteVersion: Int = 0,
 )
 
 @Entity(tableName = "task_line", indices = [Index(value = ["taskId", "itemId"], unique = true)])

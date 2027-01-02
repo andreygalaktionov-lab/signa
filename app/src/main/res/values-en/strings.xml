@@ -20,7 +20,7 @@
     <string name="op_inventory_desc">Count stock in the warehouse</string>
     <string name="op_collect">Barcode collection</string>
     <string name="op_collect_desc">Item barcodes into the catalog</string>
-    <string name="ops_hint">Press 1 or 2 on the keypad. Scanning an item opens the selected operation.</string>
+    <string name="ops_hint">Press the operation number on the keypad. Scanning an item opens the selected operation.</string>
     <string name="sync_pending_fmt">Unsent: %1$d · demo, no server</string>
     <string name="logout">Sign out</string>
     <string name="menu_text_size">Text size</string>
@@ -247,4 +247,28 @@ Items in catalog: %4$d</string>
     <string name="unit_pcs">pcs</string>
     <string name="choice_title">Which item is it?</string>
     <string name="choice_in_task">in the task</string>
+    <string name="op_shipment">Shipping</string>
+    <string name="op_shipment_desc">Picking orders from 1C</string>
+    <string name="ship_tasks_title">Orders to ship</string>
+    <string name="ship_tasks_empty">No orders to ship. They come from 1C.</string>
+    <string name="ship_tasks_line_fmt">Lines: %1$d · picked: %2$s</string>
+    <string name="ship_tasks_executors_fmt">Picking: %1$s</string>
+    <string name="ship_finished_title">Order finished</string>
+    <string name="ship_picked_fmt">Picked %1$s of %2$s</string>
+    <string name="ship_all_done">Order complete — press Finish</string>
+    <string name="ship_put_back">Put the item back</string>
+    <string name="ship_sort_todo">not picked first</string>
+    <string name="ship_sum_blocked">Cannot finish: the order is incomplete and the settings do not allow that. Pick the remaining items.</string>
+    <string name="ship_back">Back to picking</string>
+    <string name="last_over">More than ordered — not counted</string>
+    <string name="last_over_left_fmt">Only %1$s left to pick, this code holds %2$s</string>
+    <string name="last_over_allowed">Accepted, but more than ordered</string>
+    <string name="last_over_batch_fmt">extra not counted: %1$d</string>
+    <string name="edit_over_fmt">Only %1$s ordered</string>
+    <string name="finish_comment_hint">Comment (optional)</string>
+    <string name="task_changed">The task was changed in 1C</string>
+    <string name="task_changed_hint">Lines updated, your scans are kept</string>
+    <string name="task_gone">This task is no longer assigned to this device</string>
+    <string name="err_over_forbidden">More than ordered — not counted</string>
+    <string name="err_over_finish">Cannot finish: more was picked than ordered. Remove the extra: tap the line and set the quantity or reset it.</string>
 </resources>

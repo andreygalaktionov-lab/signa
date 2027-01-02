@@ -38,6 +38,8 @@ object MessageText {
             "err.barcode_taken" -> ctx.getString(R.string.err_barcode_taken)
             "err.shortage_forbidden" -> ctx.getString(R.string.err_shortage_forbidden)
             "err.foreign_forbidden" -> ctx.getString(R.string.err_foreign_forbidden)
+            "err.over_forbidden" -> ctx.getString(R.string.err_over_forbidden)
+            "err.over_finish" -> ctx.getString(R.string.err_over_finish)
             "err.manual_qty_forbidden" -> ctx.getString(R.string.err_manual_qty_forbidden)
             else -> ctx.getString(R.string.err_general_fmt, code)
         }

@@ -72,7 +72,7 @@ data class Rejection(val uuid: String, val seq: Long, val code: String, val mess
 
 data class PendingCollection(val uuid: String, val number: String?, val user: String?)
 
-data class PendingFinish(val task: String, val finishUuid: String, val user: String?, val confirmed: List<Long> = emptyList())
+data class PendingFinish(val task: String, val finishUuid: String, val user: String?, val confirmed: List<Long> = emptyList(), val comment: String? = null)
 
 interface OutboxStore {
     fun pendingCollections(): List<PendingCollection>
@@ -138,7 +138,7 @@ class OutboxSender(
         for (f in store.pendingFinishes()) {
             try {
                 val r = api.post("/api/v1/tasks/${f.task}/finish", JSONObject().put("uuid", f.finishUuid).putOpt("user", f.user)
-                    .put("confirmed_discrepancies", JSONArray(f.confirmed)))
+                    .put("confirmed_discrepancies", JSONArray(f.confirmed)).putOpt("comment", f.comment))
                 store.finishDone(f.task, r.optString("status"), null)
                 finished++
             } catch (e: ApiError) {

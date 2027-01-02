@@ -14,7 +14,7 @@ import uz.signa.tsd.domain.Qty
 data class SUser(val uuid: String, val name: String, val role: String, val pinHash: String?, val badgeHash: String?, val lang: String, val deleted: Boolean)
 data class SWarehouse(val id: Long, val name: String, val deleted: Boolean)
 data class SSetting(val key: String, val scope: String, val valueJson: String)
-data class STask(val uuid: String, val kind: String, val number: String, val date: String?, val warehouse: Long?, val status: String, val version: Int)
+data class STask(val uuid: String, val kind: String, val number: String, val date: String?, val warehouse: Long?, val status: String, val version: Int, val counterparty: String? = null)
 data class SItem(val id: Long, val code: String, val article: String, val name: String, val usesMarking: Boolean, val deleted: Boolean, val unit: String = "", val measured: Boolean? = null)
 /** factor — в тысячных (Qty). */
 data class SPackage(val id: Long, val item: Long, val name: String, val factor: Long, val deleted: Boolean)
@@ -59,21 +59,26 @@ data class FullTask(
     val packages: List<SPackage>,
     val barcodes: List<SBarcode>,
     val executors: List<String>,
+    val counterparty: String? = null,
 ) {
-    /** Строки по товарам в базовых единицах; удалённые из документа строки не показываются. */
+    /**
+     * Строки по товарам в базовых единицах. Строку убрали из документа: если по ней уже что-то отсканировано, она остаётся
+     * без плана, как «не из задания», — кладовщик должен увидеть, что убрать; иначе не показывается.
+     */
     fun itemLines(): List<ItemLine> {
         val factor = packages.associate { it.id to it.factor }
         val out = LinkedHashMap<Long, ItemLine>()
         var no = 0
         for (l in lines) {
-            if (l.removed) continue
+            if (l.removed && l.fact.signum() == 0) continue
+            val added = l.added || l.removed
             val f = BigDecimal.valueOf(l.pkg?.let { factor[it] } ?: Qty.ONE, 3)
-            val plan = Qty.of((l.plan ?: BigDecimal.ZERO).multiply(f))
+            val plan = Qty.of((l.plan?.takeIf { !l.removed } ?: BigDecimal.ZERO).multiply(f))
             val fact = Qty.of(l.fact.multiply(f))
             val old = out[l.item]
-            out[l.item] = if (old == null) ItemLine(l.item, l.id, plan, fact, ++no, editable = l.pkg == null, added = l.added)
+            out[l.item] = if (old == null) ItemLine(l.item, l.id, plan, fact, ++no, editable = l.pkg == null, added = added)
             else old.copy(plan = old.plan + plan, fact = old.fact + fact, lineId = if (l.pkg == null) l.id else old.lineId,
-                editable = false, added = old.added && l.added)
+                editable = false, added = old.added && added)
         }
         return out.values.toList()
     }
@@ -82,6 +87,7 @@ data class FullTask(
 data class TaskListEntry(
     val uuid: String, val number: String, val date: String?, val warehouse: String?, val status: String,
     val lines: Int, val fact: BigDecimal, val plan: BigDecimal?, val executors: List<String>, val multi: Boolean,
+    val counterparty: String? = null,
 )
 
 object Parse {
@@ -92,7 +98,7 @@ object Parse {
         users = j.list("users") { SUser(it.getString("uuid"), it.optString("name"), it.optString("role", "picker"), it.str("pin_hash"), it.str("badge_hash"), it.optString("lang", "ru"), it.optBoolean("deleted")) },
         warehouses = j.list("warehouses") { SWarehouse(it.getLong("id"), it.optString("name"), it.optBoolean("deleted")) },
         settings = j.list("settings") { SSetting(it.getString("key"), it.optString("scope", "global"), it.opt("value")?.let(::jsonText) ?: "null") },
-        tasks = j.list("tasks") { STask(it.getString("uuid"), it.optString("kind"), it.optString("number"), it.str("date"), it.optLongOrNull("warehouse"), it.optString("status"), it.optInt("version")) },
+        tasks = j.list("tasks") { STask(it.getString("uuid"), it.optString("kind"), it.optString("number"), it.str("date"), it.optLongOrNull("warehouse"), it.optString("status"), it.optInt("version"), it.str("counterparty")) },
         items = j.list("items") { item(it) },
         packages = j.list("packages") { pkg(it) },
         barcodes = j.list("barcodes") { barcode(it) },
@@ -112,6 +118,7 @@ object Parse {
         packages = j.list("packages") { pkg(it) },
         barcodes = j.list("barcodes") { barcode(it) },
         executors = j.list("executors") { e -> listOfNotNull(e.str("device"), e.str("user")).joinToString(" / ") },
+        counterparty = j.str("counterparty"),
     )
 
     /**
@@ -129,14 +136,14 @@ object Parse {
         }.filterNotNull()
         // Блокирует служба (blocked) — по своей текущей настройке; если поля нет, решает настройка из sync.
         val blocked = if (j.has("blocked")) !j.isNull("blocked") else DiscSummary.blocked(lines, policy.copy(shortage = j.optString("shortage", policy.shortage)))
-        return DiscSummary(lines, j.optInt("total"), j.optInt("matched"), blocked, fromService = true)
+        return DiscSummary(lines, j.optInt("total"), j.optInt("matched"), blocked, fromService = true, overBlocked = j.str("blocked") == "err.over_finish")
     }
 
     fun taskList(a: JSONArray): List<TaskListEntry> = (0 until a.length()).map { i ->
         val it = a.getJSONObject(i)
         TaskListEntry(it.getString("uuid"), it.optString("number"), it.str("date"), it.str("warehouse"), it.optString("status"),
             it.optInt("lines"), it.dec("fact") ?: BigDecimal.ZERO, it.dec("plan"),
-            it.optJSONArray("executors")?.let { e -> (0 until e.length()).map { k -> e.getString(k) } }.orEmpty(), it.optBoolean("multi_executor"))
+            it.optJSONArray("executors")?.let { e -> (0 until e.length()).map { k -> e.getString(k) } }.orEmpty(), it.optBoolean("multi_executor"), it.str("counterparty"))
     }
 
     private fun item(it: JSONObject) = SItem(it.getLong("id"), it.optString("code"), it.str("article").orEmpty(), it.optString("name"), it.optBoolean("uses_marking"), it.optBoolean("deleted"), it.str("unit").orEmpty(),

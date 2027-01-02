@@ -18,7 +18,7 @@ import uz.signa.tsd.sync.NetLoop
 import java.math.BigDecimal
 
 /**
- * Инвентаризации со службы (GET /tasks?kind=inventory): номер, склад, статус, кто считает, прогресс. Выбор — take
+ * Инвентаризации или заказы на отгрузку со службы (GET /tasks?kind=): номер, склад или клиент, статус, кто взял, прогресс. Выбор — take
  * (строки, товары и штрихкоды задания ложатся на ТСД), затем экран пересчёта; дальше счёт идёт без сети. Нет связи —
  * задания, известные ТСД (из sync и взятые раньше); открыть без сети можно только уже взятое.
  */
@@ -29,6 +29,9 @@ class TaskListActivity : BaseActivity() {
     private var busy = false
     private var pendingScan: ScanCode? = null
 
+    private val kind by lazy { intent.getStringExtra(InventoryActivity.EXTRA_KIND) ?: Repository.KIND_INVENTORY }
+    private val ship get() = kind == Repository.KIND_SHIPMENT
+
     private data class Row(val uuid: String, val title: String, val sub: String)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +41,7 @@ class TaskListActivity : BaseActivity() {
         val header = Header(this)
         applyInsets(findViewById(R.id.root), header.root, lightStatusBar = false)
         header.backTo(this)
-        header.title.setText(R.string.tasks_title)
+        header.title.setText(if (ship) R.string.ship_tasks_title else R.string.tasks_title)
         header.sub.text = session?.name.orEmpty()
         list = findViewById(R.id.list)
         message = findViewById(R.id.message)
@@ -60,16 +63,16 @@ class TaskListActivity : BaseActivity() {
 
     private fun load() {
         showMessage(getString(R.string.tasks_loading))
-        NetLoop.call({ api -> TaskService(api).list(Repository.KIND_INVENTORY) }) { r ->
+        NetLoop.call({ api -> TaskService(api).list(kind) }) { r ->
             if (isDestroyed) return@call
             r.onSuccess { tasks ->
                 render(tasks.map { Row(it.uuid, title(it.number, it.date), subOf(it)) })
-                showMessage(if (tasks.isEmpty()) getString(R.string.tasks_empty) else null)
+                showMessage(if (tasks.isEmpty()) getString(if (ship) R.string.ship_tasks_empty else R.string.tasks_empty) else null)
             }
             r.onFailure { e ->
-                repo.run({ repo.openTasks(Repository.KIND_INVENTORY) }) { lr ->
-                    val local = lr.getOrDefault(emptyList())
-                    render(local.map { Row(it.uuid, title(it.number, it.date), listOf(it.warehouse, statusText(it.status)).filter { s -> s.isNotEmpty() }.joinToString(" · ")) })
+                repo.run({ repo.openTasks(kind) }) { lr ->
+                    val local = lr.getOrDefault(emptyList()).let { l -> if (ship) l.sortedBy { it.date ?: "9999" } else l }
+                    render(local.map { Row(it.uuid, title(it.number, it.date), listOf(if (ship) it.counterparty.orEmpty() else it.warehouse, statusText(it.status)).filter { s -> s.isNotEmpty() }.joinToString(" · ")) })
                     showMessage(if (e is OfflineException) getString(R.string.tasks_offline) else MessageText.of(this, e))
                 }
             }
@@ -80,11 +83,11 @@ class TaskListActivity : BaseActivity() {
 
     private fun subOf(t: TaskListEntry): String {
         val parts = ArrayList<String>()
-        t.warehouse?.let { parts += it }
+        (if (ship) t.counterparty else t.warehouse)?.let { parts += it }
         parts += statusText(t.status)
-        parts += getString(R.string.tasks_line_fmt, t.lines, num(t.fact) + (t.plan?.let { " / " + num(it) } ?: ""))
+        parts += getString(if (ship) R.string.ship_tasks_line_fmt else R.string.tasks_line_fmt, t.lines, num(t.fact) + (t.plan?.let { " / " + num(it) } ?: ""))
         var s = parts.joinToString(" · ")
-        if (t.executors.isNotEmpty()) s += "\n" + getString(R.string.tasks_executors_fmt, t.executors.joinToString(", "))
+        if (t.executors.isNotEmpty()) s += "\n" + getString(if (ship) R.string.ship_tasks_executors_fmt else R.string.tasks_executors_fmt, t.executors.joinToString(", "))
         return s
     }
 
@@ -145,7 +148,7 @@ class TaskListActivity : BaseActivity() {
 
     private fun startInventory(taskId: Long) {
         showMessage(null)
-        val i = Intent(this, InventoryActivity::class.java).putExtra(InventoryActivity.EXTRA_TASK, taskId)
+        val i = Intent(this, InventoryActivity::class.java).putExtra(InventoryActivity.EXTRA_TASK, taskId).putExtra(InventoryActivity.EXTRA_KIND, kind)
         pendingScan?.let { ScanExtrasIntent.put(i, it) }
         pendingScan = null
         startActivity(i)

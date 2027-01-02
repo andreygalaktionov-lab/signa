@@ -12,6 +12,10 @@ data class OpPolicy(
     val shortage: String = ALLOW,
     /** «Товар не из задания»: forbid / warn. */
     val foreign: String = WARN,
+    /** «Перебор»: forbid — больше плана не считается и не завершается / warn. */
+    val over: String = WARN,
+    /** «Комментарий при завершении»: off / on. */
+    val comment: String = OFF,
 ) {
     /** «Задать количество» — по настройке, от роли не зависит (ADR-0009). */
     val canSetQty: Boolean get() = manualQty == ALL
@@ -19,12 +23,19 @@ data class OpPolicy(
     // «Обнулить строку» — любому пользователю без настройки (решение владельца, этап 4b); на службе видно, кто и с какого ТСД.
 
     val foreignAllowed: Boolean get() = foreign != FORBID
+    val overAllowed: Boolean get() = over != FORBID
+    val askComment: Boolean get() = comment == ON
 
     companion object {
         const val FORBID = "forbid"
         const val ALL = "all"
         const val ALLOW = "allow"
         const val WARN = "warn"
+        const val OFF = "off"
+        const val ON = "on"
+
+        /** По умолчанию — как в службе (OpSettings.Defaults). Отгрузка: лишнее и чужое не берём (ADR-0013). */
+        fun defaults(kind: String): OpPolicy = if (kind == "shipment") OpPolicy(foreign = FORBID, over = FORBID) else OpPolicy()
 
         /** Ключ meta для настройки операции (Repository хранит настройки sync как meta «setting:<scope>/<key>»). */
         fun metaKey(kind: String, key: String) = "op:$kind/$key"
@@ -33,12 +44,13 @@ data class OpPolicy(
          * Из значений sync (JSON-строка с кавычками, как пришла). Инвентаризация по умолчанию: правка — все,
          * недобор разрешён, товар не из задания — с предупреждением.
          */
-        fun of(manualQty: String?, shortage: String?, foreign: String?): OpPolicy {
-            val d = OpPolicy()
+        fun of(manualQty: String?, shortage: String?, foreign: String?, over: String? = null, comment: String? = null, d: OpPolicy = OpPolicy()): OpPolicy {
             return OpPolicy(
                 manualQty = unquote(manualQty)?.takeIf { it in listOf(FORBID, ALL) } ?: d.manualQty,
                 shortage = unquote(shortage)?.takeIf { it in listOf(ALLOW, FORBID) } ?: d.shortage,
                 foreign = unquote(foreign)?.takeIf { it in listOf(FORBID, WARN) } ?: d.foreign,
+                over = unquote(over)?.takeIf { it in listOf(FORBID, WARN) } ?: d.over,
+                comment = unquote(comment)?.takeIf { it in listOf(OFF, ON) } ?: d.comment,
             )
         }
 
@@ -65,6 +77,8 @@ data class DiscSummary(
     val matched: Int,
     val blocked: Boolean,
     val fromService: Boolean,
+    /** Завершить мешает лишнее (а не недобор). */
+    val overBlocked: Boolean = false,
 ) {
     val shortage: Int get() = lines.count { it.kind == DiscKind.SHORTAGE }
     val surplus: Int get() = lines.count { it.kind == DiscKind.SURPLUS }
@@ -94,11 +108,17 @@ data class DiscSummary(
                 }
             }
             val bad = out.count { it.kind != DiscKind.FOREIGN }
-            return DiscSummary(out, total, total - bad, blocked(out, policy), fromService = false)
+            return DiscSummary(out, total, total - bad, blocked(out, policy), fromService = false, overBlocked = overBlocked(out, policy))
         }
 
         fun blocked(lines: List<DiscLine>, policy: OpPolicy): Boolean =
+            shortageBlocked(lines, policy) || overBlocked(lines, policy)
+
+        private fun shortageBlocked(lines: List<DiscLine>, policy: OpPolicy) =
             policy.shortage == OpPolicy.FORBID && lines.any { it.kind == DiscKind.SHORTAGE }
+
+        fun overBlocked(lines: List<DiscLine>, policy: OpPolicy): Boolean =
+            !policy.overAllowed && !shortageBlocked(lines, policy) && lines.any { it.kind != DiscKind.SHORTAGE }
     }
 }
 
